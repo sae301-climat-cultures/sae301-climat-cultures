@@ -1,0 +1,259 @@
+# Note de conception — moteur phénologique, lecture multi-échelle et scoring
+
+> SAÉ 3.01 « Climat & Cultures » · FLORA2050 · Groupe FA2 · J2
+> Ce document explique **comment** les résultats sont calculés et **pourquoi**. Les formats échangés entre pôles sont dans `contratInterface.md`. Le découpage technique est dans `architecture.md`.
+
+---
+
+## 1. Principes
+
+| # | Règle | Pourquoi |
+|---|---|---|
+| R1 | On agrège les **résultats**, jamais les **entrées** | Une « année moyenne » de températures lisse les gels et les canicules : aucun seuil ne se déclencherait plus. |
+| R2 | Le résultat affiché par défaut porte sur **30 ans** | C'est la durée qui sépare le signal climatique du hasard météo (§2). |
+| R3 | On donne une **fenêtre** de semis, jamais une date seule | Le maximum d'une courbe estimée est bruité. |
+| R4 | On montre toujours la **fourchette entre modèles** | Les modèles divergent fortement sur les extrêmes (8 à 38 jours de gel selon le modèle pour Melun 2049, J1). |
+| R5 | Chaque période est comparée à une **référence de même durée** | On montre une évolution, pas une valeur absolue. |
+| R6 | On calcule au **point de grille** et on restitue à la **commune** | Plusieurs communes partagent un point. |
+| R7 | Aucun paramètre en dur | Tout est dans `param_calcul`, le référentiel ou `profil_score`. |
+| R8 | On ne mélange jamais deux **sources** ni deux **scénarios** dans une même fourchette, et chaque résultat affiche sa source et son scénario | Un scénario est une hypothèse d'émissions différente ; deux sources n'ont ni les mêmes modèles ni la même correction (§8). |
+
+## 2. Lecture multi-échelle : 30 ans d'abord, puis zoom
+
+### 2.1 Pourquoi 30 ans
+
+Le climat d'une période mélange deux choses :
+- **le signal** : le réchauffement, lent et régulier ;
+- **la variabilité naturelle** : le hasard du temps qu'il fait, qui peut aligner plusieurs hivers doux ou plusieurs étés pourris sans lien avec le réchauffement.
+
+Plus la période est courte, plus le hasard pèse. Pour la température annuelle, il domine les projections jusqu'à environ 15 ans, et plus longtemps encore pour la pluie, qui est plus chaotique. C'est pourquoi les études d'adaptation travaillent sur 30 ans, et c'est le niveau que l'application affiche en premier.
+
+### 2.2 Les niveaux
+
+| Niveau | Ce que c'est | Calcul | Badge affiché |
+|---|---|---|---|
+| **30 ans** (par défaut) | Statistique sur 30 campagnes × n modèles | Précalculé | **Robuste**. C'est le résultat de référence. |
+| 10 ans | Statistique sur 10 campagnes × n modèles | Précalculé | **Indicatif**. Le hasard pèse. |
+| 5 ans | Statistique sur 5 campagnes × n modèles | Précalculé | **Fragile**. À lire comme une tendance, pas comme un résultat. |
+| Période libre `[a ; b]` | Même statistique, sur des années choisies par l'utilisateur | À la demande, par le service de calcul | Badge selon la durée (règle ci-dessous) |
+| 1 an | **Une saison simulée** par modèle, pas une statistique | À la demande (trace d'un cycle) | **Illustration**. Une année simulée n'est pas une prévision de cette année-là. |
+| Mois, semaine, jour | **Zoom dans une saison simulée** : stade en cours, jours critiques, températures | À la demande (trace d'un cycle) | **Illustration** |
+
+**Règle du badge**, la même pour les périodes standard et libres :
+- 30 ans ou plus : Robuste ;
+- 10 à 29 ans : Indicatif ;
+- 2 à 9 ans : Fragile ;
+- 1 an ou moins : Illustration.
+
+On affiche aussi toujours le nombre de **saisons simulées** (années × modèles). Par exemple, « 210 saisons simulées » pour 30 ans × 7 modèles.
+
+Au-dessus d'un an, on agrège des cycles. Sous l'année, on n'agrège plus rien : on **regarde à l'intérieur** d'une saison simulée. C'est pourquoi le mois, la semaine et le jour sont des zooms, pas des niveaux statistiques.
+
+### 2.3 Texte d'explication pour l'utilisateur
+
+Ce texte va dans la page explicative et dans l'infobulle du badge :
+
+> « Nous affichons d'abord le résultat sur 30 ans, parce qu'en climat une seule année ou une seule décennie peut être un coup de chance ou de malchance. Sur 30 ans et plusieurs modèles, ce hasard se compense et il reste la tendance due au changement climatique. Vous pouvez zoomer sur 10 ans, 5 ans, une période de votre choix, ou même suivre une saison simulée jour par jour pour comprendre le déroulé. Mais plus la période est courte, plus le résultat dépend du hasard. Une saison simulée montre ce qui *pourrait* arriver, pas ce qui *va* arriver. »
+
+## 3. Vocabulaire
+
+| Terme | Définition |
+|---|---|
+| **Stade** | Phase du cycle (levée, tallage, floraison, remplissage…), bornée par des codes BBCH |
+| **Degrés-jours** | Chaleur accumulée : chaque jour ajoute `max(0, t_moy − t_base)`. On passe au stade suivant quand le stade a accumulé ses `dj_passage`. |
+| **Règle** | Condition climatique d'un stade, en deux niveaux : un test sur chaque jour, puis une limite sur l'ensemble du stade. Chaque règle appartient à une **famille** : `FROID`, `CHALEUR`, `EAU` ou `CYCLE`. |
+| **Cycle** | Une simulation : un semis, dans une saison simulée, déroulé jusqu'à la récolte ou jusqu'à la mort de la culture |
+| **Campagne** | Année de récolte. Semis d'automne N-1 ⇒ campagne N. |
+| **Période** | Ensemble de campagnes consécutives : 30, 10 ou 5 ans, ou libre |
+| **Simulation** | Une source × un modèle × un scénario (une ligne de `dim_modele`) |
+
+## 4. Déroulé d'un cycle
+
+1. On part d'une date de semis.
+2. Chaque jour, on ajoute les degrés-jours du jour au stade en cours, et on met à jour les règles de ce stade.
+3. Quand le stade a accumulé ses `dj_passage`, on le clôture et on évalue toutes ses règles.
+4. Si une règle **éliminatoire** atteint le niveau létal, la culture meurt : le cycle s'arrête à ce stade.
+5. Sinon, on continue jusqu'au dernier stade (la récolte).
+6. Si la culture n'a pas fini son cycle après `duree_max_cycle` jours, le cycle est « non bouclé » : il n'a pas fait assez chaud.
+
+Plus il fait chaud, plus les stades arrivent tôt. Les règles sont donc testées **sur la période réelle du stade dans chaque saison simulée**.
+
+**Une règle, deux niveaux.** Exemple, l'échaudage pendant le remplissage :
+- *le jour* : un jour est critique si `t_max > 25 °C` ;
+- *le stade* : on compte les jours critiques du stade et on compare à la limite `seuil_stade = 4`.
+
+Les agrégats possibles sont `nb_jours`, `max_consecutifs` (plus longue suite de jours critiques) et `cumul` (somme sur le stade). Le comparateur `ENTRE` compte les jours dans une plage, par exemple les jours vernalisants.
+
+**Méthode des degrés-jours** : on utilise **celle de la source** des `dj_passage`, `SIMPLE` ou `PLAFOND`. On ne mélange pas des degrés-jours STICS avec une formule WOFOST.
+
+## 5. Niveaux, score et profils
+
+### 5.1 Niveau d'une règle
+
+On compare l'agrégat `A` du stade à sa limite `S`. L'écart `e` est positif quand on est du mauvais côté :
+- maximum toléré : `e = (A − S) / S` ;
+- minimum requis : `e = (S − A) / S`.
+
+| Niveau | Condition (marges par défaut) |
+|---|---|
+| `OK` | `e < −10 %` |
+| `RISQUE` | de −10 % à +25 % |
+| `CRITIQUE` | de +25 % à +50 %, ou au-delà pour une règle non éliminatoire |
+| `LETAL` | au-delà de +50 %, **règle éliminatoire seulement**. La culture meurt. |
+
+Avec 4 jours d'échaudage tolérés :
+
+| Jours observés | 3 | 4 | 6 | 7 |
+|---|---|---|---|---|
+| Niveau | OK | RISQUE | CRITIQUE | LETAL |
+
+Si `S = 0` (« aucun jour de gel toléré à la floraison »), les marges sont **absolues**, en jours. Une règle peut aussi avoir ses propres marges si une source le justifie.
+
+### 5.2 Score d'un cycle
+
+```
+score_cycle = 100 × Π sur les règles r  ( 1 − min(1, poids[culture, famille(r)] × pénalité[niveau(r)]) )
+```
+
+| Niveau | Pénalité de base (`param_calcul`) |
+|---|---|
+| OK | 0 |
+| RISQUE | 0,30 |
+| CRITIQUE | 0,70 |
+| LETAL | le cycle vaut 0 |
+
+Le **poids** vient de `profil_score`. Il vaut 1 si la culture n'a pas encore de profil calibré. Lecture :
+- avec des poids de 1, un seul RISQUE donne 70 et un seul CRITIQUE donne 30 ;
+- deux RISQUE donnent 49 : des stress modérés qui s'additionnent pèsent, sans jamais descendre sous 0 ;
+- un poids `EAU` de 1,5 fait passer un RISQUE hydrique de 70 à 55.
+
+### 5.3 Date de semis, fenêtre et verdict
+
+Pour un point, une culture, une période et une simulation, on simule un cycle par campagne et par date de semis. On teste les dates de semis de `semis_min` à `semis_max`, tous les `pas_semis` jours.
+- `score(date)` est la moyenne des scores des cycles évaluables ;
+- `proba_reussite(date)` est la part des cycles qui ne sont pas morts.
+
+On en tire :
+- la **fenêtre de semis** : le plus grand bloc de dates **contiguës** dont le score est au moins égal au meilleur score moins 10 points ;
+- le **verdict d'une simulation**, lu sur le meilleur score :
+
+| Meilleur score | Verdict |
+|---|---|
+| ≥ 80 | `VIABLE` |
+| 50 à 79 | `A_RISQUE` |
+| < 50 | `NON_VIABLE` (« non viable, même au meilleur moment ») |
+| moins de 70 % de cycles évaluables | `NON_EVALUABLE` |
+
+- le **verdict affiché** : la médiane des simulations retenues **d'une même source**. À égalité, on retient le moins favorable. On affiche aussi l'accord et la fourchette. C'est implémenté et testé dans `v_verdict_commune`.
+
+### 5.4 Calibration : profils de score par culture
+
+Les marges, les pénalités, les poids et les seuils de verdict sont **calibrés sur le passé**, culture par culture, sur **toute la France métropolitaine**.
+
+1. **Climat réellement observé.** Un modèle climatique ne reproduit pas les vraies années : son « 2016 » n'est pas le vrai 2016. On fait donc tourner le moteur sur des **observations**, campagne par campagne, pour chaque département. La réanalyse SAFRAN de Météo-France couvre la France à 8 km, et c'est elle qui sert à corriger DRIAS (§8) : on calibre et on projette donc sur la même base. Accès et licence à vérifier, avec ERA5-Land en solution de repli.
+2. **Rendements réellement observés.** On prend les rendements départementaux de la Statistique agricole annuelle d'Agreste, pour tous les départements où la culture occupe une surface significative. On retire leur tendance de long terme (progrès génétique, pratiques) pour garder **l'anomalie de chaque année**.
+3. **Comparaison.** Pour chaque culture, on compare le score du moteur de chaque campagne et de chaque département à l'anomalie de rendement. Un bon réglage donne un score bas les années de mauvais rendement.
+4. **Réglage.** On cherche, culture par culture, les poids de famille (et si besoin les marges) qui collent le mieux aux rendements, sur l'ordre des années (corrélation de rang). On cale sur une partie des départements et des années, et on vérifie sur le reste.
+5. **Résultat.** Un **profil par culture**, enregistré dans `profil_score` avec la période et la zone de calibration. Par exemple, une culture qui perd du rendement surtout les années sèches prendra un poids `EAU` élevé.
+6. **Contrôle.** Sur la référence 1991-2020, une culture bien implantée dans une région, comme le blé tendre dans le Bassin parisien, doit sortir `VIABLE`.
+
+> Limite à assumer : une partie des mauvaises années vient de causes que le moteur ne voit pas (maladies, excès d'eau, pratiques). La calibration vise donc l'**ordre** des années, pas les quintaux.
+
+### 5.5 Validation des dates de stades
+
+Deuxième contrôle, indépendant du score : **les stades tombent-ils au bon moment de l'année ?** Climadiag Agriculture simule des dates de stades pour le blé et le maïs à partir d'une commune et d'une date de semis. On place notre moteur dans les mêmes conditions et on compare. Si Climadiag met la floraison du blé fin mai et nous mi-avril, nos `dj_passage` ou notre `t_base` sont faux. On corrige le référentiel **avant** la calibration du score. Climadiag sert de témoin, jamais de source.
+
+## 6. Données manquantes
+
+- Un **stade** est évaluable si au moins 93 % de ses jours ont les variables de toutes ses règles. Il est « avec réserve » de 86 à 92 %, et non évaluable en dessous.
+- Un **cycle** est non évaluable si l'un de ses stades l'est **avant** que la culture ne soit morte.
+- La complétude d'une règle se compte sur les jours où **toutes** ses variables sont présentes.
+- Si `t_moy` est absente ou sort de `[t_min ; t_max]`, le moteur prend `(t_min + t_max) / 2` pour ce jour et compte l'anomalie.
+
+## 7. Paramètres (`param_calcul`)
+
+| Clé | Défaut | Section |
+|---|---|---|
+| `marge_rel_risque`, `marge_rel_critique`, `marge_rel_letal` | 0,10 · 0,25 · 0,50 | §5.1 |
+| `penalite_risque`, `penalite_critique` | 0,30 · 0,70 | §5.2 |
+| `pas_semis` | 7 jours | §5.3 |
+| `tolerance_fenetre` | 10 points | §5.3 |
+| `verdict_viable_min`, `verdict_risque_min` | 80 · 50 | §5.3 |
+| `evaluable_min_pct` | 70 | §5.3 |
+| `stade_calculable_min`, `stade_reserve_min` | 93 · 86 | §6 |
+| `methode_dj` | à sourcer | §4 |
+
+Ces valeurs sont des **points de départ** : la calibration (§5.4) les remplace.
+
+## 8. Sources de données climatiques
+
+### 8.1 Comparatif
+
+| | Open-Meteo (actuel) | DRIAS-2020 | NEX-GDDP-CMIP6 |
+|---|---|---|---|
+| Producteur | Open-Meteo, à partir de CMIP6 HighResMIP | Météo-France, à partir d'Euro-Cordex (CMIP5) | NASA, à partir de CMIP6 ScenarioMIP |
+| Modèles | 7 | 12 couples modèle global / modèle régional | 34 |
+| Scénarios | 1, proche du RCP 8.5 | RCP 2.6, 4.5 et 8.5 | SSP2-4.5 et SSP5-8.5 |
+| Période | 1950-2050 | 1950-2100 | 1950-2100 |
+| Grille | ≈ 10 km (réduction statistique sur ERA5-Land) | 8 km, grille SAFRAN | ≈ 25 km |
+| Correction de biais | Linéaire, mensuelle | ADAMONT, à partir des **observations SAFRAN** | BCSD |
+| Unités | °C, mm | K, kg·m⁻²·s⁻¹ | K, kg·m⁻²·s⁻¹ |
+| Accès | API HTTP, quota d'appels | Compte, commande sur le portail, CSV ou NetCDF | Fichiers NetCDF publics (AWS S3 sans compte, ou THREDDS avec découpage géographique) |
+| Quota | Oui | Pas de quota d'appels documenté, à vérifier | Aucun : téléchargement de fichiers |
+
+### 8.2 « Le même modèle des deux côtés » : impossible, et comment on s'en protège
+
+Les trois sources **ne contiennent pas les mêmes données**, même quand les noms se ressemblent :
+- Open-Meteo sert `MPI_ESM1_2_XR` et `MRI_AGCM3_2_S` (expérience HighResMIP) ;
+- NEX-GDDP sert `MPI-ESM1-2-HR` et `MRI-ESM2-0` (expérience ScenarioMIP) ;
+- DRIAS-2020 sert des couples Euro-Cordex de la génération CMIP5.
+
+Ce ne sont ni les mêmes versions de modèles, ni les mêmes simulations, ni la même correction, ni la même grille. Un même point et une même année donneront des valeurs différentes, et c'est normal.
+
+D'où les règles suivantes :
+1. **Une simulation = source × modèle × scénario**, une ligne de `dim_modele`. On ne confond jamais deux sources.
+2. **Une fourchette ne mélange jamais deux sources ni deux scénarios** (R8). Chaque couple source × scénario a sa propre fourchette et son propre verdict médian. Un scénario n'est pas un « cas meilleur » à moyenner avec un « cas pire » : c'est une autre hypothèse sur les émissions futures. On compare les scénarios **côte à côte et nommés**, jamais mélangés.
+   - Si une donnée n'existe que dans une source (par exemple le vent de NEX-GDDP pour le gel radiatif), on ne l'utilise que pour les résultats de **cette** source, et on l'écrit.
+3. **Comparer les sources devient un test de robustesse.** Si Open-Meteo et DRIAS donnent le même verdict avec des modèles et des corrections différents, le résultat est solide. S'ils divergent, on l'affiche.
+4. **Le format de sortie, lui, est identique** : chaque source passe par un **adaptateur** qui produit des séries au format E1 du contrat (°C, mm/jour, une ligne par jour). Le moteur ne sait pas d'où viennent les données.
+5. **Les points de grille dépendent de la source.** Une commune est rattachée au point le plus proche **dans chaque source**.
+
+### 8.3 Pourquoi viser les sources téléchargeables
+
+- **Plus de quota** : on télécharge une fois, on calcule en local.
+- **Plus de modèles et plusieurs scénarios.**
+- **Au-delà de 2050**, jusqu'en 2100.
+- **La France entière devient réaliste.** Avec l'API Open-Meteo, chaque point × modèle coûte environ 1 600 appels pondérés (série 1990-2050). Pour plusieurs milliers de points en France, on arrive à des millions d'appels.
+- **Une meilleure correction pour la France** avec DRIAS, calée sur les observations SAFRAN, celles-là mêmes qui servent à la calibration (§5.4).
+
+C'est le rôle du **service FLORA-Data** (`architecture.md` §4) : notre propre API, qui sert les séries de toutes les sources au même format et lance le moteur à la demande.
+
+## 9. Autres limites et pistes
+
+### 9.1 Gel radiatif et échelle
+
+Le `t_min` d'une maille n'est pas la température au niveau de la plante. Par nuit claire et sans vent, l'air au ras du sol devient nettement plus froid qu'à 2 m.
+
+Ce qui nous protège en grande partie : **les seuils agronomiques sont exprimés « sous abri »**, c'est-à-dire à 2 m, la même hauteur que le `t_min` des modèles. Par exemple, une journée à −7 °C sous abri peut endommager les épis d'une céréale qui a dépassé le stade épi 1 cm.
+
+**Règle de sourcing** : un seuil de gel n'entre dans le référentiel que s'il est exprimé sous abri, ce qui doit être noté dans `source_ref`.
+
+Restent l'écart entre une maille et une parcelle (bas-fonds, combes), et les nuits radiatives elles-mêmes. Piste : NEX-GDDP fournit aussi le vent et le rayonnement infrarouge descendant au pas journalier, de quoi construire un indicateur de « nuit propice au gel radiatif ».
+
+### 9.2 Sol, variétés, irrigation
+
+| Élément | Donnée | Usage | Priorité |
+|---|---|---|---|
+| **Sol** | Carte de la réserve utile en eau issue de la Base de données géographique des sols de France (INRAE, 1/1 000 000, classe dominante par unité de sol) | **Bilan hydrique par stade** : réserve du sol + pluie − évapotranspiration (formule de Hargreaves : température min/max et latitude). Le stress `EAU` devient un vrai déficit hydrique au lieu d'un simple cumul de pluie. Chaque point de grille reçoit la réserve utile des sols agricoles de sa maille. | **Haute** |
+| **Variétés** | Groupes de précocité (Arvalis, Terres Inovia) | Un jeu de `dj_passage` par précocité, donc une variété précoce et une tardive à comparer | Moyenne |
+| **Irrigation** | Pas de donnée parcellaire simple | Un mode « irrigué » qui désactive les règles `EAU`, présenté comme **option d'adaptation** (F8) et non comme un état réel | Basse |
+
+## 10. Points à vérifier
+
+- [ ] Fin réelle de la plage Open-Meteo : 2050-01-01 ou 2050-12-31.
+- [ ] Les 7 modèles Open-Meteo répondent tous au format attendu.
+- [ ] DRIAS-2020 : conditions d'utilisation, limites de commande, format CSV exact.
+- [ ] NEX-GDDP-CMIP6 : licence, volume pour la France, temps de conversion.
+- [ ] Accès aux observations SAFRAN (ou ERA5-Land) et aux séries Agreste départementales.
+- [ ] Stades, `dj_passage` et règles par stade sourcés pour le blé tendre d'hiver et le maïs grain, avec des seuils de gel sous abri.
+- [ ] Carte de réserve utile : format, licence, méthode pour passer de l'unité de sol au point de grille.
