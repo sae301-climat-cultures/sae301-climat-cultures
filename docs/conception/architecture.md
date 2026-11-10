@@ -1,0 +1,185 @@
+# Architecture applicative — FLORA2050
+
+> SAÉ 3.01 · Groupe FA2 · J2 · 20/11/2026
+> Reprend l'architecture du document d'analyse du J1 et l'adapte au modèle phénologique (`contratInterface.md`, `noteConception.md`).
+
+## 1. Vue d'ensemble
+
+```mermaid
+flowchart LR
+    subgraph Local["Poste de l'équipe (précalcul)"]
+        CLI["flora precalcul<br/>(commande Python)"]
+        API["Client Open-Meteo<br/>+ cache fichier"]
+        MOT["Moteur phénologique<br/>flora/calcul"]
+        CLI --> API --> MOT
+    end
+    OM[("Open-Meteo<br/>Climate API")]
+    API <-- HTTPS --> OM
+    MOT -- "faits (CSV → COPY)" --> PG
+    subgraph AD["AlwaysData"]
+        WEB["Flask (uWSGI)<br/>routes · services · templates Jinja"]
+        PG[("PostgreSQL<br/>schéma en étoile")]
+        WEB -- "SQL paramétré (psycopg 3)" --> PG
+    end
+    NAV["Navigateur<br/>HTML · CSS · JS natif<br/>Leaflet · Chart.js"] -- HTTPS --> WEB
+```
+
+Deux chaînes séparées (le service FLORA-Data du §3.4 regroupera à terme le client API et le moteur derrière une seule API) :
+- **Précalcul**, en local : appel de l'API, simulation des cycles, export des faits, import dans PostgreSQL. C'est la seule chaîne qui consomme du quota API.
+- **Consultation**, sur AlwaysData : Flask lit les tables de faits et rend les pages. **Aucun appel API, aucun calcul lourd** pendant la navigation.
+
+## 2. Choix techniques (repris du J1)
+
+| Couche | Choix | Justification |
+|---|---|---|
+| Back | Python 3 + Flask | Léger, compatible avec les 256 Mo de RAM d'AlwaysData. Kit de démarrage du prof. Même langage que le moteur DATA : intégration sans traduction. |
+| Base | 13 périodes : `fact_indicateur` ≈ 16 000 lignes, `fact_semis` ≈ 164 000, `fact_stade` (30 ans seulement) ≈ 151 000 | Compatible avec 100 Mo. Le détail par stade sur toutes les périodes (≈ 1,1 M lignes) ne le serait pas. |
+| Accès aux données | psycopg 3, SQL écrit à la main, paramètres nommés | Le schéma en étoile et ses requêtes sont évalués : un ORM les masquerait. Les paramètres empêchent l'injection SQL. |
+| Front | Jinja (rendu serveur) + CSS + JS natif | Pas de chaîne de build, HTML sémantique accessible, moins de surface d'attaque. |
+| Graphiques | Chart.js | Points, barres d'erreur, bandes (fourchettes). Chaque graphique est doublé d'un tableau pour l'accessibilité. |
+| Carte | Leaflet + OpenStreetMap + contours GeoJSON des communes | Polygones cliquables. Attribution OSM obligatoire. Information jamais portée par la couleur seule. Source des contours **à vérifier** (geo.api.gouv.fr ou IGN Admin Express). |
+| Cache utilisateur | Flask-Caching (fichier, 3 600 s) | Après MVP (F10). Expiration gérée par la bibliothèque. |
+| Cache partagé | Tables `vue_partagee` + `favori` (PostgreSQL) | Après MVP (F9, F10). Un favori est un pointeur. |
+| Sécurité | Flask-Login, Flask-WTF (CSRF), argon2 | Après MVP (F9). On ne réinvente pas la cryptographie. |
+| Secrets | python-dotenv, `.env` hors Git | Aucune clé ni mot de passe dans le code ou le dépôt. |
+| Tests | pytest | Tests du moteur (résultats attendus écrits avant le code) et de l'application. |
+| Déploiement | AlwaysData, avec uWSGI (prévu au J1) ou gunicorn (déjà dans `requirements.txt`) | À trancher (§4). |
+
+## 3. Ce qui change depuis le J1
+
+### 3.1 Le point de grille devient l'unité de calcul
+
+| | J1 | J2 |
+|---|---|---|
+| Appel API | Par commune | Par **point de grille** (≈ 10 km) |
+| Faits stockés | Par commune | Par **point de grille** |
+| Affichage | Commune | Commune, par jointure `dim_commune → id_point` |
+| Département | Agrégation de points | **Répartition** des communes par verdict |
+
+Pourquoi :
+- plusieurs communes partagent le même point : calculer par commune referait le même calcul plusieurs fois et dupliquerait les lignes (≈ 500 communes pour ≈ 60 points dans le 77, à vérifier) ;
+- le volume de `fact_stade` est divisé d'autant, ce qui garde la base sous les 100 Mo d'AlwaysData ;
+- le passage à la France entière ne change rien au code : le département reste un paramètre.
+
+### 3.2 Le moteur phénologique est un module isolé
+
+`flora/calcul` est un **paquet Python pur** : il ne connaît ni Flask, ni PostgreSQL, ni l'API. Il reçoit une série (format E1 du contrat) et un référentiel, et il renvoie des faits ou la trace d'un cycle (contrat, E5 et E6).
+
+Conséquences :
+- **testable seul** avec pytest et des séries synthétiques, sans base ni réseau ;
+- **une seule implémentation** des règles de noteConception §3 à §5, utilisée par le précalcul et, plus tard, par la vue « saison simulée » ;
+- DEV et DATA travaillent en parallèle : DATA développe le moteur sur l'échantillon de séries, DEV développe l'application sur des faits d'exemple au bon format.
+
+### 3.3 Les tables de détail sont précalculées
+
+`fact_semis` (score selon la date de semis) et `fact_stade` (déroulé phase par phase) sont produites par le précalcul, comme `fact_indicateur`. La page résultat ne fait que des `SELECT`. Seule la saison simulée jour par jour (story 4.6, après MVP) serait calculée à la demande, à partir de séries en cache.
+
+### 3.4 Service FLORA-Data : notre propre API de données et de calcul
+
+Pour sortir des quotas, prendre plusieurs sources et scénarios, et calculer les périodes libres et les saisons simulées, on crée un service séparé de l'application web.
+
+```mermaid
+flowchart LR
+    OM["Open-Meteo<br/>(API)"] --> AOM["Adaptateur<br/>Open-Meteo"]
+    DR["DRIAS-2020<br/>(CSV / NetCDF)"] --> ADR["Adaptateur<br/>DRIAS"]
+    NX["NEX-GDDP-CMIP6<br/>(NetCDF, S3)"] --> ANX["Adaptateur<br/>NEX-GDDP"]
+    AOM & ADR & ANX --> ST[("Séries normalisées<br/>format E1, Parquet<br/>par point × simulation")]
+    ST --> SV["Service FLORA-Data<br/>(API HTTP)"]
+    MOT["Moteur flora.calcul"] --- SV
+    SV -- "précalcul : faits" --> PG[("PostgreSQL")]
+    WEB["Application web"] -- "période libre, saison simulée" --> SV
+    WEB --> PG
+```
+
+| Point d'entrée | Rôle | Réponse |
+|---|---|---|
+| `GET /series` | Série d'un point × simulation sur une plage | CSV ou JSON au format E1 |
+| `GET /simulations` | Sources, modèles et scénarios disponibles | JSON |
+| `GET /evaluation` | Verdict, fenêtre et courbe de semis pour une **période libre** | JSON, mêmes champs que `fact_indicateur` et `fact_semis` |
+| `GET /cycle` | Trace d'une **saison simulée** (année, puis zoom mois, semaine, jour) | JSON `TraceCycle` (contrat E6) |
+
+Règles :
+- **les adaptateurs** convertissent unités, noms de variables et grilles. Tout ce qui sort est au format E1 ;
+- **les séries sont stockées une fois**, en Parquet (compact, lecture rapide par point). Plus aucun appel externe après le téléchargement ;
+- **les réponses à la demande sont mises en cache** : même requête, même réponse, sans recalcul ;
+- **sécurité** : paramètres validés contre la liste des points, des simulations et des cultures connus, limite de débit par client, pas de chemin de fichier construit à partir d'une saisie, accès en lecture seule aux séries.
+
+**Hébergement : décision à prendre en équipe.** AlwaysData en offre gratuite (256 Mo de RAM, 100 Mo de disque) ne peut pas porter les séries de la France. Les options :
+1. un serveur de l'IUT ou une VM ;
+2. une offre d'hébergement plus grande ;
+3. pour la SAÉ, le service tourne sur un poste de l'équipe pendant les démonstrations, et l'application en ligne se limite aux périodes précalculées.
+
+Dans tous les cas, l'application reste utilisable sans le service : les périodes de 30, 10 et 5 ans sont en base.
+
+### 3.5 Lecture multi-échelle
+
+| Niveau | Où est la donnée |
+|---|---|
+| 30 ans (par défaut), avec détail par stade | Précalculé en base (`fact_indicateur`, `fact_semis`, `fact_stade`) |
+| 10 et 5 ans | Précalculé en base (`fact_indicateur`, `fact_semis`). Le détail par stade passe par le service. |
+| Période libre | Service FLORA-Data, `GET /evaluation` |
+| 1 an, puis mois, semaine, jour | Service FLORA-Data, `GET /cycle` |
+
+Le détail par stade n'est stocké que pour 30 ans : pour toutes les périodes, il dépasserait la place disponible (§6).
+
+## 4. Organisation du code
+
+On garde la structure déjà en place dans le dépôt (factory Flask et blueprints), et on y ajoute le moteur et les adaptateurs de données.
+
+```
+app.py                      # Point d'entrée (DevConfig / ProdConfig selon FLASK_ENV)
+app/                        # Application Flask (DEV)
+├── __init__.py             # create_app()
+├── config.py               # Configuration depuis les variables d'environnement (.env)
+├── extensions.py
+├── blueprints/
+│   ├── main/               # Accueil, carte, résultat, fiche culture, bilan commune
+│   └── auth/               # Compte et favoris (après MVP)
+├── models/                 # Accès aux données : requêtes SQL paramétrées, une fonction par requête
+├── services/
+│   └── openmeteo_client.py # Adaptateur Open-Meteo (clientApi.md)
+└── templates/              # Vues Jinja (base.html commun)
+calcul/                     # Moteur phénologique (DATA), sans dépendance à Flask, à la base ou au réseau
+├── moteur.py               # simuler_cycle(), evaluer()
+├── regles.py               # agrégats et niveaux (noteConception §5.1)
+└── score.py                # score, profils, fenêtre de semis, verdict (noteConception §5.2-5.3)
+donnees/                    # Adaptateurs DRIAS et NEX-GDDP, puis service FLORA-Data (§3.4)
+precalcul.py                # Chaîne complète : points → séries → moteur → faits
+sql/                        # Création du schéma et données de référence
+tests/                      # pytest (application, moteur, client) et tests SQL (tests/sql)
+```
+
+Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` = modèle.
+
+**Deux écarts avec le document d'analyse du J1, à trancher en équipe :**
+- `app/config.py` prépare SQLAlchemy et SQLite, alors que le J1 a retenu PostgreSQL et du SQL écrit à la main avec psycopg 3, pour pouvoir écrire et expliquer les requêtes en étoile. Le schéma (`sql/`) est écrit pour PostgreSQL : SQLite ne le supporte pas (vues avec `percentile_disc`, index partiels).
+- `requirements.txt` contient gunicorn, alors que le J1 prévoyait uWSGI sur AlwaysData. Les deux peuvent fonctionner : à vérifier sur AlwaysData et à noter dans ce document.
+
+## 5. Pages et données lues
+
+| Page (maquette) | Données | Tables |
+|---|---|---|
+| Accueil | Cultures, horizons, communes | `dim_culture`, `dim_horizon`, `dim_commune` |
+| Carte (F1) | Verdict par commune | `v_verdict_commune` |
+| Résultat commune × culture | Verdict, accord, fenêtre de semis, courbe de semis, déroulé par stades, comparaison à la référence | `fact_indicateur`, `fact_semis`, `fact_stade` |
+| Fiche culture (F2) | Stades, règles, sources et statuts | `dim_stade`, `regle_stade` |
+| Bilan commune | Verdict de chaque culture | `v_verdict_commune` |
+| Compte (après MVP) | Email, favoris | `utilisateur`, `favori`, `vue_partagee` |
+
+## 6. Faisabilité
+
+| Contrainte | Estimation | Statut |
+|---|---|---|
+| Quota API | Série du 1990-07-01 au 2050-12-31 (≈ 22 100 jours), soit ≈ 1 580 appels pondérés par point × modèle. Pour ≈ 60 points × 7 modèles : **≈ 660 000 appels pondérés**, une seule fois, puis tout vient du cache. | Avec la clé de l'équipe (≈ 5 M/mois) : OK. Sans clé : hors de portée. Pour la France entière : millions d'appels, donc **sources téléchargeables** obligatoires (§3.4). |
+| Calcul | ≈ 60 points × 3 cultures × 7 modèles × ≈ 10 dates × 60 campagnes ≈ 760 000 cycles. Les périodes réutilisent les mêmes cycles. | Quelques minutes en local avec numpy. Hors serveur web. |
+| Base | ≈ 130 000 lignes dans `fact_stade`, quelques milliers ailleurs | Compatible avec 100 Mo. |
+| RAM serveur | Flask + psycopg, sans calcul | Compatible avec 256 Mo. |
+| Temps de page | `SELECT` indexés sur les clés de faits | Cible < 1 s par requête, < 3 s par page. |
+
+## 7. Risques d'architecture
+
+| Risque | Parade |
+|---|---|
+| Le référentiel par stades n'est pas prêt à temps | Le moteur et l'application avancent sur un référentiel de test, marqué comme tel, sans jamais l'afficher comme sourcé. |
+| Contours GeoJSON trop lourds pour la carte | Simplifier les géométries (mapshaper) et servir un fichier statique par département. |
+| Dérive entre le moteur et le contrat | Tests pytest écrits à partir des exemples de noteConception §4. Toute modification du contrat passe par une nouvelle version. |
