@@ -226,7 +226,18 @@ D'où les règles suivantes :
 - **La France entière devient réaliste.** Avec l'API Open-Meteo, chaque point × modèle coûte environ 1 600 appels pondérés (série 1990-2050). Pour plusieurs milliers de points en France, on arrive à des millions d'appels.
 - **Une meilleure correction pour la France** avec DRIAS, calée sur les observations SAFRAN, celles-là mêmes qui servent à la calibration (§5.4).
 
-C'est le rôle du **service FLORA-Data** (`architecture.md` §4) : notre propre API, qui sert les séries de toutes les sources au même format et lance le moteur à la demande.
+**Volume à prévoir pour la France métropolitaine** (ordre de grandeur, 4 variables journalières en nombres flottants sur 4 octets, sans compression) :
+
+| Source | Calcul | Volume brut |
+|---|---|---|
+| NEX-GDDP-CMIP6 | ≈ 2 600 mailles de 0,25° × ≈ 86 600 jours (historique 1950-2014 + 2 scénarios 2015-2100) × 16 octets ≈ 3,6 Go par modèle, × 34 modèles | ≈ 120 Go |
+| DRIAS-2020 | 8 981 points × ≈ 54 800 jours (1951-2100) × 16 octets ≈ 7,9 Go par simulation, × une trentaine de simulations (une partie de l'historique est partagée) | ≈ 200 Go |
+
+Soit environ 300 Go bruts, et nettement moins une fois compressés en Parquet : c'est compatible avec un stockage de 500 Go. Ces chiffres sont à confirmer par un premier téléchargement (T28, T29).
+
+> On télécharge les **sorties** des modèles climatiques, pas les modèles eux-mêmes. Faire tourner un modèle CMIP6 demande un supercalculateur et des mois de calcul. Ce sont ses sorties journalières qui sont publiées, et c'est tout ce dont le moteur a besoin.
+
+C'est le rôle du **service FLORA-Data** (`architecture.md` §3.4) : notre propre API, qui sert les séries de toutes les sources au même format et lance le moteur à la demande.
 
 ## 9. Autres limites et pistes
 
