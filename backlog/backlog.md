@@ -54,7 +54,7 @@ Changements par rapport au backlog du J1 :
 | T22 | Maquette : compléments pour le modèle par stades | DEV |
 | T23 | Document de conception | DEV+DATA |
 | T24 | Journal IA | DEV+DATA |
-| T30 | Maquette de la lecture multi-échelle | DEV |
+| T30 | Maquette : réponse unique, couches et lecture multi-échelle | DEV |
 | T31 | Concevoir le bilan hydrique avec la réserve utile du sol | DATA |
 | T32 | Plan de calibration sur la France entière | DATA |
 
