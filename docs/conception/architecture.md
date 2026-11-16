@@ -19,7 +19,7 @@ flowchart LR
     subgraph AD["AlwaysData"]
         WEB["Flask (uWSGI)<br/>routes · services · templates Jinja"]
         PG[("PostgreSQL<br/>schéma en étoile")]
-        WEB -- "SQL paramétré (psycopg 3)" --> PG
+        WEB -- "SQLAlchemy : SQL écrit à la main, paramètres liés" --> PG
     end
     NAV["Navigateur<br/>HTML · CSS · JS natif<br/>Leaflet · Chart.js"] -- HTTPS --> WEB
 ```
@@ -34,7 +34,7 @@ Deux chaînes séparées (le service FLORA-Data du §3.4 regroupera à terme le 
 |---|---|---|
 | Back | Python 3 + Flask | Léger, compatible avec les 256 Mo de RAM d'AlwaysData. Kit de démarrage du prof. Même langage que le moteur DATA : intégration sans traduction. |
 | Base | 13 périodes : `fact_indicateur` ≈ 16 000 lignes, `fact_semis` ≈ 164 000, `fact_stade` (30 ans seulement) ≈ 151 000 | Compatible avec 100 Mo. Le détail par stade sur toutes les périodes (≈ 1,1 M lignes) ne le serait pas. |
-| Accès aux données | psycopg 3, SQL écrit à la main, paramètres nommés | Le schéma en étoile et ses requêtes sont évalués : un ORM les masquerait. Les paramètres empêchent l'injection SQL. |
+| Accès aux données | SQLAlchemy (déjà en place dans `app/config.py`), pilote psycopg. Requêtes du schéma en étoile **écrites à la main** avec `text()` et des paramètres liés. ORM possible pour les tables applicatives (compte, favoris). | On garde l'outillage de l'équipe tout en écrivant et en expliquant nous-mêmes les jointures en étoile, qui sont évaluées. Les paramètres liés empêchent l'injection SQL. |
 | Front | Jinja (rendu serveur) + CSS + JS natif | Pas de chaîne de build, HTML sémantique accessible, moins de surface d'attaque. |
 | Graphiques | Chart.js | Points, barres d'erreur, bandes (fourchettes). Chaque graphique est doublé d'un tableau pour l'accessibilité. |
 | Carte | Leaflet + OpenStreetMap + contours GeoJSON des communes | Polygones cliquables. Attribution OSM obligatoire. Information jamais portée par la couleur seule. Source des contours **à vérifier** (geo.api.gouv.fr ou IGN Admin Express). |
@@ -135,7 +135,7 @@ app/                        # Application Flask (DEV)
 ├── blueprints/
 │   ├── main/               # Accueil, carte, résultat, fiche culture, bilan commune
 │   └── auth/               # Compte et favoris (après MVP)
-├── models/                 # Accès aux données : requêtes SQL paramétrées, une fonction par requête
+├── models/                 # SQLAlchemy : requêtes en étoile écrites à la main (text()), modèles ORM du compte et des favoris
 ├── services/
 │   └── openmeteo_client.py # Adaptateur Open-Meteo (clientApi.md)
 └── templates/              # Vues Jinja (base.html commun)
@@ -151,8 +151,8 @@ tests/                      # pytest (application, moteur, client) et tests SQL 
 
 Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` = modèle.
 
-**Deux écarts avec le document d'analyse du J1, à trancher en équipe :**
-- `app/config.py` prépare SQLAlchemy et SQLite, alors que le J1 a retenu PostgreSQL et du SQL écrit à la main avec psycopg 3, pour pouvoir écrire et expliquer les requêtes en étoile. Le schéma (`sql/`) est écrit pour PostgreSQL : SQLite ne le supporte pas (vues avec `percentile_disc`, index partiels).
+**Points à régler dans le code existant :**
+- **SQLite en développement.** `DevConfig` pointe sur `sqlite:///dev.db`, mais le schéma (`sql/`) utilise des fonctions propres à PostgreSQL (`percentile_disc` dans les vues, index partiels, expressions régulières dans les contraintes). Il faut aussi une base PostgreSQL en développement (locale ou AlwaysData), lue depuis `DATABASE_URL`. Il faut également ajouter `SQLAlchemy` (ou `Flask-SQLAlchemy`) et `psycopg` à `requirements.txt`, qui ne les contient pas encore.
 - `requirements.txt` contient gunicorn, alors que le J1 prévoyait uWSGI sur AlwaysData. Les deux peuvent fonctionner : à vérifier sur AlwaysData et à noter dans ce document.
 
 ## 5. Pages et données lues
@@ -173,7 +173,7 @@ Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` =
 | Quota API | Série du 1990-07-01 au 2050-12-31 (≈ 22 100 jours), soit ≈ 1 580 appels pondérés par point × modèle. Pour ≈ 60 points × 7 modèles : **≈ 660 000 appels pondérés**, une seule fois, puis tout vient du cache. | Avec la clé de l'équipe (≈ 5 M/mois) : OK. Sans clé : hors de portée. Pour la France entière : millions d'appels, donc **sources téléchargeables** obligatoires (§3.4). |
 | Calcul | ≈ 60 points × 3 cultures × 7 modèles × ≈ 10 dates × 60 campagnes ≈ 760 000 cycles. Les périodes réutilisent les mêmes cycles. | Quelques minutes en local avec numpy. Hors serveur web. |
 | Base | ≈ 130 000 lignes dans `fact_stade`, quelques milliers ailleurs | Compatible avec 100 Mo. |
-| RAM serveur | Flask + psycopg, sans calcul | Compatible avec 256 Mo. |
+| RAM serveur | Flask + SQLAlchemy, sans calcul | Compatible avec 256 Mo. |
 | Temps de page | `SELECT` indexés sur les clés de faits | Cible < 1 s par requête, < 3 s par page. |
 
 ## 7. Risques d'architecture
