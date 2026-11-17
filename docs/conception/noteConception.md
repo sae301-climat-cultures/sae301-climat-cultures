@@ -49,7 +49,30 @@ On affiche aussi toujours le nombre de **saisons simulées** (années × modèle
 
 Au-dessus d'un an, on agrège des cycles. Sous l'année, on n'agrège plus rien : on **regarde à l'intérieur** d'une saison simulée. C'est pourquoi le mois, la semaine et le jour sont des zooms, pas des niveaux statistiques.
 
-### 2.3 Texte d'explication pour l'utilisateur
+### 2.3 Ne pas perdre l'utilisateur : une réponse, puis des couches
+
+Sources, scénarios, modèles, périodes, stades, règles : tout montrer d'un coup ferait fuir un non-expert. On présente donc **une seule réponse**, et le reste en couches que l'utilisateur ouvre s'il le souhaite.
+
+| Couche | Public | Ce qu'on montre | Ce qu'on cache |
+|---|---|---|---|
+| **1. La réponse** (page résultat, par défaut) | Tout le monde | Le verdict sur 30 ans, la fenêtre de semis, **une phrase** qui dit pourquoi (le stade et le stress qui pèsent le plus) et **un seul badge de confiance** | Les sources, scénarios et modèles, résumés dans le badge |
+| **2. Comprendre** (déplier) | Producteur, élu curieux | Le déroulé phase par phase, l'évolution par rapport à 1991-2020, le zoom sur 10 ans, 5 ans ou une période libre | La comparaison détaillée des simulations |
+| **3. Explorer** (page dédiée) | Scientifique, étudiant | Les modèles, les scénarios et les sources côte à côte, la saison simulée jour par jour | Rien |
+
+**Réglages par défaut**, toujours visibles en une ligne discrète (« Source : … · Scénario : … · 7 modèles · 1991-2020 → 2021-2050 ») et modifiables dans la couche 3 :
+- **une source de référence** : Open-Meteo au MVP, DRIAS si on l'intègre, car il est corrigé sur les observations françaises ;
+- **un scénario de référence** : à aligner sur la Trajectoire de réchauffement de référence pour l'adaptation (TRACC), qui sert de référence officielle d'adaptation en France. C'est aussi celle de Climadiag.
+
+**Le badge de confiance résume tout le reste en un mot** (élevée, moyenne, faible), à partir de trois critères :
+- la durée de la période (§2.2) ;
+- l'accord entre les modèles de la source de référence ;
+- l'accord avec les autres sources et scénarios disponibles.
+
+Au survol, il s'explique en une phrase, par exemple : « 6 modèles sur 7 donnent ce verdict ; DRIAS donne le même ; sur 30 ans ». L'utilisateur voit ainsi que le résultat a été vérifié de plusieurs façons, **sans voir 15 vues**. La règle de calcul exacte du badge reste à écrire (T19).
+
+**On ne montre jamais 15 indicateurs.** La couche 1 cite uniquement le stade et la règle qui bloquent le plus. Les autres règles ne sont visibles qu'en dépliant le stade concerné, dans la couche 2.
+
+### 2.4 Texte d'explication pour l'utilisateur
 
 Ce texte va dans la page explicative et dans l'infobulle du badge :
 
