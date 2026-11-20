@@ -45,16 +45,16 @@ Write-Host "Project : $($p.title) (n°$($p.number)), colonne : $Colonne"
 # ---- Labels et jalons
 $lignes = Import-Csv -Path "backlog\backlog.csv" -Delimiter ";" -Encoding UTF8
 $labels = @{ "tâche"="0E8A16"; "story"="1D76DB"; "MVP"="B60205"; "après MVP"="C5DEF5"; "DEV"="5319E7"; "DATA"="FBCA04" }
-foreach ($l in $labels.GetEnumerator()) { Run gh label create $l.Key --color $l.Value --force }
-foreach ($f in ($lignes.feature | Sort-Object -Unique)) { Run gh label create $f --color "D4C5F9" --force }
+foreach ($l in $labels.GetEnumerator()) { Run gh label create $l.Key --color $l.Value --force | Out-Null }
+foreach ($f in ($lignes.feature | Sort-Object -Unique)) { Run gh label create $f --color "D4C5F9" --force | Out-Null }
 $existants = Sortie gh api "repos/$depot/milestones?state=all&per_page=100" | ConvertFrom-Json
 foreach ($j in ($lignes.jalon | Where-Object { $_ } | Sort-Object -Unique)) {
-    if (-not ($existants | Where-Object { $_.title -eq $j })) { Run gh api "repos/$depot/milestones" -f "title=$j" }
+    if (-not ($existants | Where-Object { $_.title -eq $j })) { Run gh api "repos/$depot/milestones" -f "title=$j" | Out-Null }
 }
 
 # ---- Issues déjà présentes (titre -> url)
 $deja = @{}
-foreach ($i in (Sortie gh issue list --state all --limit 1000 --json title,url | ConvertFrom-Json)) { $deja[$i.title] = $i.url }
+foreach ($i in (Sortie gh issue list --state all --limit 1000 --json "title,url" | ConvertFrom-Json)) { $deja[$i.title] = $i.url }
 
 # ---- Cartes déjà sur le tableau (pour ne jamais déplacer une carte existante)
 $surTableau = @{}
