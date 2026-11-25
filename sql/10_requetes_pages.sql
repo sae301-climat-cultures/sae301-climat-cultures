@@ -1,0 +1,166 @@
+-- =============================================================================
+-- FLORA2050 · 10_requetes_pages.sql
+-- Requêtes des pages, écrites à la main, pour SQLAlchemy : text(requete) avec paramètres liés :nom.
+-- Chaque bloc commence par « -- name: » ; app/models peut les charger par leur nom.
+-- Paramètres communs : :culture (id_culture), :horizon (id_horizon), :source, :scenario.
+-- Les synthèses ne portent que sur les simulations retenues d'UNE source et d'UN scénario.
+-- =============================================================================
+
+-- name: carte_communes
+-- Carte (F1) : verdict de chaque commune d'un département, pour une culture et une période.
+SELECT v.code_insee, c.nom, v.verdict, v.n_modeles_accord, v.n_modeles, v.score_min, v.score_max
+FROM flora.v_verdict_commune v
+JOIN flora.dim_commune c ON c.code_insee = v.code_insee
+WHERE c.code_dept = :dept
+  AND v.id_culture = :culture AND v.id_horizon = :horizon
+  AND v.source_donnees = :source AND v.scenario = :scenario
+ORDER BY c.nom;
+
+-- name: detail_commune
+-- Couche 1 de la page résultat : verdict, accord, fourchette, fenêtre, stade et règle qui bloquent le plus.
+WITH f AS (
+    SELECT fi.*
+    FROM flora.fact_indicateur fi
+    JOIN flora.dim_commune c ON c.id_point = fi.id_point AND c.code_insee = :commune
+    JOIN flora.dim_modele m  ON m.id_modele = fi.id_modele AND m.retenu
+                            AND m.source_donnees = :source AND m.scenario = :scenario
+    WHERE fi.id_culture = :culture AND fi.id_horizon = :horizon
+),
+bloquant AS (                       -- stade et règle les plus souvent cités par les modèles
+    SELECT id_stade_bloquant, id_regle_bloquante, count(*) AS n
+    FROM f WHERE id_stade_bloquant IS NOT NULL
+    GROUP BY id_stade_bloquant, id_regle_bloquante
+    ORDER BY n DESC, id_stade_bloquant
+    LIMIT 1
+)
+SELECT v.code_insee, c.nom AS commune, cu.nom AS culture, h.libelle AS periode, h.type_periode,
+       v.verdict, v.n_modeles_accord, v.n_modeles, v.score_min, v.score_max,
+       v.fenetre_min_debut, v.fenetre_max_fin,
+       (SELECT min(proba_reussite_max) FROM f) AS proba_min,
+       (SELECT max(proba_reussite_max) FROM f) AS proba_max,
+       (SELECT sum(nb_annees_periode) FROM f) AS saisons_simulees,
+       s.nom_stade AS stade_bloquant, r.code AS regle_bloquante, r.famille AS famille_bloquante,
+       b.n AS n_modeles_stade_bloquant
+FROM flora.v_verdict_commune v
+JOIN flora.dim_commune c  ON c.code_insee = v.code_insee
+JOIN flora.dim_culture cu ON cu.id_culture = v.id_culture
+JOIN flora.dim_horizon h  ON h.id_horizon = v.id_horizon
+LEFT JOIN bloquant b      ON true
+LEFT JOIN flora.dim_stade s   ON s.id_stade = b.id_stade_bloquant
+LEFT JOIN flora.regle_stade r ON r.id_regle = b.id_regle_bloquante
+WHERE v.code_insee = :commune AND v.id_culture = :culture AND v.id_horizon = :horizon
+  AND v.source_donnees = :source AND v.scenario = :scenario;
+
+-- name: evolution_reference
+-- Couche 2 : la période choisie comparée à la référence de même durée (règle R5).
+SELECT h.libelle AS periode, h.role, v.verdict, v.n_modeles_accord, v.n_modeles,
+       v.score_min, v.score_max, v.fenetre_min_debut, v.fenetre_max_fin
+FROM flora.dim_horizon choisie
+JOIN flora.dim_horizon h ON h.type_periode = choisie.type_periode
+                        AND (h.id_horizon = choisie.id_horizon OR h.role = 'REFERENCE')
+JOIN flora.v_verdict_commune v ON v.id_horizon = h.id_horizon
+WHERE choisie.id_horizon = :horizon
+  AND v.code_insee = :commune AND v.id_culture = :culture
+  AND v.source_donnees = :source AND v.scenario = :scenario
+ORDER BY h.annee_debut;
+
+-- name: courbe_semis
+-- Couche 2 : score selon la date de semis, médiane et fourchette entre modèles.
+SELECT fs.jour_semis,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY fs.score) AS score_median,
+       min(fs.score) AS score_min, max(fs.score) AS score_max,
+       min(fs.proba_reussite) AS proba_min, max(fs.proba_reussite) AS proba_max,
+       count(fs.score) AS n_modeles
+FROM flora.fact_semis fs
+JOIN flora.dim_commune c ON c.id_point = fs.id_point AND c.code_insee = :commune
+JOIN flora.dim_modele m  ON m.id_modele = fs.id_modele AND m.retenu
+                        AND m.source_donnees = :source AND m.scenario = :scenario
+WHERE fs.id_culture = :culture AND fs.id_horizon = :horizon
+GROUP BY fs.jour_semis
+ORDER BY fs.jour_semis;
+
+-- name: deroule_stades
+-- Couche 2 : déroulé phase par phase pour une date de semis (30 ans seulement, cf. contrat §7.1).
+-- Comptes cumulés sur les modèles retenus ; règle principale = la plus citée.
+WITH st AS (
+    SELECT fst.*
+    FROM flora.fact_stade fst
+    JOIN flora.dim_commune c ON c.id_point = fst.id_point AND c.code_insee = :commune
+    JOIN flora.dim_modele m  ON m.id_modele = fst.id_modele AND m.retenu
+                            AND m.source_donnees = :source AND m.scenario = :scenario
+    WHERE fst.id_culture = :culture AND fst.id_horizon = :horizon AND fst.jour_semis = :jour_semis
+),
+par_regle AS (                      -- pour chaque stade et règle : nombre de modèles qui la citent
+    SELECT id_stade, id_regle_principale, count(*) AS n,
+           percentile_cont(0.5) WITHIN GROUP (ORDER BY agregat_median) AS agregat_median
+    FROM st WHERE id_regle_principale IS NOT NULL
+    GROUP BY id_stade, id_regle_principale
+),
+regle AS (                          -- la règle la plus citée par stade
+    SELECT DISTINCT ON (id_stade) id_stade, id_regle_principale, agregat_median
+    FROM par_regle
+    ORDER BY id_stade, n DESC, id_regle_principale
+)
+SELECT ds.ordre, ds.nom_stade,
+       sum(st.n_atteint) AS n_atteint, sum(st.n_ok) AS n_ok, sum(st.n_risque) AS n_risque,
+       sum(st.n_critique) AS n_critique, sum(st.n_letal) AS n_letal,
+       round(avg(st.debut_moyen)) AS debut_moyen, round(avg(st.fin_moyen)) AS fin_moyen,
+       r.code AS regle_principale, r.famille, r.seuil_stade, rg.agregat_median
+FROM st
+JOIN flora.dim_stade ds    ON ds.id_stade = st.id_stade
+LEFT JOIN regle rg         ON rg.id_stade = st.id_stade
+LEFT JOIN flora.regle_stade r ON r.id_regle = rg.id_regle_principale
+GROUP BY ds.ordre, ds.nom_stade, r.code, r.famille, r.seuil_stade, rg.agregat_median
+ORDER BY ds.ordre;
+
+-- name: detail_par_modele
+-- Couche 3 (Explorer) : le résultat de chaque simulation retenue.
+SELECT m.code_api AS modele, m.institut, fi.verdict, fi.score_max, fi.proba_reussite_max,
+       fi.debut_fenetre_semis, fi.fin_fenetre_semis, s.nom_stade AS stade_bloquant, fi.completude
+FROM flora.fact_indicateur fi
+JOIN flora.dim_commune c ON c.id_point = fi.id_point AND c.code_insee = :commune
+JOIN flora.dim_modele m  ON m.id_modele = fi.id_modele AND m.retenu
+                        AND m.source_donnees = :source AND m.scenario = :scenario
+LEFT JOIN flora.dim_stade s ON s.id_stade = fi.id_stade_bloquant
+WHERE fi.id_culture = :culture AND fi.id_horizon = :horizon
+ORDER BY fi.score_max DESC NULLS LAST, m.code_api;
+
+-- name: bilan_commune
+-- Bilan commune : toutes les cultures d'une commune pour une période.
+SELECT cu.nom AS culture, v.verdict, v.n_modeles_accord, v.n_modeles, v.score_min, v.score_max,
+       v.fenetre_min_debut, v.fenetre_max_fin
+FROM flora.v_verdict_commune v
+JOIN flora.dim_culture cu ON cu.id_culture = v.id_culture
+WHERE v.code_insee = :commune AND v.id_horizon = :horizon
+  AND v.source_donnees = :source AND v.scenario = :scenario
+ORDER BY CASE v.verdict WHEN 'VIABLE' THEN 1 WHEN 'A_RISQUE' THEN 2 WHEN 'NON_VIABLE' THEN 3 ELSE 4 END, cu.nom;
+
+-- name: repartition_departement
+-- Bilan départemental : part des communes par verdict.
+SELECT verdict, n_communes, part_communes
+FROM flora.v_verdict_departement
+WHERE code_dept = :dept AND id_culture = :culture AND id_horizon = :horizon
+  AND source_donnees = :source AND scenario = :scenario
+ORDER BY CASE verdict WHEN 'VIABLE' THEN 1 WHEN 'A_RISQUE' THEN 2 WHEN 'NON_VIABLE' THEN 3 ELSE 4 END;
+
+-- name: fiche_culture
+-- Fiche culture (F2) : stades et règles avec leurs sources. Les lignes de test ne sont jamais montrées comme sourcées.
+SELECT s.ordre, s.nom_stade, s.bbch_debut, s.bbch_fin, s.dj_passage,
+       r.code, r.famille, r.variable, r.comparateur, r.seuil_jour, r.seuil_jour_2, r.agregat,
+       r.seuil_stade, r.sens, r.eliminatoire, r.statut_source,
+       r.source_ref, r.source_url, r.verifie_par, r.date_verif,
+       (s.est_test OR coalesce(r.est_test, false)) AS est_test
+FROM flora.dim_stade s
+LEFT JOIN flora.regle_stade r ON r.id_stade = s.id_stade
+WHERE s.id_culture = :culture
+ORDER BY s.ordre, r.famille, r.code;
+
+-- name: liste_communes
+-- Accueil : suggestions de communes (recherche par début de nom, insensible à la casse).
+SELECT code_insee, nom
+FROM flora.dim_commune
+WHERE code_dept = :dept
+  -- % et _ tapés par l'utilisateur sont neutralisés : ce ne sont pas des jokers
+  AND nom ILIKE replace(replace(replace(:debut_nom, '\', '\\'), '%', '\%'), '_', '\_') || '%'
+ORDER BY nom
+LIMIT 20;
