@@ -57,9 +57,13 @@ $deja = @{}
 foreach ($i in (Sortie gh issue list --state all --limit 1000 --json "title,url" | ConvertFrom-Json)) { $deja[$i.title] = $i.url }
 
 # ---- Cartes déjà sur le tableau (pour ne jamais déplacer une carte existante)
-$surTableau = @{}
-$items = (Sortie gh project item-list $p.number --owner $owner --format json --limit 1000 | ConvertFrom-Json).items
-foreach ($it in $items) { if ($it.content.url) { $surTableau[$it.content.url] = $true } }
+function Lister-Cartes {
+    $table = @{}
+    $items = (Sortie gh project item-list $p.number --owner $owner --format json --limit 1000 | ConvertFrom-Json).items
+    foreach ($it in $items) { if ($it.content.url) { $table[$it.content.url] = $it.id } }
+    return $table
+}
+$surTableau = Lister-Cartes
 
 # ---- Création et ajout au Project
 $n = 0
@@ -81,11 +85,21 @@ foreach ($l in $lignes) {
         $n++
         Write-Host "créée : $titre"
     }
-    # Ajout au tableau, colonne Backlog, seulement si la carte n'y est pas déjà
+    # Ajout au tableau, colonne Backlog, seulement si la carte n'y était pas avant ce lancement.
+    # Si un workflow « ajout automatique » du Project l'a déjà ajoutée, on récupère la carte.
     if (-not $surTableau.ContainsKey($url)) {
-        $item = Sortie gh project item-add $p.number --owner $owner --url $url --format json | ConvertFrom-Json
-        Run gh project item-edit --id $item.id --project-id $p.id --field-id $status.id --single-select-option-id $option.id | Out-Null
-        $surTableau[$url] = $true
+        $out = (gh project item-add $p.number --owner $owner --url $url --format json 2>&1 | Out-String)
+        if ($LASTEXITCODE -eq 0) {
+            $itemId = ($out | ConvertFrom-Json).id
+        } elseif ($out -match "already exists") {
+            Start-Sleep -Seconds 2
+            $itemId = (Lister-Cartes)[$url]
+            if (-not $itemId) { Write-Host "Carte introuvable pour $url" -ForegroundColor Red; exit 1 }
+        } else {
+            Write-Host "ÉCHEC : gh project item-add ($url)`n$out" -ForegroundColor Red; exit 1
+        }
+        Run gh project item-edit --id $itemId --project-id $p.id --field-id $status.id --single-select-option-id $option.id | Out-Null
+        $surTableau[$url] = $itemId
     }
     Start-Sleep -Milliseconds 800   # évite la limite anti-abus de GitHub
 }
