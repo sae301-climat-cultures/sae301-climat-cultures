@@ -24,7 +24,7 @@ flowchart LR
     NAV["Navigateur<br/>HTML · CSS · JS natif<br/>Leaflet · Chart.js"] -- HTTPS --> WEB
 ```
 
-Deux chaînes séparées (le service FLORA-Data du §3.4 regroupera à terme le client API et le moteur derrière une seule API) :
+Deux chaînes séparées (le service FLORA-Data du §3.4, dans son propre dépôt, regroupe les adaptateurs de données et regroupera le moteur derrière une seule API) :
 - **Précalcul**, en local : appel de l'API, simulation des cycles, export des faits, import dans PostgreSQL. C'est la seule chaîne qui consomme du quota API.
 - **Consultation**, sur AlwaysData : Flask lit les tables de faits et rend les pages. **Aucun appel API, aucun calcul lourd** pendant la navigation.
 
@@ -53,7 +53,7 @@ Deux chaînes séparées (le service FLORA-Data du §3.4 regroupera à terme le 
 |---|---|---|
 | Appel API | Par commune | Par **point de grille** (≈ 10 km) |
 | Faits stockés | Par commune | Par **point de grille** |
-| Affichage | Commune | Commune, par jointure `dim_commune → id_point` |
+| Affichage | Commune | Commune, par jointure `rattachement_commune` (commune × source → point) |
 | Département | Agrégation de points | **Répartition** des communes par verdict |
 
 Pourquoi :
@@ -81,9 +81,10 @@ Pour sortir des quotas, prendre plusieurs sources et scénarios, et calculer les
 ```mermaid
 flowchart LR
     OM["Open-Meteo<br/>(API)"] --> AOM["Adaptateur<br/>Open-Meteo"]
-    DR["DRIAS-2020<br/>(CSV / NetCDF)"] --> ADR["Adaptateur<br/>DRIAS"]
-    NX["NEX-GDDP-CMIP6<br/>(NetCDF, S3)"] --> ANX["Adaptateur<br/>NEX-GDDP"]
+    DR["DRIAS-2020<br/>(NetCDF du portail)"] --> ADR["Adaptateur<br/>DRIAS"]
+    NX["NEX-GDDP-CMIP6<br/>(NetCDF, THREDDS)"] --> ANX["Adaptateur<br/>NEX-GDDP"]
     AOM & ADR & ANX --> ST[("Séries normalisées<br/>format E1, Parquet<br/>par point × simulation")]
+    ST --> QC["Contrôle qualité<br/>bilan E3"] --> SV
     ST --> SV["Service FLORA-Data<br/>(API HTTP)"]
     MOT["Moteur flora.calcul"] --- SV
     SV -- "précalcul : faits" --> PG[("PostgreSQL")]
@@ -95,12 +96,19 @@ flowchart LR
 |---|---|---|
 | `GET /series` | Série d'un point × simulation sur une plage | CSV ou JSON au format E1 |
 | `GET /simulations` | Sources, modèles et scénarios disponibles | JSON |
+| `GET /points` | Points de grille d'une source | JSON |
+| `GET /bilans` | Bilan de complétude d'une simulation (par point et par période) | CSV ou JSON au format E3 |
+| `GET /sante` | État du service | JSON |
 | `GET /evaluation` | Verdict, fenêtre et courbe de semis pour une **période libre** | JSON, mêmes champs que `fact_indicateur` et `fact_semis` |
 | `GET /cycle` | Trace d'une **saison simulée** (année, puis zoom mois, semaine, jour) | JSON `TraceCycle` (contrat E6) |
+
+**Dépôt séparé.** FLORA-Data vit dans son propre dépôt (`sae301-flora-data`), à côté de celui de l'application. On ne mélange pas le code de production de l'application web avec les briques d'extraction et leurs centaines de Go de données. Les deux dépôts ne se parlent que par le contrat d'interface (E1 à E3) et par cette API. Chacun a son `docker compose` : l'application joint FLORA-Data sur `FLORA_DATA_URL`.
 
 Règles :
 - **les adaptateurs** convertissent unités, noms de variables et grilles. Tout ce qui sort est au format E1 ;
 - **les séries sont stockées une fois**, en Parquet (compact, lecture rapide par point). Plus aucun appel externe après le téléchargement ;
+- **un seul contrôle qualité pour toutes les sources** : bilan E3 par point × simulation × période, sans jamais corriger une valeur ;
+- **une commune a un point par source**, car chaque source a sa grille (table de rattachement commune × source) ;
 - **les réponses à la demande sont mises en cache** : même requête, même réponse, sans recalcul ;
 - **sécurité** : paramètres validés contre la liste des points, des simulations et des cultures connus, limite de débit par client, pas de chemin de fichier construit à partir d'une saisie, accès en lecture seule aux séries.
 
@@ -124,7 +132,7 @@ Le détail par stade n'est stocké que pour 30 ans : pour toutes les périodes, 
 
 ## 4. Organisation du code
 
-On garde la structure déjà en place dans le dépôt (factory Flask et blueprints), et on y ajoute le moteur et les adaptateurs de données.
+On garde la structure déjà en place dans le dépôt (factory Flask et blueprints), et on y ajoute le moteur. Les adaptateurs de données sont dans le dépôt FLORA-Data (§3.4).
 
 ```
 app.py                      # Point d'entrée (DevConfig / ProdConfig selon FLASK_ENV)
@@ -136,17 +144,28 @@ app/                        # Application Flask (DEV)
 │   ├── main/               # Accueil, carte, résultat, fiche culture, bilan commune
 │   └── auth/               # Compte et favoris (après MVP)
 ├── models/                 # SQLAlchemy : requêtes en étoile écrites à la main (text()), modèles ORM du compte et des favoris
-├── services/
-│   └── openmeteo_client.py # Adaptateur Open-Meteo (clientApi.md)
+├── services/               # Appels à FLORA-Data (période libre, saison simulée)
 └── templates/              # Vues Jinja (base.html commun)
 calcul/                     # Moteur phénologique (DATA), sans dépendance à Flask, à la base ou au réseau
 ├── moteur.py               # simuler_cycle(), evaluer()
 ├── regles.py               # agrégats et niveaux (noteConception §5.1)
 └── score.py                # score, profils, fenêtre de semis, verdict (noteConception §5.2-5.3)
-donnees/                    # Adaptateurs DRIAS et NEX-GDDP, puis service FLORA-Data (§3.4)
 precalcul.py                # Chaîne complète : points → séries → moteur → faits
 sql/                        # Création du schéma et données de référence
-tests/                      # pytest (application, moteur, client) et tests SQL (tests/sql)
+tests/                      # pytest (application, moteur) et tests SQL (tests/sql)
+docker-compose.yml          # db + web ; FLORA-Data a le sien
+```
+
+Dépôt `sae301-flora-data` (local) :
+
+```
+flora_data/
+├── adaptateurs/            # open_meteo (+ client HTTP), nex_gddp, drias
+├── stockage.py             # Parquet par point × simulation, métadonnées, bilans
+├── qualite.py              # Bilan E3 commun à toutes les sources
+├── rattachement.py         # Commune × source → point (E2)
+├── outils/                 # Lignes de commande : import, rattachement, bilan
+└── api.py                  # /series, /simulations, /points, /bilans, /evaluation, /cycle
 ```
 
 Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` = modèle.

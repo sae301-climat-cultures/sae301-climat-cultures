@@ -30,7 +30,7 @@ Le schéma SQL de référence est `sql/01_schema.sql`. En cas de désaccord entr
 | Unités | °C, mm, jours, degrés-jours (°C·j). Toujours celles de ce document, jamais converties en route |
 | Code commune | Code INSEE, `VARCHAR(5)`, jamais un entier (zéros en tête, `2A`, `2B`) |
 | Modèle | Code exact de la source de données, par exemple `MRI_AGCM3_2_S` |
-| Identifiant de point | `P_{lat}_{lon}`, coordonnées **renvoyées par la source**, 2 décimales, par exemple `P_48.54_2.66` |
+| Identifiant de point | `P_{lat}_{lon}`, coordonnées **renvoyées par la source**, avec autant de décimales que la grille l'exige : 2 pour Open-Meteo (`P_48.54_2.66`), 3 pour NEX-GDDP et DRIAS (`P_48.375_2.625`). Un point appartient à une seule source |
 
 ## 3. E1 · Séries climatiques (DEV → DATA)
 
@@ -40,7 +40,7 @@ Fichier `serie_{id_point}_{modele}_{scenario}.csv`, un fichier par point × mod�
 |---|---|---|---|
 | `id_point` | VARCHAR(20) | – | oui |
 | `source` | VARCHAR(20) | – | oui, par exemple `OPEN_METEO` |
-| `modele` | VARCHAR(30) | – | oui |
+| `modele` | VARCHAR(60) | – | oui (les couples DRIAS GCM_RCM dépassent 30 caractères) |
 | `scenario` | VARCHAR(10) | – | oui, par exemple `HIGHRESMIP` ou `SSP585` |
 | `date` | DATE | – | oui |
 | `t_min` | NUMERIC(5,2) | °C | non (vide si absente) |
@@ -66,11 +66,14 @@ P_48.54_2.66;OPEN_METEO;MRI_AGCM3_2_S;HIGHRESMIP;2049-01-03;;5.90;2.80;1.10
 
 ## 4. E2 · Points et communes (DEV → DATA)
 
+Un jeu de fichiers **par source**, car chaque source a sa propre grille : une commune a un point par source (`reference/<SOURCE>/` dans FLORA-Data).
+
 `point_grille.csv`
 
 | Champ | Type | Description |
 |---|---|---|
 | `id_point` | VARCHAR(20) | Clé |
+| `source` | VARCHAR(20) | `OPEN_METEO`, `NEX_GDDP` ou `DRIAS` |
 | `lat_api`, `lon_api` | NUMERIC(7,4) | Coordonnées renvoyées par la source |
 | `altitude_m` | NUMERIC(6,1) | Altitude renvoyée par la source, vide si absente |
 
@@ -82,10 +85,11 @@ P_48.54_2.66;OPEN_METEO;MRI_AGCM3_2_S;HIGHRESMIP;2049-01-03;;5.90;2.80;1.10
 | `nom` | VARCHAR(100) | |
 | `code_dept` | VARCHAR(3) | |
 | `lat_centre`, `lon_centre` | NUMERIC(7,4) | Centre de la commune |
-| `id_point` | VARCHAR(20) | Point rattaché (le plus proche du centre) |
+| `source` | VARCHAR(20) | Source du point |
+| `id_point` | VARCHAR(20) | Point rattaché : celui que renvoie l'API (Open-Meteo), sinon le point de la grille le plus proche du centre |
 | `distance_km` | NUMERIC(5,2) | Distance centre → point |
 
-**Garantie :** chaque `id_point` de `commune_point.csv` existe dans `point_grille.csv`.
+**Garanties :** chaque `id_point` de `commune_point.csv` existe dans le `point_grille.csv` de la même source ; une commune a au plus une ligne par source.
 
 ## 5. E3 · Bilan de complétude (DEV → DATA)
 
@@ -99,8 +103,10 @@ P_48.54_2.66;OPEN_METEO;MRI_AGCM3_2_S;HIGHRESMIP;2049-01-03;;5.90;2.80;1.10
 | `n_doublons`, `n_hors_plage` | INTEGER | Lignes écartées |
 | `t_dates` | NUMERIC(5,1) | `n_presentes / n_attendues × 100` |
 | `t_t_min`, `t_t_max`, `t_t_moy`, `t_precip` | NUMERIC(5,1) | Jours où la variable est renseignée `/ n_attendues × 100` |
-| `n_incoherences` | INTEGER | Jours où `t_moy` sort de `[t_min ; t_max]`, ou `t_min > t_max`, ou `precip < 0` |
-| `commentaire` | TEXT | Détail des anomalies, par exemple `t_moy > t_max les 2049-06-04 et 2049-08-15` |
+| `n_incoherences` | INTEGER | Jours où `t_moy` sort de `[t_min ; t_max]`, ou `t_min > t_max`, ou `precip < 0`, ou une valeur invraisemblable : température hors `[-60 ; 60]` °C, `precip > 500` mm (presque toujours une erreur d'unité) |
+| `commentaire` | TEXT | Détail des anomalies (20 premières), par exemple `2049-08-15 (t_moy > t_max)`, précédé d'une note si le calendrier du modèle n'a pas de 29 février ou compte 360 jours : ces jours manquent par construction |
+
+Le bilan est le **même pour toutes les sources** (`flora_data/qualite.py` dans FLORA-Data). Il est produit pour chaque horizon de `dim_horizon` que la série couvre au moins un an, et servi aussi par `GET /bilans`. Les valeurs ne sont jamais corrigées.
 
 ## 6. E4 · Référentiel phénologique (DATA → DEV)
 
