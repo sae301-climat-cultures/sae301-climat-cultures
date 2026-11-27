@@ -27,9 +27,12 @@ JEU = """
 SET search_path TO flora;
 UPDATE dim_modele SET retenu = (id_modele <= 3);
 INSERT INTO dim_point_grille VALUES ('P_48.54_2.66', 48.54, 2.66, 60), ('P_48.60_2.80', 48.60, 2.80, 70);
-INSERT INTO dim_commune VALUES ('77288','Melun','77',48.54,2.66,'P_48.54_2.66',0.4),
-                               ('77407','Saint-Fargeau-Ponthierry','77',48.53,2.55,'P_48.54_2.66',3.1),
-                               ('77100','Commune_test','77',48.61,2.79,'P_48.60_2.80',0.9);
+INSERT INTO dim_commune VALUES ('77288','Melun','77',48.54,2.66),
+                               ('77407','Saint-Fargeau-Ponthierry','77',48.53,2.55),
+                               ('77100','Commune_test','77',48.61,2.79);
+INSERT INTO rattachement_commune VALUES ('77288','OPEN_METEO','P_48.54_2.66',0.4),
+                                        ('77407','OPEN_METEO','P_48.54_2.66',3.1),
+                                        ('77100','OPEN_METEO','P_48.60_2.80',0.9);
 INSERT INTO dim_culture (nom,type_cycle,saison,type_varietal,t_base,semis_min,semis_max,duree_max_cycle,est_test)
 VALUES ('Culture fictive','ANNUELLE','HIVER','fictif',0,274,320,330,true);
 INSERT INTO dim_stade (id_culture,ordre,nom_stade,dj_passage,est_test) VALUES (1,1,'Levée',150,true),(1,2,'Remplissage',900,true);

@@ -19,10 +19,16 @@ END $$ LANGUAGE plpgsql;
 UPDATE dim_modele SET retenu = (id_modele <= 4);
 
 INSERT INTO dim_point_grille VALUES ('P_48.54_2.66', 48.54, 2.66, 60), ('P_48.60_2.80', 48.60, 2.80, 70);
+INSERT INTO dim_point_grille VALUES ('P_48.625_2.625', 48.625, 2.625, NULL, 'NEX_GDDP');
 INSERT INTO dim_commune VALUES
- ('77288', 'Melun',          '77', 48.54, 2.66, 'P_48.54_2.66', 0.4),
- ('77407', 'Saint-Fargeau',  '77', 48.53, 2.65, 'P_48.54_2.66', 1.2),
- ('77100', 'Commune test',   '77', 48.61, 2.79, 'P_48.60_2.80', 0.9);
+ ('77288', 'Melun',          '77', 48.54, 2.66),
+ ('77407', 'Saint-Fargeau',  '77', 48.53, 2.65),
+ ('77100', 'Commune test',   '77', 48.61, 2.79);
+INSERT INTO rattachement_commune VALUES
+ ('77288', 'OPEN_METEO', 'P_48.54_2.66', 0.4),
+ ('77407', 'OPEN_METEO', 'P_48.54_2.66', 1.2),
+ ('77100', 'OPEN_METEO', 'P_48.60_2.80', 0.9),
+ ('77288', 'NEX_GDDP',   'P_48.625_2.625', 9.6);
 INSERT INTO dim_culture (nom, type_cycle, saison, type_varietal, t_base, semis_min, semis_max, duree_max_cycle, est_test)
 VALUES ('Culture fictive A', 'ANNUELLE', 'HIVER', 'fictif', 0, 274, 320, 330, true);
 
@@ -65,14 +71,20 @@ SELECT pg_temp.attendu('accord sur 4', n_modeles_accord || '/' || n_modeles, '3/
 SELECT pg_temp.attendu('part A_RISQUE', part_communes::text, '0.667') FROM v_verdict_departement WHERE code_dept = '77' AND verdict = 'A_RISQUE';
 SELECT pg_temp.attendu('part VIABLE',   part_communes::text, '0.333') FROM v_verdict_departement WHERE code_dept = '77' AND verdict = 'VIABLE';
 
--- Un autre scénario ne se mélange pas à la synthèse du premier
+-- Une autre source, sur sa propre grille, ne se mélange pas à la synthèse de la première
 INSERT INTO dim_modele (source_donnees, code_api, scenario, institut, resolution_km, retenu)
 VALUES ('NEX_GDDP', 'MRI-ESM2-0', 'SSP585', 'MRI (Japon)', 25, true);
-SELECT pg_temp.fait('P_48.54_2.66', (SELECT id_modele FROM dim_modele WHERE source_donnees = 'NEX_GDDP'), 'NON_VIABLE', 10, 300, 310);
+SELECT pg_temp.fait('P_48.625_2.625', (SELECT id_modele FROM dim_modele WHERE source_donnees = 'NEX_GDDP'), 'NON_VIABLE', 10, 300, 310);
+-- fait incohérent (modèle NEX sur un point Open-Meteo) : jamais rattaché à une commune
+SELECT pg_temp.fait('P_48.54_2.66', (SELECT id_modele FROM dim_modele WHERE source_donnees = 'NEX_GDDP'), 'VIABLE', 99, 280, 290);
 SELECT pg_temp.attendu('synthèse Open-Meteo inchangée', verdict || ' ' || n_modeles, 'A_RISQUE 4')
   FROM v_verdict_commune WHERE code_insee = '77288' AND source_donnees = 'OPEN_METEO';
+SELECT pg_temp.attendu('NEX lu sur son propre point', verdict || ' ' || n_modeles, 'NON_VIABLE 1')
+  FROM v_verdict_commune WHERE code_insee = '77288' AND source_donnees = 'NEX_GDDP';
 SELECT pg_temp.attendu('synthèse séparée par source et scénario', count(*)::text, '2')
   FROM v_verdict_commune WHERE code_insee = '77288';
+SELECT pg_temp.attendu('commune sans point NEX : pas de synthèse NEX', count(*)::text, '0')
+  FROM v_verdict_commune WHERE code_insee = '77407' AND source_donnees = 'NEX_GDDP';
 DELETE FROM fact_indicateur WHERE id_modele = (SELECT id_modele FROM dim_modele WHERE source_donnees = 'NEX_GDDP');
 
 -- Tous les modèles NON_EVALUABLE → NON_EVALUABLE

@@ -21,7 +21,8 @@ ORDER BY c.nom;
 WITH f AS (
     SELECT fi.*
     FROM flora.fact_indicateur fi
-    JOIN flora.dim_commune c ON c.id_point = fi.id_point AND c.code_insee = :commune
+    JOIN flora.rattachement_commune rc ON rc.id_point = fi.id_point AND rc.code_insee = :commune
+                                      AND rc.source_donnees = :source
     JOIN flora.dim_modele m  ON m.id_modele = fi.id_modele AND m.retenu
                             AND m.source_donnees = :source AND m.scenario = :scenario
     WHERE fi.id_culture = :culture AND fi.id_horizon = :horizon
@@ -72,7 +73,8 @@ SELECT fs.jour_semis,
        min(fs.proba_reussite) AS proba_min, max(fs.proba_reussite) AS proba_max,
        count(fs.score) AS n_modeles
 FROM flora.fact_semis fs
-JOIN flora.dim_commune c ON c.id_point = fs.id_point AND c.code_insee = :commune
+JOIN flora.rattachement_commune rc ON rc.id_point = fs.id_point AND rc.code_insee = :commune
+                                      AND rc.source_donnees = :source
 JOIN flora.dim_modele m  ON m.id_modele = fs.id_modele AND m.retenu
                         AND m.source_donnees = :source AND m.scenario = :scenario
 WHERE fs.id_culture = :culture AND fs.id_horizon = :horizon
@@ -85,7 +87,8 @@ ORDER BY fs.jour_semis;
 WITH st AS (
     SELECT fst.*
     FROM flora.fact_stade fst
-    JOIN flora.dim_commune c ON c.id_point = fst.id_point AND c.code_insee = :commune
+    JOIN flora.rattachement_commune rc ON rc.id_point = fst.id_point AND rc.code_insee = :commune
+                                      AND rc.source_donnees = :source
     JOIN flora.dim_modele m  ON m.id_modele = fst.id_modele AND m.retenu
                             AND m.source_donnees = :source AND m.scenario = :scenario
     WHERE fst.id_culture = :culture AND fst.id_horizon = :horizon AND fst.jour_semis = :jour_semis
@@ -118,7 +121,8 @@ ORDER BY ds.ordre;
 SELECT m.code_api AS modele, m.institut, fi.verdict, fi.score_max, fi.proba_reussite_max,
        fi.debut_fenetre_semis, fi.fin_fenetre_semis, s.nom_stade AS stade_bloquant, fi.completude
 FROM flora.fact_indicateur fi
-JOIN flora.dim_commune c ON c.id_point = fi.id_point AND c.code_insee = :commune
+JOIN flora.rattachement_commune rc ON rc.id_point = fi.id_point AND rc.code_insee = :commune
+                                      AND rc.source_donnees = :source
 JOIN flora.dim_modele m  ON m.id_modele = fi.id_modele AND m.retenu
                         AND m.source_donnees = :source AND m.scenario = :scenario
 LEFT JOIN flora.dim_stade s ON s.id_stade = fi.id_stade_bloquant

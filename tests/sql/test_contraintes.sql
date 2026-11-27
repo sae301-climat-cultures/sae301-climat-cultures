@@ -22,7 +22,9 @@ END $$ LANGUAGE plpgsql;
 
 -- ---------------------------------------------------------------- données valides
 INSERT INTO dim_point_grille VALUES ('P_48.54_2.66', 48.54, 2.66, 60.0);
-INSERT INTO dim_commune VALUES ('77288', 'Melun', '77', 48.5394, 2.6608, 'P_48.54_2.66', 0.4);
+INSERT INTO dim_point_grille VALUES ('P_48.625_2.625', 48.625, 2.625, NULL, 'NEX_GDDP');
+INSERT INTO dim_commune VALUES ('77288', 'Melun', '77', 48.5394, 2.6608);
+INSERT INTO rattachement_commune VALUES ('77288', 'OPEN_METEO', 'P_48.54_2.66', 0.4), ('77288', 'NEX_GDDP', 'P_48.625_2.625', 9.6);
 
 INSERT INTO dim_culture (nom, type_cycle, saison, type_varietal, t_base, semis_min, semis_max, duree_max_cycle, est_test)
 VALUES ('Culture fictive A', 'ANNUELLE', 'HIVER', 'fictif', 0, 274, 320, 330, true);
@@ -61,8 +63,13 @@ VALUES (1, 'EAU', 1.50, 'CALIBRE', '1991-2020', 'France métropolitaine', '2026-
 DO $$ BEGIN RAISE NOTICE 'OK accepté : jeu de lignes valides'; END $$;
 
 -- ---------------------------------------------------------------- refus attendus
-SELECT pg_temp.doit_echouer('code INSEE entier sans zéro', $$INSERT INTO dim_commune VALUES ('1001', 'X', '01', 46, 5, 'P_48.54_2.66', 1)$$);
-SELECT pg_temp.doit_echouer('commune sans point existant', $$INSERT INTO dim_commune VALUES ('77001', 'X', '77', 48, 2, 'P_inconnu', 1)$$);
+SELECT pg_temp.doit_echouer('code INSEE entier sans zéro', $$INSERT INTO dim_commune VALUES ('1001', 'X', '01', 46, 5)$$);
+SELECT pg_temp.doit_echouer('rattachement à un point inexistant', $$INSERT INTO rattachement_commune VALUES ('77288', 'DRIAS', 'P_inconnu', 1)$$);
+SELECT pg_temp.doit_echouer('rattachement à un point d''une autre source', $$INSERT INTO rattachement_commune VALUES ('77288', 'DRIAS', 'P_48.625_2.625', 1)$$);
+SELECT pg_temp.doit_echouer('deux points pour une commune et une source', $$INSERT INTO rattachement_commune VALUES ('77288', 'NEX_GDDP', 'P_48.625_2.625', 2)$$);
+SELECT pg_temp.doit_echouer('rattachement d''une commune inconnue', $$INSERT INTO rattachement_commune VALUES ('77999', 'OPEN_METEO', 'P_48.54_2.66', 1)$$);
+SELECT pg_temp.doit_echouer('source de point inconnue', $$INSERT INTO dim_point_grille VALUES ('P_1_1', 1, 1, NULL, 'AUTRE')$$);
+SELECT pg_temp.doit_echouer('deux points aux mêmes coordonnées dans une source', $$INSERT INTO dim_point_grille VALUES ('P_bis', 48.54, 2.66, NULL, 'OPEN_METEO')$$);
 SELECT pg_temp.doit_echouer('deuxième période de référence', $$INSERT INTO dim_horizon (libelle, annee_debut, annee_fin, type_periode, role) VALUES ('2001-2010', 2001, 2010, 'DECENNAL', 'REFERENCE')$$);
 SELECT pg_temp.doit_echouer('période après 2100', $$INSERT INTO dim_horizon (libelle, annee_debut, annee_fin, type_periode, role) VALUES ('2101-2110', 2101, 2110, 'DECENNAL', 'HORIZON')$$);
 SELECT pg_temp.doit_echouer('durée incohérente avec le type', $$INSERT INTO dim_horizon (libelle, annee_debut, annee_fin, type_periode, role) VALUES ('2051-2070', 2051, 2070, 'TRENTENAIRE', 'HORIZON')$$);

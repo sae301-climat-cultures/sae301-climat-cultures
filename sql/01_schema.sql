@@ -24,28 +24,41 @@ CREATE TABLE param_calcul (
 -- DIMENSIONS SPATIALES
 -- =============================================================================
 
--- Point de grille Open-Meteo : unité de calcul (contratInterface §4)
+-- Point de grille : unité de calcul (contratInterface §4). Chaque source a sa propre grille :
+-- un point appartient à une seule source (P_48.54_2.66 Open-Meteo, P_48.375_2.625 NEX-GDDP...).
 CREATE TABLE dim_point_grille (
-    id_point     VARCHAR(20)   PRIMARY KEY,               -- ex. P_48.54_2.66
-    lat_api      NUMERIC(7,4)  NOT NULL CHECK (lat_api BETWEEN -90 AND 90),
-    lon_api      NUMERIC(7,4)  NOT NULL CHECK (lon_api BETWEEN -180 AND 180),
-    altitude_m   NUMERIC(6,1),
-    UNIQUE (lat_api, lon_api)
+    id_point       VARCHAR(20)   PRIMARY KEY,
+    lat_api        NUMERIC(7,4)  NOT NULL CHECK (lat_api BETWEEN -90 AND 90),
+    lon_api        NUMERIC(7,4)  NOT NULL CHECK (lon_api BETWEEN -180 AND 180),
+    altitude_m     NUMERIC(6,1),
+    source_donnees VARCHAR(20)   NOT NULL DEFAULT 'OPEN_METEO'
+                   CHECK (source_donnees IN ('OPEN_METEO', 'NEX_GDDP', 'DRIAS')),
+    UNIQUE (source_donnees, lat_api, lon_api),
+    UNIQUE (id_point, source_donnees)                      -- cible de la clé étrangère du rattachement
 );
 
--- Commune : unité de restitution, rattachée à un point
+-- Commune : unité de restitution
 CREATE TABLE dim_commune (
     code_insee   VARCHAR(5)    PRIMARY KEY
                  CHECK (code_insee ~ '^([0-9]{2}|2A|2B)[0-9]{3}$'),   -- zéros en tête, Corse
     nom          VARCHAR(100)  NOT NULL,
     code_dept    VARCHAR(3)    NOT NULL,
     lat_centre   NUMERIC(7,4)  NOT NULL CHECK (lat_centre BETWEEN -90 AND 90),
-    lon_centre   NUMERIC(7,4)  NOT NULL CHECK (lon_centre BETWEEN -180 AND 180),
-    id_point     VARCHAR(20)   NOT NULL REFERENCES dim_point_grille (id_point),
-    distance_km  NUMERIC(5,2)  NOT NULL CHECK (distance_km >= 0)
+    lon_centre   NUMERIC(7,4)  NOT NULL CHECK (lon_centre BETWEEN -180 AND 180)
 );
-CREATE INDEX ix_commune_point ON dim_commune (id_point);
 CREATE INDEX ix_commune_dept  ON dim_commune (code_dept);
+
+-- Rattachement commune × source → point (E2, commune_point.csv de chaque source).
+-- Une commune a un point par source ; le point doit appartenir à cette source.
+CREATE TABLE rattachement_commune (
+    code_insee     VARCHAR(5)    NOT NULL REFERENCES dim_commune (code_insee) ON DELETE CASCADE,
+    source_donnees VARCHAR(20)   NOT NULL,
+    id_point       VARCHAR(20)   NOT NULL,
+    distance_km    NUMERIC(5,2)  NOT NULL CHECK (distance_km >= 0),
+    PRIMARY KEY (code_insee, source_donnees),
+    FOREIGN KEY (id_point, source_donnees) REFERENCES dim_point_grille (id_point, source_donnees)
+);
+CREATE INDEX ix_rattachement_point ON rattachement_commune (id_point);
 
 -- =============================================================================
 -- DIMENSIONS TEMPORELLE ET MODÈLE
@@ -76,7 +89,7 @@ CREATE UNIQUE INDEX ux_horizon_reference ON dim_horizon (type_periode) WHERE rol
 CREATE TABLE dim_modele (
     id_modele      SMALLSERIAL  PRIMARY KEY,
     source_donnees VARCHAR(20)  NOT NULL DEFAULT 'OPEN_METEO',
-    code_api       VARCHAR(30)  NOT NULL,                  -- code exact attendu par la source
+    code_api       VARCHAR(60)  NOT NULL,                  -- code exact de la source (DRIAS : GCM_RCM, > 30 car.)
     scenario       VARCHAR(10)  NOT NULL DEFAULT 'HIGHRESMIP',
     institut       VARCHAR(80)  NOT NULL,
     resolution_km  SMALLINT     NOT NULL CHECK (resolution_km > 0),
@@ -310,13 +323,14 @@ CREATE TABLE completude (
 -- =============================================================================
 CREATE VIEW v_verdict_commune AS
 WITH f AS (
-    SELECT c.code_insee, fi.id_culture, fi.id_horizon, m.source_donnees, m.scenario,
+    SELECT r.code_insee, fi.id_culture, fi.id_horizon, m.source_donnees, m.scenario,
            fi.id_modele, fi.verdict, fi.score_max,
            fi.debut_fenetre_semis, fi.fin_fenetre_semis,
            CASE fi.verdict WHEN 'NON_VIABLE' THEN 1 WHEN 'A_RISQUE' THEN 2 WHEN 'VIABLE' THEN 3 END AS rang
-    FROM dim_commune c
-    JOIN fact_indicateur fi ON fi.id_point = c.id_point
-    JOIN dim_modele m       ON m.id_modele = fi.id_modele AND m.retenu
+    FROM rattachement_commune r
+    JOIN fact_indicateur fi ON fi.id_point = r.id_point
+    -- le point de la commune pour la source du modèle (jamais un point d'une autre grille)
+    JOIN dim_modele m       ON m.id_modele = fi.id_modele AND m.retenu AND m.source_donnees = r.source_donnees
 ),
 s AS (
     SELECT code_insee, id_culture, id_horizon, source_donnees, scenario,
