@@ -113,6 +113,8 @@ CREATE TABLE dim_culture (
     type_varietal     VARCHAR(40)   NOT NULL,
     t_base            NUMERIC(4,1)  NOT NULL,
     t_plafond         NUMERIC(4,1)  CHECK (t_plafond IS NULL OR t_plafond > t_base),
+    -- méthode des degrés-jours de la SOURCE des dj_passage (noteConception §4) ; NULL = à renseigner par DATA
+    methode_dj        VARCHAR(10)   CHECK (methode_dj IN ('SIMPLE', 'PLAFOND', 'MIN_MAX')),
     semis_min         SMALLINT      NOT NULL CHECK (semis_min BETWEEN 1 AND 365),  -- jour de l'année
     semis_max         SMALLINT      NOT NULL CHECK (semis_max BETWEEN 1 AND 365),  -- < semis_min : passe le 31/12
     duree_max_cycle   SMALLINT      NOT NULL CHECK (duree_max_cycle BETWEEN 30 AND 400),
@@ -124,6 +126,7 @@ CREATE TABLE dim_culture (
     verifie_par       VARCHAR(50),
     date_verif        DATE,
     est_test          BOOLEAN       NOT NULL DEFAULT false,
+    CONSTRAINT ck_culture_plafond_methode CHECK (methode_dj IS NULL OR methode_dj = 'SIMPLE' OR t_plafond IS NOT NULL),
     CONSTRAINT ck_culture_tracabilite CHECK (
         est_test OR (source_type = 'PRIMAIRE' AND source_ref IS NOT NULL AND source_url IS NOT NULL
                      AND methode_obtention IS NOT NULL AND verifie_par IS NOT NULL AND date_verif IS NOT NULL))
@@ -194,6 +197,8 @@ CREATE TABLE regle_stade (
     -- si seuil_stade = 0, les trois marges absolues doivent être renseignées
     CONSTRAINT ck_regle_marges_absolues CHECK (
         type_marge = 'RELATIVE' OR (m_risque IS NOT NULL AND m_critique IS NOT NULL AND m_letal IS NOT NULL)),
+    -- seuil_stade = 0 est interdit : avec A = 0, e = 0 donnerait RISQUE (noteConception §5.1) ; « zéro jour toléré » s'écrit 0,5
+    CONSTRAINT ck_regle_seuil_positif CHECK (seuil_stade > 0),
     CONSTRAINT ck_regle_ordre_marges CHECK (m_critique IS NULL OR m_letal IS NULL OR m_critique <= m_letal),
     CONSTRAINT ck_regle_tracabilite CHECK (
         est_test OR (source_type = 'PRIMAIRE' AND source_ref IS NOT NULL AND source_url IS NOT NULL
