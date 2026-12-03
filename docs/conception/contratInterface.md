@@ -123,9 +123,9 @@ Champs affichés par la fiche culture :
 
 | Table | Champs |
 |---|---|
-| `dim_culture` | `nom`, `saison`, `type_varietal`, `t_base`, `semis_min`, `semis_max`, traçabilité |
+| `dim_culture` | `nom`, `type_cycle`, `saison`, `type_varietal`, `t_base`, `t_plafond`, `semis_min`, `semis_max`, `duree_max_cycle`, traçabilité |
 | `dim_stade` | `ordre`, `nom_stade`, `bbch_debut`, `bbch_fin`, `dj_passage`, traçabilité |
-| `regle_stade` | `code`, `famille`, `variable`, `comparateur`, `seuil_jour`, `seuil_jour_2`, `agregat`, `seuil_stade`, `sens`, `eliminatoire`, `statut_source`, traçabilité |
+| `regle_stade` | `code`, `famille`, `variable`, `comparateur`, `seuil_jour`, `seuil_jour_2`, `agregat`, `seuil_stade`, `sens`, `eliminatoire`, `statut_source`, traçabilité (les marges `type_marge`, `m_risque`, `m_critique`, `m_letal` sont lues par le module de calcul, pas par la fiche) |
 | `profil_score` | `famille`, `poids`, `methode` (`DEFAUT` ou `CALIBRE`), période et zone de calibration |
 
 Traçabilité = `source_ref`, `source_url`, `source_type`, `methode_obtention`, `verifie_par`, `date_verif`.
@@ -134,7 +134,7 @@ Traçabilité = `source_ref`, `source_url`, `source_type`, `methode_obtention`, 
 
 ### 7.1 Tables de faits
 
-Toutes les clés partent de `id_point`. On passe à la commune par `dim_commune.id_point`.
+Toutes les clés partent de `id_point`. On passe à la commune par `rattachement_commune` (`code_insee`, `source_donnees`, `id_point`) : une commune a **un point par source**, et un fait n'est lu qu'avec le point de la source de sa simulation. `dim_commune` ne porte plus de point.
 
 | Table | Grain (clé primaire) | Usage dans l'application |
 |---|---|---|
@@ -166,7 +166,7 @@ Une **période** est une ligne de `dim_horizon` (colonne `id_horizon`) : 30, 10 
 | `v_verdict_commune` | `code_insee`, `id_culture`, `id_horizon`, `source_donnees`, `scenario`, `verdict`, `n_modeles`, `n_modeles_accord`, `score_min`, `score_max`, `fenetre_min_debut`, `fenetre_max_fin` | Carte et détail commune |
 | `v_verdict_departement` | `code_dept`, `id_culture`, `id_horizon`, `source_donnees`, `scenario`, `verdict`, `n_communes`, `part_communes` | Bilan départemental |
 
-Les vues ne portent que sur les simulations `dim_modele.retenu = true`. DEV ne recalcule jamais une synthèse entre modèles : il lit les vues. Une synthèse porte toujours sur **une source et un scénario** : DEV affiche les deux à côté du verdict, et ne présente jamais côte à côte deux scénarios sans les nommer.
+Les vues ne portent que sur les simulations `dim_modele.retenu = true`, et lisent chaque commune par le point de **la source du modèle** (`rattachement_commune`). DEV ne recalcule jamais une synthèse entre modèles : il lit les vues. Une synthèse porte toujours sur **une source et un scénario** : DEV affiche les deux à côté du verdict, et ne présente jamais côte à côte deux scénarios sans les nommer.
 
 ### 7.3 Badge de fiabilité
 

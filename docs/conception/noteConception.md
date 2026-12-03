@@ -107,7 +107,11 @@ Plus il fait chaud, plus les stades arrivent tôt. Les règles sont donc testée
 
 Les agrégats possibles sont `nb_jours`, `max_consecutifs` (plus longue suite de jours critiques) et `cumul` (somme sur le stade). Le comparateur `ENTRE` compte les jours dans une plage, par exemple les jours vernalisants.
 
-**Méthode des degrés-jours** : on utilise **celle de la source** des `dj_passage`, `SIMPLE` ou `PLAFOND`. On ne mélange pas des degrés-jours STICS avec une formule WOFOST.
+**Méthode des degrés-jours** : on utilise **celle de la source** des `dj_passage`. On ne mélange pas des degrés-jours STICS avec une formule WOFOST. Deux méthodes (`param_calcul.methode_dj`) :
+- `SIMPLE` : `max(0, t_moy − t_base)` ;
+- `PLAFOND` : `max(0, (t_min + min(t_max, t_plafond)) / 2 − t_base)`. C'est la formule des sources du maïs (ARVALIS, Lorgeou) et celle du calage ; si une culture n'a pas de `t_plafond` (tournesol), elle retombe sur `t_max`.
+
+**Décision proposée (DEV, 03/12/2026, à confirmer par DATA) :** `methode_dj = PLAFOND`, avec `t_plafond` par culture dans `dim_culture`.
 
 ## 5. Niveaux, score et profils
 
@@ -284,10 +288,10 @@ Restent l'écart entre une maille et une parcelle (bas-fonds, combes), et les nu
 
 ## 10. Points à vérifier
 
-- [ ] Fin réelle de la plage Open-Meteo : 2050-01-01 ou 2050-12-31.
-- [ ] Les 7 modèles Open-Meteo répondent tous au format attendu.
-- [ ] DRIAS-2020 : conditions d'utilisation, limites de commande, format CSV exact.
-- [ ] NEX-GDDP-CMIP6 : licence, volume pour la France, temps de conversion.
-- [ ] Accès aux observations SAFRAN (ou ERA5-Land) et aux séries Agreste départementales.
-- [ ] Stades, `dj_passage` et règles par stade sourcés pour le blé tendre d'hiver et le maïs grain, avec des seuils de gel sous abri.
-- [ ] Carte de réserve utile : format, licence, méthode pour passer de l'unité de sol au point de grille.
+- [x] Fin réelle de la plage Open-Meteo : **2050-12-31 pour 6 modèles sur 7** ; `EC_Earth3P_HR` s'arrête au **2050-01-01**. Conséquence : on garde l'horizon 2041-2050 ; pour EC_Earth3P_HR il est `AVEC_RESERVE` (90,5 %) et 2046-2050 est `NON_EVALUABLE` (vérifié par `verifier_couverture`, FLORA-Data `plans-action.md` 1.4 et 1.11).
+- [x] Les 7 modèles Open-Meteo répondent tous au format attendu : 7 modèles × 6 399 points = 44 793 séries, 0 erreur. Deux réserves à trancher par DATA : `FGOALS_f3_H` (0,19 % de jours incohérents, `t_min > t_max`) et `EC_Earth3P_HR` (fin 2050-01-01), voir `transmission-data.md` de FLORA-Data.
+- [~] DRIAS-2020 : format **NetCDF et non CSV** (grille 12 × 17 sur le 77, `K` et `kg.m-2.s-1`, conforme à l'adaptateur) ; limite : **une seule requête de données quotidiennes par commande**, livraison en zip ; ALADIN63 RCP4.5 et RCP8.5 importés pour la France. **Conditions d'utilisation : non relevées**, à lire sur le portail avant publication.
+- [~] NEX-GDDP-CMIP6 : volume mesuré pour la France, 5 modèles × 2 scénarios = 37 Go (22 Go de séries + 15 Go de brut effaçable), environ 1 h par simulation ; 30 modèles et 59 simulations importés depuis. **Licence à clarifier avant publication** : les fichiers annoncent CC-BY-SA 4.0 (trois sur quatre) ou CC-BY 4.0, la fiche AWS annonce CC0.
+- [x] Accès aux observations et aux rendements : SAFRAN « SIM quotidienne » (Météo-France, Licence Ouverte 2.0), 9 892 points, 1990-2025 ; Agreste SAA départemental, blé, maïs, colza et tournesol, **2010-2025 seulement** (aucun fichier départemental plus ancien trouvé). Source à citer sur l'application.
+- [ ] Stades, `dj_passage` et règles par stade sourcés pour le blé tendre d'hiver et le maïs grain, avec des seuils de gel sous abri. **Ouvert** : un référentiel candidat existe (`sql/04_referentiel_candidat.sql`, fichiers plante STICS 10.5.0) mais toutes ses lignes sont `est_test = true`, `seuil_stade` est « calculé, non sourcé », et `methode_dj` passe à `PLAFOND` (proposition DEV du 03/12/2026, définie au §3, à confirmer par DATA). Reste à sourcer : `seuil_stade`, la relecture par une personne, et les stades du blé.
+- [x] Carte de réserve utile : carte à 90 m en mm (Román Dobarco et al., doi 10.15454/9IRARJ, Licence Ouverte 2.0), préférée à la carte par classes BDGSF ; passage à la commune puis au point par `reserve_utile_commune.csv` et `reserve_utile_point_<SOURCE>.csv`. Limites : 360 communes sans valeur (toute la Corse) ; moyenne sur tous les sols, pas seulement agricoles.
