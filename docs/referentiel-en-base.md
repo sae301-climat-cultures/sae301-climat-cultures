@@ -6,7 +6,7 @@ FLORA2050 (SAÉ 3.01, groupe FA2). Du pôle DATA au pôle DEV, le 01/12/2026.
 
 - `sql/04_referentiel_candidat.sql` charge **3 cultures, 11 stades et 11 règles** dans `dim_culture`,
   `dim_stade` et `regle_stade`. C'est ce que le moteur de verdict interroge.
-- **Tout est `est_test = true`** : rien n'a été relu par une personne. Le schéma l'impose : une ligne
+- **Tout est `est_test = true`** : seules trois règles ont été relues par une personne. Le schéma l'impose : une ligne
   `est_test = false` est refusée tant que `verifie_par` et `date_verif` sont vides (`ck_*_tracabilite`).
 - Affichez ces lignes comme **provisoires**, jamais comme sourcées. Les noms de culture portent « (candidat) ».
 
@@ -60,7 +60,9 @@ Les onze règles sont listées avec leurs sources, désaccords et suppositions d
    SAFRAN). Il dit « combien de jours sont normaux », pas « combien la plante tolère ». Ne pas l'afficher comme un
    seuil agronomique.
 2. **`statut_source = VERIFIEE` ne veut pas dire relu.** C'est l'état de la **source** (plusieurs pages concordantes
-   lues pendant la recherche). `verifie_par` est vide partout : aucune ligne n'a de relecteur.
+   lues pendant la recherche). Seules trois règles ont un relecteur
+   (`verifie_par`, 03/12/2026) : `GEL_MONTAISON` du blé (deux stades) et `CHALEUR_FLORAISON` du maïs. Elles sont
+   en `source_type = 'PRIMAIRE'` mais restent `est_test = true` : leurs cultures et leurs stades ne sont pas relus.
 3. **Seuil à zéro jour toléré.** Avec `seuil_stade = 0` et la formule du contrat (`OK` si `e < -m_risque`), un
    stade sans aucun jour de stress serait classé `RISQUE`. **La base refuse `seuil_stade = 0`** (contrainte
    `> 0`) : on écrit `seuil_stade = 0,5` avec des marges absolues (`type_marge = 'ABSOLUE'`).
