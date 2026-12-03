@@ -55,7 +55,7 @@ Sources, scénarios, modèles, périodes, stades, règles : tout montrer d'un co
 
 | Couche | Public | Ce qu'on montre | Ce qu'on cache |
 |---|---|---|---|
-| **1. La réponse** (page résultat, par défaut) | Tout le monde | Le verdict sur 30 ans, la fenêtre de semis, **une phrase** qui dit pourquoi (le stade et le stress qui pèsent le plus) et **un seul badge de confiance** | Les sources, scénarios et modèles, résumés dans le badge |
+| **1. La réponse** (page résultat, par défaut) | Tout le monde | Le verdict sur 30 ans, la fenêtre de semis, **une phrase** qui dit pourquoi (le stade et le stress qui pèsent le plus) et **deux badges** : le **verdict** (Viable / À risque / Pas viable) et la **fiabilité** (Robuste / Indicatif / Fragile / Illustration) | Les sources, scénarios et modèles, résumés dans l'infobulle du badge de fiabilité |
 | **2. Comprendre** (déplier) | Producteur, élu curieux | Le déroulé phase par phase, l'évolution par rapport à 1991-2020, le zoom sur 10 ans, 5 ans ou une période libre | La comparaison détaillée des simulations |
 | **3. Explorer** (page dédiée) | Scientifique, étudiant | Les modèles, les scénarios et les sources côte à côte, la saison simulée jour par jour | Rien |
 
@@ -63,12 +63,13 @@ Sources, scénarios, modèles, périodes, stades, règles : tout montrer d'un co
 - **une source de référence** : Open-Meteo au MVP, DRIAS si on l'intègre, car il est corrigé sur les observations françaises ;
 - **un scénario de référence** : à aligner sur la Trajectoire de réchauffement de référence pour l'adaptation (TRACC), qui sert de référence officielle d'adaptation en France. C'est aussi celle de Climadiag.
 
-**Le badge de confiance résume tout le reste en un mot** (élevée, moyenne, faible), à partir de trois critères :
-- la durée de la période (§2.2) ;
-- l'accord entre les modèles de la source de référence ;
-- l'accord avec les autres sources et scénarios disponibles.
+**Deux badges, deux questions différentes** (décision du 03/12/2026) :
+- le **badge de verdict** répond à « ma culture tiendra-t-elle ? » : `Viable`, `À risque` ou `Pas viable` (`VIABLE`, `A_RISQUE`, `NON_VIABLE`). C'est le gros badge, celui qu'on voit en premier ;
+- le **badge de fiabilité** répond à « puis-je me fier à ce verdict ? » : `Robuste`, `Indicatif`, `Fragile` ou `Illustration`, selon la durée de la période (règle du §2.2). Il reste visible à côté du verdict.
 
-Au survol, il s'explique en une phrase, par exemple : « 6 modèles sur 7 donnent ce verdict ; DRIAS donne le même ; sur 30 ans ». L'utilisateur voit ainsi que le résultat a été vérifié de plusieurs façons, **sans voir 15 vues**. La règle de calcul exacte du badge reste à écrire (T19).
+**Pourquoi ce verdict ?** Si l'utilisateur veut comprendre, il déplie (couche 2) et voit les **indicateurs** (les règles par stade et leur niveau), les **périodes**, les **scores** et le **stade bloquant**. Il peut aussi **agir sur le résultat** avec ce que le modèle sait faire varier : la **date de semis** (la fenêtre de semis), la **culture** et sa précocité, la **période**, la **source** et le **scénario**. Il ne peut pas changer le climat.
+
+Au survol du badge de fiabilité, une phrase indique les accords, par exemple : « 6 modèles sur 7 donnent ce verdict ; DRIAS donne le même ; sur 30 ans ». Les accords entre modèles et entre sources **informent** : ils ne changent pas le niveau du badge, qui ne dépend que de la durée. L'utilisateur voit ainsi que le résultat a été vérifié de plusieurs façons, **sans voir 15 vues**.
 
 **On ne montre jamais 15 indicateurs.** La couche 1 cite uniquement le stade et la règle qui bloquent le plus. Les autres règles ne sont visibles qu'en dépliant le stade concerné, dans la couche 2.
 
@@ -107,11 +108,12 @@ Plus il fait chaud, plus les stades arrivent tôt. Les règles sont donc testée
 
 Les agrégats possibles sont `nb_jours`, `max_consecutifs` (plus longue suite de jours critiques) et `cumul` (somme sur le stade). Le comparateur `ENTRE` compte les jours dans une plage, par exemple les jours vernalisants.
 
-**Méthode des degrés-jours** : on utilise **celle de la source** des `dj_passage`. On ne mélange pas des degrés-jours STICS avec une formule WOFOST. Deux méthodes (`param_calcul.methode_dj`) :
+**Méthode des degrés-jours** : on utilise **celle de la source** des `dj_passage`. On ne mélange pas des degrés-jours STICS avec une formule WOFOST. Trois méthodes, car les sources du référentiel n'utilisent pas la même :
 - `SIMPLE` : `max(0, t_moy − t_base)` ;
-- `PLAFOND` : `max(0, (t_min + min(t_max, t_plafond)) / 2 − t_base)`. C'est la formule des sources du maïs (ARVALIS, Lorgeou) et celle du calage ; si une culture n'a pas de `t_plafond` (tournesol), elle retombe sur `t_max`.
+- `PLAFOND` : `max(0, min(t_moy, t_plafond) − t_base)`, la température **moyenne** plafonnée (blé : base 0, plafond 25 ; calendrier des Chambres d'agriculture) ;
+- `MIN_MAX` : `max(0, (t_min + min(t_max, t_plafond)) / 2 − t_base)` (maïs : base 6, plafond 30 ; ARVALIS, Lorgeou).
 
-**Décision proposée (DEV, 03/12/2026, à confirmer par DATA) :** `methode_dj = PLAFOND`, avec `t_plafond` par culture dans `dim_culture`.
+**Point ouvert R4** : `methode_dj` est aujourd'hui **un seul paramètre pour toutes les cultures** (`param_calcul`), alors que le blé et le maïs n'ont pas la même méthode. Proposition : une colonne `methode_dj` par culture dans `dim_culture`. C'est une modification du schéma, à faire valider par DATA. Elle remplace la proposition du 03/12 matin (`PLAFOND` global), qui reposait sur une définition erronée.
 
 ## 5. Niveaux, score et profils
 
@@ -134,7 +136,9 @@ Avec 4 jours d'échaudage tolérés :
 |---|---|---|---|---|
 | Niveau | OK | RISQUE | CRITIQUE | LETAL |
 
-Si `S = 0` (« aucun jour de gel toléré à la floraison »), les marges sont **absolues**, en jours. Une règle peut aussi avoir ses propres marges si une source le justifie.
+**Marges absolues** (`type_marge = ABSOLUE`). Même règle, **sans la division par `S`** : `e = A − S` (« maximum toléré ») ou `e = S − A` (« minimum requis »), dans l'unité de l'agrégat (jours, °C, mm). `OK` si `e < −m_risque`, `RISQUE` si `e ≤ m_critique`, `CRITIQUE` si `e ≤ m_letal` ou si la règle n'est pas éliminatoire, `LETAL` au-delà. Avec `m = marge relative × S`, on retrouve **exactement** les niveaux relatifs : pour `S = 4`, des marges `0,4 / 1 / 2` donnent les mêmes niveaux que `10 % / 25 % / 50 %` (3 jours OK, 4 et 5 RISQUE, 6 CRITIQUE, 7 LETAL).
+
+**Pas de `S = 0`.** Avec `S = 0` et `A = 0`, `e = 0` n'est pas inférieur à `−m_risque` : la règle donnerait `RISQUE` alors qu'aucun jour de stress n'a eu lieu. Pour « aucun jour toléré », on écrit `seuil_stade = 0,5` avec des marges absolues (`0 / 1 / 2` : 0 jour OK, 1 jour RISQUE, 2 jours CRITIQUE ; ou `0 / 0 / 0` pour une règle éliminatoire : 1 jour tue la culture).
 
 ### 5.2 Score d'un cycle
 
