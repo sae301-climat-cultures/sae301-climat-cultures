@@ -170,6 +170,7 @@ On en tire :
 | 50 à 79 | `A_RISQUE` |
 | < 50 | `NON_VIABLE` (« non viable, même au meilleur moment ») |
 | moins de 70 % de cycles évaluables | `NON_EVALUABLE` |
+| complétude de la simulation **sur l'horizon** sous `horizon_vote_min` (93 %) | `NON_EVALUABLE` : elle ne vote pas pour cet horizon (décision D2, par exemple `EC_Earth3P_HR` sur 2041-2050, complétude 90,5 %) |
 
 - le **verdict affiché** : la médiane des simulations retenues **d'une même source**. À égalité, on retient le moins favorable. On affiche aussi l'accord et la fourchette. C'est implémenté et testé dans `v_verdict_commune`.
 
@@ -208,6 +209,7 @@ Deuxième contrôle, indépendant du score : **les stades tombent-ils au bon mom
 | `verdict_viable_min`, `verdict_risque_min` | 80 · 50 | §5.3 |
 | `evaluable_min_pct` | 70 | §5.3 |
 | `stade_calculable_min`, `stade_reserve_min` | 93 · 86 | §6 |
+| `horizon_vote_min` | 93 | §5.3 |
 | `methode_dj` | à sourcer | §4 |
 
 Ces valeurs sont des **points de départ** : la calibration (§5.4) les remplace.
