@@ -129,7 +129,7 @@ CREATE TABLE dim_culture (
     CONSTRAINT ck_culture_plafond_methode CHECK (methode_dj IS NULL OR methode_dj = 'SIMPLE' OR t_plafond IS NOT NULL),
     CONSTRAINT ck_culture_tracabilite CHECK (
         est_test OR (source_type = 'PRIMAIRE' AND source_ref IS NOT NULL AND source_url IS NOT NULL
-                     AND methode_obtention IS NOT NULL AND verifie_par IS NOT NULL AND date_verif IS NOT NULL))
+                     AND methode_obtention IS NOT NULL AND verifie_par IS NOT NULL AND date_verif IS NOT NULL AND methode_dj IS NOT NULL))
 );
 
 CREATE TABLE dim_stade (
@@ -203,6 +203,7 @@ CREATE TABLE regle_stade (
 
 -- Profil de score : sensibilité d'une culture à chaque famille de stress (noteConception §5).
 -- Poids obtenus par calibration sur les rendements passés ; absent = poids 1.
+-- Attention : la pénalité d'une règle est plafonnée à 1 (facteur 0 = score 0). Un CRITIQUE (0,70) atteint ce plafond dès poids > 1,43, un RISQUE (0,30) dès poids > 3,34 (noteConception §5.2).
 CREATE TABLE profil_score (
     id_culture        SMALLINT      NOT NULL REFERENCES dim_culture (id_culture) ON DELETE CASCADE,
     famille           VARCHAR(10)   NOT NULL CHECK (famille IN ('FROID', 'CHALEUR', 'EAU', 'CYCLE')),

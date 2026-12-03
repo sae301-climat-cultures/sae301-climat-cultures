@@ -61,9 +61,9 @@ Les onze règles sont listées avec leurs sources, désaccords et suppositions d
    seuil agronomique.
 2. **`statut_source = VERIFIEE` ne veut pas dire relu.** C'est l'état de la **source** (plusieurs pages concordantes
    lues pendant la recherche). `verifie_par` est vide partout : aucune ligne n'a de relecteur.
-3. **Seuil à zéro jour tolérés.** Avec `seuil_stade = 0` et la formule du contrat (`OK` si `e < -m_risque`), un
-   stade sans aucun jour de stress serait classé `RISQUE`. Contournement : `seuil_stade = 0,5` avec des marges
-   absolues (`type_marge = 'ABSOLUE'`).
+3. **Seuil à zéro jour toléré.** Avec `seuil_stade = 0` et la formule du contrat (`OK` si `e < -m_risque`), un
+   stade sans aucun jour de stress serait classé `RISQUE`. **La base refuse `seuil_stade = 0`** (contrainte
+   `> 0`) : on écrit `seuil_stade = 0,5` avec des marges absolues (`type_marge = 'ABSOLUE'`).
 4. **Degrés-jours du maïs** : la source calcule `(Tmin + min(Tmax, 30)) / 2 - 6`. `methode_dj` était un paramètre global à deux valeurs ; il est maintenant une colonne de `dim_culture` à trois valeurs (`SIMPLE`, `PLAFOND`, `MIN_MAX`) : blé `PLAFOND`, maïs `MIN_MAX`, tournesol `SIMPLE`.
 
 ## D'où viennent les seuils de gel
