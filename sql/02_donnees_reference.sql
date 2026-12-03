@@ -21,7 +21,7 @@ INSERT INTO param_calcul (cle, valeur, description) VALUES
  ('stade_calculable_min', '93',   'Complétude minimale (%) pour un stade CALCULABLE (noteConception §6)'),
  ('stade_reserve_min',    '86',   'Complétude minimale (%) pour un stade AVEC_RESERVE'),
  ('horizon_vote_min',     '93',   'Complétude minimale (%) d''une simulation sur un horizon pour compter dans le verdict de cet horizon, sinon NON_EVALUABLE (décision D2 : EC_Earth3P_HR sur 2041-2050)'),
- ('methode_dj',           'PLAFOND',   'SIMPLE ou PLAFOND : doit être celle de la source des dj_passage (noteConception §3). PLAFOND : (t_min + min(t_max, t_plafond)) / 2 - t_base. Proposition DEV du 03/12/2026, à confirmer par DATA');
+ ('methode_dj',           'A_SOURCER', 'SIMPLE, PLAFOND (t_moy plafonnée : blé) ou MIN_MAX (maïs) : doit être celle de la source des dj_passage (noteConception §4). Point R4 : à terme une colonne par culture, ce paramètre global ne convient pas à toutes');
 
 -- Périodes de lecture (noteConception §2). Les décennies sont insérées en premier (identifiants 1 à 4).
 -- Limitées à 2050 tant que la source est Open-Meteo ; jusqu'à 2100 avec DRIAS ou NEX-GDDP-CMIP6.
