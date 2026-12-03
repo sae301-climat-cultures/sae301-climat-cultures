@@ -37,7 +37,7 @@ Deux chaînes séparées (le service FLORA-Data du §3.4, dans son propre dépô
 | Accès aux données | SQLAlchemy (déjà en place dans `app/config.py`), pilote psycopg. Requêtes du schéma en étoile **écrites à la main** avec `text()` et des paramètres liés. ORM possible pour les tables applicatives (compte, favoris). | On garde l'outillage de l'équipe tout en écrivant et en expliquant nous-mêmes les jointures en étoile, qui sont évaluées. Les paramètres liés empêchent l'injection SQL. |
 | Front | Jinja (rendu serveur) + CSS + JS natif | Pas de chaîne de build, HTML sémantique accessible, moins de surface d'attaque. |
 | Graphiques | Chart.js | Points, barres d'erreur, bandes (fourchettes). Chaque graphique est doublé d'un tableau pour l'accessibilité. |
-| Carte | Leaflet + OpenStreetMap + contours GeoJSON des communes | Polygones cliquables. Attribution OSM obligatoire. Information jamais portée par la couleur seule. Source des contours **à vérifier** (geo.api.gouv.fr ou IGN Admin Express). |
+| Carte | Leaflet + OpenStreetMap + contours GeoJSON des communes | Polygones cliquables. Attribution OSM obligatoire. Information jamais portée par la couleur seule. Source des contours : IGN Admin Express (Licence Ouverte 2.0), mention « IGN – Admin Express » à afficher. |
 | Cache utilisateur | Flask-Caching (fichier, 3 600 s) | Après MVP (F10). Expiration gérée par la bibliothèque. |
 | Cache partagé | Tables `vue_partagee` + `favori` (PostgreSQL) | Après MVP (F9, F10). Un favori est un pointeur. |
 | Sécurité | Flask-Login, Flask-WTF (CSRF), argon2 | Après MVP (F9). On ne réinvente pas la cryptographie. |

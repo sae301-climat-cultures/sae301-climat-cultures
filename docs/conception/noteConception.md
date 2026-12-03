@@ -113,7 +113,7 @@ Les agrégats possibles sont `nb_jours`, `max_consecutifs` (plus longue suite de
 - `PLAFOND` : `max(0, min(t_moy, t_plafond) − t_base)`, la température **moyenne** plafonnée (blé : base 0, plafond 25 ; calendrier des Chambres d'agriculture) ;
 - `MIN_MAX` : `max(0, (t_min + min(t_max, t_plafond)) / 2 − t_base)` (maïs : base 6, plafond 30 ; ARVALIS, Lorgeou).
 
-**Point ouvert R4** : `methode_dj` est aujourd'hui **un seul paramètre pour toutes les cultures** (`param_calcul`), alors que le blé et le maïs n'ont pas la même méthode. Proposition : une colonne `methode_dj` par culture dans `dim_culture`. C'est une modification du schéma, à faire valider par DATA. Elle remplace la proposition du 03/12 matin (`PLAFOND` global), qui reposait sur une définition erronée.
+**Décision (03/12/2026)** : `methode_dj` est une **colonne de `dim_culture`**, pas un paramètre global, car le blé et le maïs n'ont pas la même méthode. Valeurs du référentiel candidat : blé `PLAFOND` (base 0, plafond 25 °C), maïs `MIN_MAX` (base 6, plafond 30 °C), tournesol `SIMPLE`. Elles viennent des sources citées par chaque culture et restent à relire par DATA.
 
 ## 5. Niveaux, score et profils
 
@@ -182,10 +182,10 @@ On en tire :
 
 Les marges, les pénalités, les poids et les seuils de verdict sont **calibrés sur le passé**, culture par culture, sur **toute la France métropolitaine**.
 
-1. **Climat réellement observé.** Un modèle climatique ne reproduit pas les vraies années : son « 2016 » n'est pas le vrai 2016. On fait donc tourner le moteur sur des **observations**, campagne par campagne, pour chaque département. La réanalyse SAFRAN de Météo-France couvre la France à 8 km, et c'est elle qui sert à corriger DRIAS (§8) : on calibre et on projette donc sur la même base. Accès et licence à vérifier, avec ERA5-Land en solution de repli.
-2. **Rendements réellement observés.** On prend les rendements départementaux de la Statistique agricole annuelle d'Agreste, pour tous les départements où la culture occupe une surface significative. On retire leur tendance de long terme (progrès génétique, pratiques) pour garder **l'anomalie de chaque année**.
+1. **Climat réellement observé.** Un modèle climatique ne reproduit pas les vraies années : son « 2016 » n'est pas le vrai 2016. On fait donc tourner le moteur sur des **observations**, campagne par campagne, pour chaque département. La réanalyse SAFRAN de Météo-France couvre la France à 8 km, et c'est elle qui sert à corriger DRIAS (§8) : on calibre et on projette donc sur la même base. Licence Ouverte 2.0 (Météo-France), accès obtenu (§10).
+2. **Rendements réellement observés.** On prend les rendements départementaux de Schauberger et al. (jusqu'en 2018) et de la Statistique agricole annuelle d'Agreste (ensuite), pour tous les départements où la culture occupe une surface significative. On retire leur tendance de long terme (progrès génétique, pratiques) pour garder **l'anomalie de chaque année**.
 3. **Comparaison.** Pour chaque culture, on compare le score du moteur de chaque campagne et de chaque département à l'anomalie de rendement. Un bon réglage donne un score bas les années de mauvais rendement.
-4. **Réglage.** On cherche, culture par culture, les poids de famille (et si besoin les marges) qui collent le mieux aux rendements, sur l'ordre des années (corrélation de rang). On cale sur une partie des départements et des années, et on vérifie sur le reste.
+4. **Réglage.** On cherche, culture par culture, ce qui sépare le mieux les campagnes de perte (rendement au moins 10 % sous la tendance du département) des autres, mesuré par l'AUC avec des intervalles par rééchantillonnage des années. On cale en laissant de côté une année, puis un bloc de départements. Si l'AUC ne se distingue pas du hasard (cas du blé, `plan-calage-seuils-par-stade.md` §15), le score reste **indicatif**.
 5. **Résultat.** Un **profil par culture**, enregistré dans `profil_score` avec la période et la zone de calibration. Par exemple, une culture qui perd du rendement surtout les années sèches prendra un poids `EAU` élevé.
 6. **Contrôle.** Sur la référence 1991-2020, une culture bien implantée dans une région, comme le blé tendre dans le Bassin parisien, doit sortir `VIABLE`.
 
@@ -197,7 +197,7 @@ Deuxième contrôle, indépendant du score : **les stades tombent-ils au bon mom
 
 ## 6. Données manquantes
 
-- Un **stade** est évaluable si au moins 93 % de ses jours ont les variables de toutes ses règles. Il est « avec réserve » de 86 à 92 %, et non évaluable en dessous.
+- La complétude se calcule **règle par règle**. Une règle est évaluable si au moins 93 % des jours de son stade ont toutes ses variables ; « avec réserve » de 86 à 92 % ; non évaluable en dessous. Un **stade** est évaluable si **toutes** ses règles le sont (c'est sa règle la moins complète qui décide).
 - Un **cycle** est non évaluable si l'un de ses stades l'est **avant** que la culture ne soit morte.
 - La complétude d'une règle se compte sur les jours où **toutes** ses variables sont présentes.
 - Si `t_min > t_max`, le jour est **incohérent** : `t_min`, `t_max` et `t_moy` de ce jour sont traitées comme **manquantes**, et l'anomalie est comptée. Elles n'apportent aucun degré-jour et baissent la complétude des règles qui les utilisent (tests T10).
@@ -280,7 +280,7 @@ C'est le rôle du **service FLORA-Data** (`architecture.md` §3.4) : notre propr
 
 Le `t_min` d'une maille n'est pas la température au niveau de la plante. Par nuit claire et sans vent, l'air au ras du sol devient nettement plus froid qu'à 2 m.
 
-Ce qui nous protège en grande partie : **les seuils agronomiques sont exprimés « sous abri »**, c'est-à-dire à 2 m, la même hauteur que le `t_min` des modèles. Par exemple, une journée à −7 °C sous abri peut endommager les épis d'une céréale qui a dépassé le stade épi 1 cm.
+Ce qui nous protège en grande partie : **les seuils agronomiques sont exprimés « sous abri »**, c'est-à-dire à 2 m, la même hauteur que le `t_min` des modèles. Par exemple, une journée à −4 °C à −5 °C peut endommager les épis d'une céréale qui a dépassé le stade épi 1 cm (ARVALIS). **Point à vérifier source par source** : la page ARVALIS ne précise pas « sous abri ».
 
 **Règle de sourcing** : un seuil de gel n'entre dans le référentiel que s'il est exprimé sous abri, ce qui doit être noté dans `source_ref`.
 
@@ -301,5 +301,5 @@ Restent l'écart entre une maille et une parcelle (bas-fonds, combes), et les nu
 - [~] DRIAS-2020 : format **NetCDF et non CSV** (grille 12 × 17 sur le 77, `K` et `kg.m-2.s-1`, conforme à l'adaptateur) ; limite : **une seule requête de données quotidiennes par commande**, livraison en zip ; ALADIN63 RCP4.5 et RCP8.5 importés pour la France. **Conditions d'utilisation : non relevées**, à lire sur le portail avant publication.
 - [~] NEX-GDDP-CMIP6 : volume mesuré pour la France, 5 modèles × 2 scénarios = 37 Go (22 Go de séries + 15 Go de brut effaçable), environ 1 h par simulation ; 30 modèles et 59 simulations importés depuis. **Licence** : les fichiers annoncent CC-BY-SA 4.0 (trois sur quatre) ou CC-BY 4.0 ; le registre AWS indique **CC0** (depuis septembre 2022, d'après l'audit du 03/12, à relire sur le registre). Dans le doute, on cite NASA NEX-GDDP-CMIP6 et les modèles CMIP6 utilisés, ce qui satisfait aussi CC-BY.
 - [x] Accès aux observations et aux rendements : SAFRAN « SIM quotidienne » (Météo-France, Licence Ouverte 2.0), 9 892 points, 1990-2025 ; Agreste SAA départemental, blé, maïs, colza et tournesol, **2010-2025** (aucun fichier départemental plus ancien trouvé ; avant 2019, le calage utilise Schauberger et al. 2022 et comble ses trous avec Agreste). Contours : IGN Admin Express, **Licence Ouverte 2.0**. Sources à citer sur l'application (page « Sources et licences », mentions exactes : « Source : Météo-France », « IGN – Admin Express », Open-Meteo et CMIP6).
-- [ ] Stades, `dj_passage` et règles par stade sourcés pour le blé tendre d'hiver et le maïs grain, avec des seuils de gel sous abri. **Ouvert** : un référentiel candidat existe (`sql/04_referentiel_candidat.sql`, fichiers plante STICS 10.5.0) mais toutes ses lignes sont `est_test = true`, `seuil_stade` est « calculé, non sourcé », et `methode_dj` passe à `PLAFOND` (proposition DEV du 03/12/2026, définie au §3, à confirmer par DATA). Reste à sourcer : `seuil_stade`, la relecture par une personne, et les stades du blé.
+- [ ] Stades, `dj_passage` et règles par stade sourcés pour le blé tendre d'hiver et le maïs grain, avec des seuils de gel sous abri. **Ouvert** : un référentiel candidat existe (`sql/04_referentiel_candidat.sql`, fichiers plante STICS 10.5.0) mais toutes ses lignes sont `est_test = true`, `seuil_stade` est « calculé, non sourcé », et `methode_dj` est renseignée **par culture** (blé `PLAFOND`, maïs `MIN_MAX`, tournesol `SIMPLE`, voir §4), à confirmer par DATA. Reste à sourcer : `seuil_stade`, la relecture par une personne, et les stades du blé.
 - [x] Carte de réserve utile : carte à 90 m en mm (Román Dobarco et al., doi 10.15454/9IRARJ, Licence Ouverte 2.0), préférée à la carte par classes BDGSF ; passage à la commune puis au point par `reserve_utile_commune.csv` et `reserve_utile_point_<SOURCE>.csv`. Limites : 360 communes sans valeur (toute la Corse) ; moyenne sur tous les sols, pas seulement agricoles.
