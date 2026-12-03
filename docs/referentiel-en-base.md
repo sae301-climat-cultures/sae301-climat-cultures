@@ -64,13 +64,7 @@ Les onze règles sont listées avec leurs sources, désaccords et suppositions d
 3. **Seuil à zéro jour tolérés.** Avec `seuil_stade = 0` et la formule du contrat (`OK` si `e < -m_risque`), un
    stade sans aucun jour de stress serait classé `RISQUE`. Contournement : `seuil_stade = 0,5` avec des marges
    absolues (`type_marge = 'ABSOLUE'`).
-4. **Degrés-jours du maïs** : la source calcule `(Tmin + min(Tmax, 30)) / 2 - 6`. `methode_dj` ne propose que
-   `SIMPLE` ou `PLAFOND` sur la température moyenne.
-5. **Les cumuls de développement de STICS ne se recopient pas dans `dj_passage`** : ils sont freinés par la
-   vernalisation et la photopériode. Les `dj_passage` viennent d'autres sources (ARVALIS, chambres d'agriculture,
-   SUNFLO).
-6. **Le colza n'est pas dans le fichier** : aucun cumul simple utilisable. Les règles de pluie et les profils de
-   score (`profil_score`) sont aussi absents.
+4. **Degrés-jours du maïs** : la source calcule `(Tmin + min(Tmax, 30)) / 2 - 6`. `methode_dj` était un paramètre global à deux valeurs ; il est maintenant une colonne de `dim_culture` à trois valeurs (`SIMPLE`, `PLAFOND`, `MIN_MAX`) : blé `PLAFOND`, maïs `MIN_MAX`, tournesol `SIMPLE`.
 
 ## D'où viennent les seuils de gel
 

@@ -155,7 +155,7 @@ CREATE TABLE dim_stade (
                      AND methode_obtention IS NOT NULL AND verifie_par IS NOT NULL AND date_verif IS NOT NULL))
 );
 
--- Règle à deux niveaux : test du jour, puis agrégat comparé à seuil_stade (noteConception §3)
+-- Règle à deux niveaux : test du jour, puis agrégat comparé à seuil_stade (noteConception §4)
 CREATE TABLE regle_stade (
     id_regle          SERIAL        PRIMARY KEY,
     id_stade          INTEGER       NOT NULL REFERENCES dim_stade (id_stade) ON DELETE CASCADE,
@@ -166,7 +166,7 @@ CREATE TABLE regle_stade (
     seuil_jour        NUMERIC(5,1),
     seuil_jour_2      NUMERIC(5,1),
     agregat           VARCHAR(16)   NOT NULL CHECK (agregat IN ('nb_jours', 'max_consecutifs', 'cumul')),
-    seuil_stade       NUMERIC(6,1)  NOT NULL CHECK (seuil_stade >= 0),
+    seuil_stade       NUMERIC(6,1)  NOT NULL CHECK (seuil_stade > 0),   -- 0 interdit : « zéro jour toléré » s'écrit 0,5 (noteConception §5.1)
     sens              VARCHAR(12)   NOT NULL CHECK (sens IN ('max_tolere', 'min_requis')),
     eliminatoire      BOOLEAN       NOT NULL,
     type_marge        VARCHAR(10)   NOT NULL DEFAULT 'RELATIVE' CHECK (type_marge IN ('RELATIVE', 'ABSOLUE')),
@@ -192,13 +192,9 @@ CREATE TABLE regle_stade (
     CONSTRAINT ck_regle_entre CHECK (
         (comparateur = 'ENTRE' AND seuil_jour_2 IS NOT NULL AND seuil_jour_2 > seuil_jour) OR
         (comparateur IS DISTINCT FROM 'ENTRE' AND seuil_jour_2 IS NULL)),
-    -- une marge relative sur un seuil nul diviserait par zéro (noteConception §4)
-    CONSTRAINT ck_regle_marge_zero CHECK (NOT (seuil_stade = 0 AND type_marge = 'RELATIVE')),
-    -- si seuil_stade = 0, les trois marges absolues doivent être renseignées
+    -- en marges absolues, les trois marges doivent être renseignées (noteConception §5.1)
     CONSTRAINT ck_regle_marges_absolues CHECK (
         type_marge = 'RELATIVE' OR (m_risque IS NOT NULL AND m_critique IS NOT NULL AND m_letal IS NOT NULL)),
-    -- seuil_stade = 0 est interdit : avec A = 0, e = 0 donnerait RISQUE (noteConception §5.1) ; « zéro jour toléré » s'écrit 0,5
-    CONSTRAINT ck_regle_seuil_positif CHECK (seuil_stade > 0),
     CONSTRAINT ck_regle_ordre_marges CHECK (m_critique IS NULL OR m_letal IS NULL OR m_critique <= m_letal),
     CONSTRAINT ck_regle_tracabilite CHECK (
         est_test OR (source_type = 'PRIMAIRE' AND source_ref IS NOT NULL AND source_url IS NOT NULL
