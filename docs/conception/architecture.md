@@ -17,7 +17,7 @@ flowchart LR
     API <-- HTTPS --> OM
     MOT -- "faits (CSV → COPY)" --> PG
     subgraph AD["AlwaysData"]
-        WEB["Flask (uWSGI)<br/>routes · services · templates Jinja"]
+        WEB["Flask (gunicorn ou uWSGI, point C8)<br/>routes · services · templates Jinja"]
         PG[("PostgreSQL<br/>schéma en étoile")]
         WEB -- "SQLAlchemy : SQL écrit à la main, paramètres liés" --> PG
     end
@@ -33,7 +33,7 @@ Deux chaînes séparées (le service FLORA-Data du §3.4, dans son propre dépô
 | Couche | Choix | Justification |
 |---|---|---|
 | Back | Python 3 + Flask | Léger, compatible avec les 256 Mo de RAM d'AlwaysData. Kit de démarrage du prof. Même langage que le moteur DATA : intégration sans traduction. |
-| Base | 13 périodes : `fact_indicateur` ≈ 16 000 lignes, `fact_semis` ≈ 164 000, `fact_stade` (30 ans seulement) ≈ 151 000 | Compatible avec 100 Mo. Le détail par stade sur toutes les périodes (≈ 1,1 M lignes) ne le serait pas. |
+| Base | 13 périodes : `fact_indicateur` ≈ 16 000 lignes, `fact_semis` ≈ 164 000, `fact_stade` (30 ans seulement) ≈ 151 000 | Compatible avec le quota : hypothèse de travail **2 Go** (décision C5, quota réel d'AlwaysData à relever) ; le 77 seul tient aussi dans l'offre gratuite de 100 Mo. Le détail par stade sur toutes les périodes (≈ 1,1 M lignes) ne le serait pas. |
 | Accès aux données | SQLAlchemy (déjà en place dans `app/config.py`), pilote psycopg. Requêtes du schéma en étoile **écrites à la main** avec `text()` et des paramètres liés. ORM possible pour les tables applicatives (compte, favoris). | On garde l'outillage de l'équipe tout en écrivant et en expliquant nous-mêmes les jointures en étoile, qui sont évaluées. Les paramètres liés empêchent l'injection SQL. |
 | Front | Jinja (rendu serveur) + CSS + JS natif | Pas de chaîne de build, HTML sémantique accessible, moins de surface d'attaque. |
 | Graphiques | Chart.js | Points, barres d'erreur, bandes (fourchettes). Chaque graphique est doublé d'un tableau pour l'accessibilité. |
@@ -58,7 +58,7 @@ Deux chaînes séparées (le service FLORA-Data du §3.4, dans son propre dépô
 
 Pourquoi :
 - plusieurs communes partagent le même point : calculer par commune referait le même calcul plusieurs fois et dupliquerait les lignes (≈ 500 communes pour ≈ 60 points dans le 77, à vérifier) ;
-- le volume de `fact_stade` est divisé d'autant, ce qui garde la base sous les 100 Mo d'AlwaysData ;
+- le volume de `fact_stade` est divisé d'autant, ce qui garde la base petite (le 77 tient dans les 100 Mo de l'offre gratuite, la France entière dans l'hypothèse de 2 Go de la décision C5) ;
 - le passage à la France entière ne change rien au code : le département reste un paramètre.
 
 ### 3.2 Le moteur phénologique est un module isolé
@@ -112,7 +112,7 @@ Règles :
 - **les réponses à la demande sont mises en cache** : même requête, même réponse, sans recalcul ;
 - **sécurité** : paramètres validés contre la liste des points, des simulations et des cultures connus, limite de débit par client, pas de chemin de fichier construit à partir d'une saisie, accès en lecture seule aux séries.
 
-**Hébergement : décision à prendre en équipe.** AlwaysData en offre gratuite (256 Mo de RAM, 100 Mo de disque) ne peut pas porter les séries de la France. Les options :
+**Hébergement : décision C5 du 03/12/2026.** AlwaysData en offre gratuite (256 Mo de RAM, 100 Mo de disque) ne peut pas porter les séries de la France ; l'application et les faits précalculés vont sur AlwaysData (hypothèse de travail : 2 Go, quota réel à relever), le reste reste en local. Options étudiées : Les options :
 1. un serveur de l'IUT ou une VM ;
 2. une offre d'hébergement plus grande ;
 3. pour la SAÉ, le service tourne sur un poste de l'équipe pendant les démonstrations, et l'application en ligne se limite aux périodes précalculées.
@@ -186,7 +186,7 @@ Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` =
 |---|---|---|
 | Quota API | Série du 1990-07-01 au 2050-12-31 (≈ 22 100 jours), soit ≈ 1 580 appels pondérés par point × modèle. Pour ≈ 60 points × 7 modèles : **≈ 660 000 appels pondérés**, une seule fois, puis tout vient du cache. | Avec la clé de l'équipe (≈ 5 M/mois) : OK. Sans clé : hors de portée. Pour la France entière : millions d'appels, donc **sources téléchargeables** obligatoires (§3.4). |
 | Calcul | ≈ 60 points × 3 cultures × 7 modèles × ≈ 10 dates × 60 campagnes ≈ 760 000 cycles. Les périodes réutilisent les mêmes cycles. | Quelques minutes en local avec numpy. Hors serveur web. |
-| Base | ≈ 130 000 lignes dans `fact_stade`, quelques milliers ailleurs | Compatible avec 100 Mo. |
+| Base | ≈ 130 000 lignes dans `fact_stade`, quelques milliers ailleurs | Compatible avec le quota (voir §3.1). |
 | RAM serveur | Flask + SQLAlchemy, sans calcul | Compatible avec 256 Mo. |
 | Temps de page | `SELECT` indexés sur les clés de faits | Cible < 1 s par requête, < 3 s par page. |
 

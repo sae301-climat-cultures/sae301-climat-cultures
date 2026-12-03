@@ -13,10 +13,10 @@
 | R2 | Le résultat affiché par défaut porte sur **30 ans** | C'est la durée qui sépare le signal climatique du hasard météo (§2). |
 | R3 | On donne une **fenêtre** de semis, jamais une date seule | Le maximum d'une courbe estimée est bruité. |
 | R4 | On montre toujours la **fourchette entre modèles** | Les modèles divergent fortement sur les extrêmes (8 à 38 jours de gel selon le modèle pour Melun 2049, J1). |
-| R5 | Chaque période est comparée à une **référence de même durée** | On montre une évolution, pas une valeur absolue. |
+| R5 (principe de conception) | Chaque période est comparée à une **référence de même durée** | On montre une évolution, pas une valeur absolue. |
 | R6 | On calcule au **point de grille** et on restitue à la **commune** | Plusieurs communes partagent un point. |
 | R7 | Aucun paramètre en dur | Tout est dans `param_calcul`, le référentiel ou `profil_score`. |
-| R8 | On ne mélange jamais deux **sources** ni deux **scénarios** dans une même fourchette, et chaque résultat affiche sa source et son scénario | Un scénario est une hypothèse d'émissions différente ; deux sources n'ont ni les mêmes modèles ni la même correction (§8). |
+| R8 (principe de conception) | On ne mélange jamais deux **sources** ni deux **scénarios** dans une même fourchette, et chaque résultat affiche sa source et son scénario | Un scénario est une hypothèse d'émissions différente ; deux sources n'ont ni les mêmes modèles ni la même correction (§8). |
 
 ## 2. Lecture multi-échelle : 30 ans d'abord, puis zoom
 

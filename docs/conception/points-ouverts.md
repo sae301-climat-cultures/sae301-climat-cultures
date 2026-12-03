@@ -52,7 +52,7 @@ Chiffres vérifiés : 7 modèles Open-Meteo × 6 399 points = 44 793 séries ; 9
 | **R2** | `seuil_stade` « calculé, non sourcé » sur les 11 règles | Méthode du calage du maïs (`plan-calage-seuils-par-stade.md` §6-§7). Pour le blé, voir R5 | DATA | 🟠 |
 | **R3** | Valeurs à corriger (`verification-referentiel-cultures.md` §1) : maïs 36 °C à la floraison, blé -4 °C seulement à partir de l'épi 1 cm (la page ARVALIS donne « -4 à -5 °C » sans préciser « sous abri »), colza, tournesol | Blé et maïs corrigés dans `04_referentiel_candidat.sql` ; colza absent ; tournesol à trancher par stade ; la mention « sous abri » reste à vérifier | DATA | 🟠 |
 | **R5** | Calage du blé (1991-2025, 71 départements, 2 485 couples département × année) | **Non concluant** : AUC de 0,45 à 0,62 en laissant une année de côté (0,53 à 0,73 en laissant un bloc de départements), les 18 intervalles à 95 % contiennent 0,5 ; maïs, même méthode : 0,73 à 0,79. Deux corrections après audit : fichier Schauberger **RAW** au lieu de `FILTERED` (qui avait retiré les pires années, 2016 en tête) et tendance sans l'année évaluée. Le gel de montaison ressort faiblement mais surtout avant 2006 (rapport de chances 2,7 puis 1,2), la chaleur pas du tout. On garde les seuils de la littérature, score indicatif | DATA | ✅ |
-| **R6** | Les 8 choix de calage (§9 du plan de calage) | Seuil du jour central au MVP ; période 1990-2025 ; poids eau ≥ chaleur ; score indicatif ; semis fixe, à écrire dans les limites | DATA | 🟠 |
+| **R6** | Les 8 choix de calage (§9 du plan de calage) | Seuil du jour central au MVP ; période 1990-2025 ; poids eau ≥ chaleur **(hypothèse : vient du calage du maïs `_eau`, non rejoué avec RAW)** ; score indicatif ; semis fixe, à écrire dans les limites | DATA | 🟠 |
 | **R7** | Dates de stades jamais comparées à Climadiag | À faire quand le moteur tourne ; Climadiag est un témoin, jamais une source | DATA | 🟠 |
 | **R8** | Contrôle : « un blé en Seine-et-Marne sur 2011-2020 doit sortir `VIABLE` » | Dépend du moteur et de R5 | DATA | 🟠 |
 | **R9** | Poids et marges par défaut de `param_calcul` (0,30 / 0,70 ; 80 / 50 ; 70 %) non calibrés | À afficher comme provisoires jusqu'à T19 | DATA | 🟠 |
@@ -82,7 +82,7 @@ Trouvés en écrivant les résultats attendus de T20. Chaque convention est **ap
 |---|---|---|
 | **T01** Figer le contrat | 🔴 | Valider, puis tag |
 | **T10 / T11** Référentiel relu | 🔴 | R1 |
-| **T17** Base sur AlwaysData | ❓ | Pas de preuve de déploiement ; schéma modifié non encore rejoué (Docker arrêté sur le poste) |
+| **T17** Base sur AlwaysData | 🟠 | Pas de preuve de déploiement. Scripts 01 à 04 et tests de contraintes **exécutés sur PostgreSQL 16.2** (audit du 03/12) ; à rejouer sur AlwaysData |
 | **T18** Requêtes SQL | ✅ | `sql/10_requetes_pages.sql` |
 | **T19** Scoring et calibration | 🟠 | R5 (non concluant), R6 |
 | **T20** Jeu de tests du moteur | ✅ | 79 tests du jeu + 5 du référentiel = 84 ; A5 à A10 à trancher |

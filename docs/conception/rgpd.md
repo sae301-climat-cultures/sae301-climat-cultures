@@ -33,6 +33,8 @@
 
 Il n'y a aucune finalité commerciale, aucune revente, aucun profilage et aucun transfert hors de l'Union européenne prévus. AlwaysData, hébergeur français, est le **sous-traitant** de l'hébergement : localisation des données à vérifier et à mentionner.
 
+**À compléter avant la mise en ligne (article 28 du RGPD)** : (1) le **responsable de traitement** (l'équipe, l'IUT ?) à nommer ; (2) le **contrat ou les conditions de sous-traitance** d'AlwaysData à référencer (les conditions générales du service, à relire) ; (3) la **durée de conservation des journaux techniques** de l'hébergeur ; (4) la **longueur minimale du mot de passe**, à justifier par la recommandation de la CNIL (à citer après lecture).
+
 ## 4. Cookies
 
 - **Un seul cookie : le cookie de session Flask**, strictement nécessaire à la connexion. Il est exempté de consentement : **pas de bandeau cookies**.
