@@ -123,7 +123,7 @@ Champs affichés par la fiche culture :
 
 | Table | Champs |
 |---|---|
-| `dim_culture` | `nom`, `type_cycle`, `saison`, `type_varietal`, `t_base`, `t_plafond`, `semis_min`, `semis_max`, `duree_max_cycle`, traçabilité |
+| `dim_culture` | `nom`, `type_cycle`, `saison`, `type_varietal`, `t_base`, `t_plafond`, `methode_dj` (`SIMPLE`, `PLAFOND`, `MIN_MAX`), `semis_min`, `semis_max`, `duree_max_cycle`, traçabilité |
 | `dim_stade` | `ordre`, `nom_stade`, `bbch_debut`, `bbch_fin`, `dj_passage`, traçabilité |
 | `regle_stade` | `code`, `famille`, `variable`, `comparateur`, `seuil_jour`, `seuil_jour_2`, `agregat`, `seuil_stade`, `sens`, `eliminatoire`, `statut_source`, traçabilité (les marges `type_marge`, `m_risque`, `m_critique`, `m_letal` sont lues par le module de calcul, pas par la fiche) |
 | `profil_score` | `famille`, `poids`, `methode` (`DEFAUT` ou `CALIBRE`), période et zone de calibration |
@@ -210,7 +210,7 @@ def evaluer(serie: pd.DataFrame, culture: Culture, annee_debut: int, annee_fin: 
   "stade_bloquant": null,
   "recolte": "2046-07-08",
   "stades": [
-    {"nom": "Levée", "debut": "2045-10-14", "fin": "2045-10-27", "niveau": "OK", "regles": []},
+    {"nom": "Levée", "debut": "2045-10-15", "fin": "2045-10-27", "niveau": "OK", "regles": []},
     {"nom": "Remplissage", "debut": "2046-05-30", "fin": "2046-07-08", "niveau": "CRITIQUE",
      "regles": [{"code": "ECHAUDAGE", "test_jour": "t_max > 25", "agregat": "nb_jours",
                  "valeur_agregat": 6, "seuil_stade": 4, "ecart": 0.50,

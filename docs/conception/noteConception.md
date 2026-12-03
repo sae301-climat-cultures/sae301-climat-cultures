@@ -84,7 +84,7 @@ Ce texte va dans la page explicative et dans l'infobulle du badge :
 | Terme | Définition |
 |---|---|
 | **Stade** | Phase du cycle (levée, tallage, floraison, remplissage…), bornée par des codes BBCH |
-| **Degrés-jours** | Chaleur accumulée : chaque jour ajoute `max(0, t_moy − t_base)`. On passe au stade suivant quand le stade a accumulé ses `dj_passage`. |
+| **Degrés-jours** | Chaleur accumulée : chaque jour ajoute des degrés-jours selon la méthode de la culture (`SIMPLE` : `max(0, t_moy − t_base)` ; `PLAFOND` et `MIN_MAX` : voir §4). **Le jour du semis n'en ajoute pas** : le premier jour compté est le lendemain. On passe au stade suivant quand le stade a accumulé ses `dj_passage`. |
 | **Règle** | Condition climatique d'un stade, en deux niveaux : un test sur chaque jour, puis une limite sur l'ensemble du stade. Chaque règle appartient à une **famille** : `FROID`, `CHALEUR`, `EAU` ou `CYCLE`. |
 | **Cycle** | Une simulation : un semis, dans une saison simulée, déroulé jusqu'à la récolte ou jusqu'à la mort de la culture |
 | **Campagne** | Année de récolte. Semis d'automne N-1 ⇒ campagne N. |
@@ -200,7 +200,9 @@ Deuxième contrôle, indépendant du score : **les stades tombent-ils au bon mom
 - Un **stade** est évaluable si au moins 93 % de ses jours ont les variables de toutes ses règles. Il est « avec réserve » de 86 à 92 %, et non évaluable en dessous.
 - Un **cycle** est non évaluable si l'un de ses stades l'est **avant** que la culture ne soit morte.
 - La complétude d'une règle se compte sur les jours où **toutes** ses variables sont présentes.
-- Si `t_moy` est absente ou sort de `[t_min ; t_max]`, le moteur prend `(t_min + t_max) / 2` pour ce jour et compte l'anomalie.
+- Si `t_min > t_max`, le jour est **incohérent** : `t_min`, `t_max` et `t_moy` de ce jour sont traitées comme **manquantes**, et l'anomalie est comptée. Elles n'apportent aucun degré-jour et baissent la complétude des règles qui les utilisent (tests T10).
+- Si `t_min` et `t_max` sont cohérentes mais que `t_moy` est absente ou sort de `[t_min ; t_max]`, le moteur prend `(t_min + t_max) / 2` pour ce jour et compte l'anomalie (T07).
+- Un jour **sans la température nécessaire** (absent, ou devenu manquant ci-dessus) n'apporte **aucun degré-jour** : on n'extrapole pas (T11). `SIMPLE` et `PLAFOND` ont besoin de `t_moy`, `MIN_MAX` de `t_min` et `t_max`.
 
 ## 7. Paramètres (`param_calcul`)
 
@@ -214,7 +216,7 @@ Deuxième contrôle, indépendant du score : **les stades tombent-ils au bon mom
 | `evaluable_min_pct` | 70 | §5.3 |
 | `stade_calculable_min`, `stade_reserve_min` | 93 · 86 | §6 |
 | `horizon_vote_min` | 93 | §5.3 |
-| `methode_dj` | à sourcer | §4 |
+| `methode_dj` | **par culture** (colonne de `dim_culture`) : `SIMPLE`, `PLAFOND` ou `MIN_MAX`, celle de la source des `dj_passage` | §4 |
 
 Ces valeurs sont des **points de départ** : la calibration (§5.4) les remplace.
 
@@ -225,8 +227,8 @@ Ces valeurs sont des **points de départ** : la calibration (§5.4) les remplace
 | | Open-Meteo (actuel) | DRIAS-2020 | NEX-GDDP-CMIP6 |
 |---|---|---|---|
 | Producteur | Open-Meteo, à partir de CMIP6 HighResMIP | Météo-France, à partir d'Euro-Cordex (CMIP5) | NASA, à partir de CMIP6 ScenarioMIP |
-| Modèles | 7 | 12 couples modèle global / modèle régional | 34 |
-| Scénarios | 1, proche du RCP 8.5 | RCP 2.6, 4.5 et 8.5 | SSP2-4.5 et SSP5-8.5 |
+| Modèles | 7 | 12 couples modèle global / modèle régional | 35 annoncés (Tech Note v2) ; 30 importés |
+| Scénarios | 1, proche du RCP 8.5 | RCP 2.6, 4.5 et 8.5 | 4 SSP annoncés (Tech Note v2) ; SSP2-4.5 et SSP5-8.5 importés |
 | Période | 1950-2050 | 1950-2100 | 1950-2100 |
 | Grille | ≈ 10 km (réduction statistique sur ERA5-Land) | 8 km, grille SAFRAN | ≈ 25 km |
 | Correction de biais | Linéaire, mensuelle | ADAMONT, à partir des **observations SAFRAN** | BCSD |
@@ -263,7 +265,7 @@ D'où les règles suivantes :
 
 | Source | Calcul | Volume brut |
 |---|---|---|
-| NEX-GDDP-CMIP6 | ≈ 2 600 mailles de 0,25° × ≈ 86 600 jours (historique 1950-2014 + 2 scénarios 2015-2100) × 16 octets ≈ 3,6 Go par modèle, × 34 modèles | ≈ 120 Go |
+| NEX-GDDP-CMIP6 | ≈ 2 600 mailles de 0,25° × ≈ 86 600 jours (historique 1950-2014 + 2 scénarios 2015-2100) × 16 octets ≈ 3,6 Go par modèle, × 35 modèles | ≈ 125 Go |
 | DRIAS-2020 | 8 981 points × ≈ 54 800 jours (1951-2100) × 16 octets ≈ 7,9 Go par simulation, × une trentaine de simulations (une partie de l'historique est partagée) | ≈ 200 Go |
 
 Soit environ 300 Go bruts, et nettement moins une fois compressés en Parquet : c'est compatible avec un stockage de 500 Go. Ces chiffres sont à confirmer par un premier téléchargement (T28, T29).
@@ -294,10 +296,10 @@ Restent l'écart entre une maille et une parcelle (bas-fonds, combes), et les nu
 
 ## 10. Points à vérifier
 
-- [x] Fin réelle de la plage Open-Meteo : **2050-12-31 pour 6 modèles sur 7** ; `EC_Earth3P_HR` s'arrête au **2050-01-01**. Conséquence : on garde l'horizon 2041-2050 ; pour EC_Earth3P_HR il est `AVEC_RESERVE` (90,5 %) et 2046-2050 est `NON_EVALUABLE` (vérifié par `verifier_couverture`, FLORA-Data `plans-action.md` 1.4 et 1.11).
+- [x] Fin réelle de la plage Open-Meteo : **2050-12-31 pour 6 modèles sur 7**, *constaté par nos requêtes le 28/11 (T14)* ; **la documentation d'Open-Meteo indique `until 2050-01-01`** : à revérifier avant chaque précalcul ; `EC_Earth3P_HR` s'arrête au **2050-01-01**. Conséquence : on garde l'horizon 2041-2050 ; pour EC_Earth3P_HR il est `AVEC_RESERVE` (90,5 %) et 2046-2050 est `NON_EVALUABLE` (vérifié par `verifier_couverture`, FLORA-Data `plans-action.md` 1.4 et 1.11).
 - [x] Les 7 modèles Open-Meteo répondent tous au format attendu : 7 modèles × 6 399 points = 44 793 séries, 0 erreur. Deux réserves à trancher par DATA : `FGOALS_f3_H` (0,19 % de jours incohérents, `t_min > t_max`) et `EC_Earth3P_HR` (fin 2050-01-01), voir `transmission-data.md` de FLORA-Data.
 - [~] DRIAS-2020 : format **NetCDF et non CSV** (grille 12 × 17 sur le 77, `K` et `kg.m-2.s-1`, conforme à l'adaptateur) ; limite : **une seule requête de données quotidiennes par commande**, livraison en zip ; ALADIN63 RCP4.5 et RCP8.5 importés pour la France. **Conditions d'utilisation : non relevées**, à lire sur le portail avant publication.
-- [~] NEX-GDDP-CMIP6 : volume mesuré pour la France, 5 modèles × 2 scénarios = 37 Go (22 Go de séries + 15 Go de brut effaçable), environ 1 h par simulation ; 30 modèles et 59 simulations importés depuis. **Licence à clarifier avant publication** : les fichiers annoncent CC-BY-SA 4.0 (trois sur quatre) ou CC-BY 4.0, la fiche AWS annonce CC0.
-- [x] Accès aux observations et aux rendements : SAFRAN « SIM quotidienne » (Météo-France, Licence Ouverte 2.0), 9 892 points, 1990-2025 ; Agreste SAA départemental, blé, maïs, colza et tournesol, **2010-2025 seulement** (aucun fichier départemental plus ancien trouvé). Source à citer sur l'application.
+- [~] NEX-GDDP-CMIP6 : volume mesuré pour la France, 5 modèles × 2 scénarios = 37 Go (22 Go de séries + 15 Go de brut effaçable), environ 1 h par simulation ; 30 modèles et 59 simulations importés depuis. **Licence** : les fichiers annoncent CC-BY-SA 4.0 (trois sur quatre) ou CC-BY 4.0 ; le registre AWS indique **CC0** (depuis septembre 2022, d'après l'audit du 03/12, à relire sur le registre). Dans le doute, on cite NASA NEX-GDDP-CMIP6 et les modèles CMIP6 utilisés, ce qui satisfait aussi CC-BY.
+- [x] Accès aux observations et aux rendements : SAFRAN « SIM quotidienne » (Météo-France, Licence Ouverte 2.0), 9 892 points, 1990-2025 ; Agreste SAA départemental, blé, maïs, colza et tournesol, **2010-2025** (aucun fichier départemental plus ancien trouvé ; avant 2019, le calage utilise Schauberger et al. 2022 et comble ses trous avec Agreste). Contours : IGN Admin Express, **Licence Ouverte 2.0**. Sources à citer sur l'application (page « Sources et licences », mentions exactes : « Source : Météo-France », « IGN – Admin Express », Open-Meteo et CMIP6).
 - [ ] Stades, `dj_passage` et règles par stade sourcés pour le blé tendre d'hiver et le maïs grain, avec des seuils de gel sous abri. **Ouvert** : un référentiel candidat existe (`sql/04_referentiel_candidat.sql`, fichiers plante STICS 10.5.0) mais toutes ses lignes sont `est_test = true`, `seuil_stade` est « calculé, non sourcé », et `methode_dj` passe à `PLAFOND` (proposition DEV du 03/12/2026, définie au §3, à confirmer par DATA). Reste à sourcer : `seuil_stade`, la relecture par une personne, et les stades du blé.
 - [x] Carte de réserve utile : carte à 90 m en mm (Román Dobarco et al., doi 10.15454/9IRARJ, Licence Ouverte 2.0), préférée à la carte par classes BDGSF ; passage à la commune puis au point par `reserve_utile_commune.csv` et `reserve_utile_point_<SOURCE>.csv`. Limites : 360 communes sans valeur (toute la Corse) ; moyenne sur tous les sols, pas seulement agricoles.
