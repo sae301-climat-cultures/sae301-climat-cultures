@@ -6,7 +6,7 @@ SAÉ 3.01 · FLORA2050 · groupe FA2 · J2 (pôle DATA). Réf. : `docs/conceptio
 de couvrir les cas limites : **année sans gel** (T01), **canicule** (T03, T04), **valeur manquante** (T05, T06).
 
 ```
-pytest tests/jeu_test_moteur -v          # 41 tests
+pytest tests/jeu_test_moteur -v          # 50 tests
 python tests/jeu_test_moteur/generer_series.py     # régénère series/*.csv
 ```
 
@@ -64,14 +64,14 @@ Les statuts `convention` dans `attendus.json` renvoient ici. **À valider par DA
 | A1 | Le jour du semis accumule-t-il des degrés-jours ? | **Non** : le premier jour compté est le lendemain | Toutes les dates |
 | A2 | Un stade se termine avec un surplus de degrés-jours : report ou perte ? | **Perdu**, pas de report | Évité : les séries sont construites sans surplus |
 | A3 | Bornes des niveaux | **-10 %, +25 % : RISQUE ; +50 % : CRITIQUE** (c'est ce que dit le tableau de §5.1). `marge_rel_risque = 0,10` est une marge *sous* la limite, pas « l'écart à partir duquel on passe à RISQUE » comme l'annonce sa description dans `02_donnees_reference.sql` | `niveaux` |
-| **A4** | **Marges absolues** (`type_marge = ABSOLUE`, cas `seuil_stade` nul ou 0,5) : aucune formule n'est donnée | **Non testé : à définir d'abord.** Dans `04_referentiel_candidat.sql`, **8 règles sur 11** sont `ABSOLUE`. Proposition : écart `d = A - S` ; OK si `d <= m_risque`, RISQUE si `d <= m_critique`, CRITIQUE si `d <= m_letal`, LETAL au-delà (règle éliminatoire) | aucun |
+| **A4** | **Marges absolues** (`type_marge = ABSOLUE`) : la note ne donne aucune formule | **Proposition implémentée et testée** : écart `d` en jours du mauvais côté de la limite ; OK si `d <= m_risque`, RISQUE si `d <= m_critique`, CRITIQUE si `d <= m_letal`, LETAL au-delà (éliminatoire seulement). Cohérente avec les marges `0 / 1 / 2` et `0 / 0 / 0` du référentiel candidat, qui utilise ce cas pour **8 règles sur 11**. **À valider par DATA** | `niveaux` (9 lignes) |
 | A5 | Un cycle **non bouclé** n'a pas de valeur d'`issue` dans le contrat (§8 : `OK, RISQUE, CRITIQUE, LETAL, NON_EVALUABLE`) | **LETAL**, stade en cours bloquant, score 0, pas de récolte (il n'y a pas de récolte, donc la `proba_reussite` baisse) | T08 |
 | A6 | Valeurs manquantes : on compte sur les jours présents, ou on extrapole ? Et `AVEC_RESERVE` change-t-il le verdict ? | **Pas d'extrapolation** ; `AVEC_RESERVE` n'est qu'un avertissement, le niveau est calculé normalement | T05 |
 | A7 | `t_moy` hors bornes quand `t_min` ou `t_max` manque | Pas de contrôle possible : `t_moy` est gardée telle quelle | non testé |
 | A8 | Fenêtre : deux blocs de même longueur | Celui qui contient le meilleur score, sinon le premier | non testé |
 | A9 | Anomalies de `t_moy` : comptées sur quels jours ? | Seulement les jours **du cycle** (du lendemain du semis à la fin) | T07 |
 
-**Le point A4 bloque le moteur** : c'est le cas courant du référentiel, et la note n'en donne ni formule ni exemple.
+**Le point A4 bloquait le moteur** : c'est le cas courant du référentiel, et la note n'en donnait ni formule ni exemple. La proposition ci-dessus le débloque, sous réserve de validation par DATA.
 
 ## Ce que ce jeu ne couvre pas (volontairement)
 - La **synthèse entre modèles** (médiane, égalité → moins favorable) : déjà testée en SQL, `tests/sql/test_vues.sql`.

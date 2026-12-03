@@ -44,10 +44,24 @@ def degres_jours(t_min, t_max, t_moy, t_base, t_plafond, methode) -> float:
 
 
 # --------------------------------------------------------------------------- niveau d'une règle
-def niveau(agregat, seuil, sens, eliminatoire, params) -> str:
+def niveau(agregat, seuil, sens, eliminatoire, params, type_marge="RELATIVE", marges=None) -> str:
     """Note §5.1. e > 0 : du mauvais côté. Bornes : -10 % inclus dans RISQUE, +25 % inclus dans RISQUE,
-    +50 % inclus dans CRITIQUE ; LETAL strictement au-delà de +50 %, règle éliminatoire seulement."""
+    +50 % inclus dans CRITIQUE ; LETAL strictement au-delà de +50 %, règle éliminatoire seulement.
+
+    ABSOLUE (PROPOSITION, README A4) : la note ne donne pas de formule. d = écart en jours du mauvais côté
+    (A - S en « maximum toléré », S - A en « minimum requis ») ; OK si d <= m_risque, RISQUE si d <= m_critique,
+    CRITIQUE si d <= m_letal, LETAL au-delà (règle éliminatoire seulement, sinon CRITIQUE)."""
     a, s = Fraction(str(agregat)), Fraction(str(seuil))
+    if type_marge == "ABSOLUE":
+        m_r, m_c, m_l = (Fraction(str(m)) for m in marges)
+        d = a - s if sens == "max_tolere" else s - a
+        if d <= m_r:
+            return "OK"
+        if d <= m_c:
+            return "RISQUE"
+        if d <= m_l or not eliminatoire:
+            return "CRITIQUE"
+        return "LETAL"
     e = (a - s) / s if sens == "max_tolere" else (s - a) / s
     m_r, m_c, m_l = (Fraction(params[k]) for k in ("marge_rel_risque", "marge_rel_critique", "marge_rel_letal"))
     if e < -m_r:
@@ -129,7 +143,8 @@ def simuler_cycle(serie: dict, culture: dict, date_semis: date, params: dict | N
                 res.update(issue="NON_EVALUABLE", score=None)
                 return res
             a = _agreger(r, fenetre)
-            n = niveau(a, r["seuil_stade"], r["sens"], r["eliminatoire"], params)
+            n = niveau(a, r["seuil_stade"], r["sens"], r["eliminatoire"], params,
+                       r.get("type_marge", "RELATIVE"), (r.get("m_risque"), r.get("m_critique"), r.get("m_letal")))
             res["agregats"][r["code"]], res["niveaux"][r["code"]] = a, n
             if n == "LETAL":
                 res.update(issue="LETAL", score=0.0, stade_bloquant=st["nom"], recolte=None)

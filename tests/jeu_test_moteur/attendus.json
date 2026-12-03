@@ -58,7 +58,7 @@
      "attendu": {"issue": "RISQUE", "score": 0.0, "recolte": "2045-04-30"}}
   ],
   "niveaux": {
-    "_commentaire": "Note §5.1 : [agrégat, limite S, sens, éliminatoire, niveau attendu]. Les 5 premières lignes reprennent le tableau de la note (S = 4).",
+    "_commentaire": "Note §5.1 : [agrégat, limite S, sens, éliminatoire, niveau attendu, marges absolues]. Les 5 premières lignes reprennent le tableau de la note (S = 4). Les 9 dernières (avec marges [m_risque, m_critique, m_letal]) testent la PROPOSITION pour les marges absolues (README A4), avec les marges du référentiel candidat.",
     "lignes": [
       [3, 4, "max_tolere", true, "OK"],
       [4, 4, "max_tolere", true, "RISQUE"],
@@ -75,7 +75,16 @@
       [50, 100, "min_requis", true, "CRITIQUE"],
       [49, 100, "min_requis", true, "LETAL"],
       [49, 100, "min_requis", false, "CRITIQUE"],
-      [0, 100, "min_requis", true, "LETAL"]
+      [0, 100, "min_requis", true, "LETAL"],
+      [0, 0.5, "max_tolere", false, "OK", [0, 1, 2]],
+      [1, 0.5, "max_tolere", false, "RISQUE", [0, 1, 2]],
+      [2, 0.5, "max_tolere", false, "CRITIQUE", [0, 1, 2]],
+      [3, 0.5, "max_tolere", false, "CRITIQUE", [0, 1, 2]],
+      [3, 0.5, "max_tolere", true, "LETAL", [0, 1, 2]],
+      [0, 0.5, "max_tolere", true, "OK", [0, 0, 0]],
+      [1, 0.5, "max_tolere", true, "LETAL", [0, 0, 0]],
+      [0, 0, "max_tolere", true, "OK", [0, 1, 2]],
+      [2, 0, "max_tolere", true, "CRITIQUE", [0, 1, 2]]
     ]
   },
   "degres_jours": {

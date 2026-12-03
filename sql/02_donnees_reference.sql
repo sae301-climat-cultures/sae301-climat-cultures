@@ -8,9 +8,9 @@ SET search_path TO flora;
 
 -- Paramètres par défaut (noteConception §7). À recalibrer sur la période de référence (T19).
 INSERT INTO param_calcul (cle, valeur, description) VALUES
- ('marge_rel_risque',     '0.10', 'Écart relatif à partir duquel une règle passe à RISQUE (noteConception §4)'),
- ('marge_rel_critique',   '0.25', 'Écart relatif au-delà duquel une règle passe à CRITIQUE'),
- ('marge_rel_letal',      '0.50', 'Écart relatif au-delà duquel une règle éliminatoire passe à LETAL'),
+ ('marge_rel_risque',     '0.10', 'Marge sous la limite du stade : en dessous de limite - 10 % la règle est OK, de là jusqu'à limite + marge_rel_critique elle est RISQUE (noteConception §5.1)'),
+ ('marge_rel_critique',   '0.25', 'Écart relatif (+25 %, inclus dans RISQUE) au-delà duquel une règle passe à CRITIQUE'),
+ ('marge_rel_letal',      '0.50', 'Écart relatif (+50 %, inclus dans CRITIQUE) au-delà duquel une règle éliminatoire passe à LETAL'),
  ('penalite_risque',      '0.30', 'Pénalité de base d''une règle au niveau RISQUE (noteConception §5.1)'),
  ('penalite_critique',    '0.70', 'Pénalité de base d''une règle au niveau CRITIQUE ; LETAL = cycle à 0'),
  ('pas_semis',            '7',    'Écart en jours entre deux dates de semis testées'),
@@ -40,7 +40,9 @@ FROM generate_series(2016, 2046, 5) AS a;
 -- Les 7 modèles servis par l'API Open-Meteo Climate (documentation de l'API), scénario HighResMIP
 -- (proche du RCP8.5). T14 vérifié : les 7 répondent (6 399 points, 0 erreur), donc retenu = true pour les 7.
 -- Réserves signalées à DATA (docs/transmission-data.md de sae301-flora-data) : FGOALS_f3_H (0,19 % de jours incohérents,
--- traités comme manquants par le moteur) et EC_Earth3P_HR (fin 2050-01-01, NON_EVALUABLE après 2045, donc sans vote).
+-- traités comme manquants par le moteur) et EC_Earth3P_HR (fin 2050-01-01 : 2041-2050 AVEC_RESERVE à 90,5 %, 2046-2050 NON_EVALUABLE).
+-- DEV propose d'exclure EC_Earth3P_HR de l'horizon 2050 seulement ; un booléen `retenu` ne sait pas l'exprimer par horizon :
+-- point D2 de docs/conception/points-ouverts.md (feature/j2-conception).
 INSERT INTO dim_modele (code_api, institut, resolution_km, retenu) VALUES
  ('CMCC_CM2_VHR4',  'CMCC (Italie)',                 30, true),
  ('FGOALS_f3_H',    'CAS (Chine)',                   28, true),

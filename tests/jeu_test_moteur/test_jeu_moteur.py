@@ -51,9 +51,12 @@ def test_cycle(cas):
             assert obtenu == attendu, f"{cas['cas']} · {cle}"
 
 
-@pytest.mark.parametrize("a,s,sens,elim,attendu", ATTENDUS["niveaux"]["lignes"])
-def test_niveau(a, s, sens, elim, attendu):
-    assert oracle.niveau(a, s, sens, elim, CULTURE["params"]) == attendu
+@pytest.mark.parametrize("ligne", ATTENDUS["niveaux"]["lignes"], ids=lambda l: "-".join(map(str, l)))
+def test_niveau(ligne):
+    a, s, sens, elim, attendu = ligne[:5]
+    marges = ligne[5] if len(ligne) > 5 else None
+    type_marge = "ABSOLUE" if marges else "RELATIVE"
+    assert oracle.niveau(a, s, sens, elim, CULTURE["params"], type_marge, marges) == attendu
 
 
 @pytest.mark.parametrize("t_min,t_max,t_moy,t_base,t_plafond,methode,attendu", ATTENDUS["degres_jours"]["lignes"])
