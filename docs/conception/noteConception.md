@@ -156,7 +156,8 @@ score_cycle = 100 × Π sur les règles r  ( 1 − min(1, poids[culture, famille
 Le **poids** vient de `profil_score`. Il vaut 1 si la culture n'a pas encore de profil calibré. Lecture :
 - avec des poids de 1, un seul RISQUE donne 70 et un seul CRITIQUE donne 30 ;
 - deux RISQUE donnent 49 : des stress modérés qui s'additionnent pèsent, sans jamais descendre sous 0 ;
-- un poids `EAU` de 1,5 fait passer un RISQUE hydrique de 70 à 55.
+- un poids `EAU` de 1,5 fait passer un RISQUE hydrique de 70 à 55 ;
+- la pénalité est plafonnée à 1 (facteur 0, score 0) : avec le poids, un CRITIQUE (0,70) y arrive dès un poids supérieur à 1,43, et un RISQUE (0,30) dès 3,34. Un poids élevé rend donc une règle aussi destructrice qu'un LETAL **sans que le cycle soit compté comme mort**. À garder en tête en calibrant (le schéma accepte des poids jusqu'à 5).
 
 ### 5.3 Date de semis, fenêtre et verdict
 
@@ -171,7 +172,7 @@ On en tire :
 | Meilleur score | Verdict |
 |---|---|
 | ≥ 80 | `VIABLE` |
-| 50 à 79 | `A_RISQUE` |
+| ≥ 50 et < 80 | `A_RISQUE` |
 | < 50 | `NON_VIABLE` (« non viable, même au meilleur moment ») |
 | moins de 70 % de cycles évaluables | `NON_EVALUABLE` |
 | complétude de la simulation **sur l'horizon** sous `horizon_vote_min` (93 %) | `NON_EVALUABLE` : elle ne vote pas pour cet horizon (décision D2, par exemple `EC_Earth3P_HR` sur 2041-2050, complétude 90,5 %) |
