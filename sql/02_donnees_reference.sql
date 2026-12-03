@@ -8,7 +8,7 @@ SET search_path TO flora;
 
 -- Paramètres par défaut (noteConception §7). À recalibrer sur la période de référence (T19).
 INSERT INTO param_calcul (cle, valeur, description) VALUES
- ('marge_rel_risque',     '0.10', 'Marge sous la limite du stade : en dessous de limite - 10 % la règle est OK, de là jusqu'à limite + marge_rel_critique elle est RISQUE (noteConception §5.1)'),
+ ('marge_rel_risque',     '0.10', 'Marge sous la limite du stade : en dessous de limite - 10 % la règle est OK, de là jusqu''à limite + marge_rel_critique elle est RISQUE (noteConception §5.1)'),
  ('marge_rel_critique',   '0.25', 'Écart relatif (+25 %, inclus dans RISQUE) au-delà duquel une règle passe à CRITIQUE'),
  ('marge_rel_letal',      '0.50', 'Écart relatif (+50 %, inclus dans CRITIQUE) au-delà duquel une règle éliminatoire passe à LETAL'),
  ('penalite_risque',      '0.30', 'Pénalité de base d''une règle au niveau RISQUE (noteConception §5.1)'),
@@ -20,8 +20,7 @@ INSERT INTO param_calcul (cle, valeur, description) VALUES
  ('evaluable_min_pct',    '70',   'Part minimale de cycles évaluables à la meilleure date, sinon NON_EVALUABLE'),
  ('stade_calculable_min', '93',   'Complétude minimale (%) pour un stade CALCULABLE (noteConception §6)'),
  ('stade_reserve_min',    '86',   'Complétude minimale (%) pour un stade AVEC_RESERVE'),
- ('horizon_vote_min',     '93',   'Complétude minimale (%) d''une simulation sur un horizon pour compter dans le verdict de cet horizon, sinon NON_EVALUABLE (décision D2 : EC_Earth3P_HR sur 2041-2050)'),
- ('methode_dj',           'A_SOURCER', 'SIMPLE, PLAFOND (t_moy plafonnée : blé) ou MIN_MAX (maïs) : doit être celle de la source des dj_passage (noteConception §4). Point R4 : à terme une colonne par culture, ce paramètre global ne convient pas à toutes');
+ ('horizon_vote_min',     '93',   'Complétude minimale (%) d''une simulation sur un horizon pour compter dans le verdict de cet horizon, sinon NON_EVALUABLE (décision D2 : EC_Earth3P_HR sur 2041-2050)');
 
 -- Périodes de lecture (noteConception §2). Les décennies sont insérées en premier (identifiants 1 à 4).
 -- Limitées à 2050 tant que la source est Open-Meteo ; jusqu'à 2100 avec DRIAS ou NEX-GDDP-CMIP6.
