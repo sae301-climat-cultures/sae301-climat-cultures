@@ -6,7 +6,7 @@ FLORA2050 (SAÉ 3.01, groupe FA2). Du pôle DATA au pôle DEV, le 01/12/2026.
 
 - `sql/04_referentiel_candidat.sql` charge **3 cultures, 11 stades et 11 règles** dans `dim_culture`,
   `dim_stade` et `regle_stade`. C'est ce que le moteur de verdict interroge.
-- **Tout est `est_test = true`** : seuls la culture maïs, ses quatre stades et six règles ont été relus par une
+- **Tout est `est_test = true`** : seuls la culture maïs, ses quatre stades et neuf règles ont été relus par une
   personne. Le schéma l'impose : une ligne
   `est_test = false` est refusée tant que `verifie_par` et `date_verif` sont vides (`ck_*_tracabilite`).
 - Affichez ces lignes comme **provisoires**, jamais comme sourcées. Les noms de culture portent « (candidat) ».
@@ -61,8 +61,8 @@ Les onze règles sont listées avec leurs sources, désaccords et suppositions d
    SAFRAN). Il dit « combien de jours sont normaux », pas « combien la plante tolère ». Ne pas l'afficher comme un
    seuil agronomique.
 2. **`statut_source = VERIFIEE` ne veut pas dire relu.** C'est l'état de la **source** (plusieurs pages concordantes
-   lues pendant la recherche). La culture maïs, ses quatre stades et six règles ont un relecteur
-   (`verifie_par`, 03/12/2026) : `GEL_MONTAISON` du blé (deux stades), les trois règles du
+   lues pendant la recherche). La culture maïs, ses quatre stades et neuf règles ont un relecteur
+   (`verifie_par`, 03/12/2026) : les cinq règles de gel du blé, les trois règles du
    maïs et `CHALEUR` du tournesol. Ces lignes sont en `source_type = 'PRIMAIRE'` (`SECONDAIRE` pour le tournesol) mais
    restent `est_test = true`. Les cultures et les stades du blé et du tournesol ne sont pas relus.
 3. **Seuil à zéro jour toléré.** Avec `seuil_stade = 0` et la formule du contrat (`OK` si `e < -m_risque`), un
