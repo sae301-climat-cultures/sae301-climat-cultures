@@ -71,10 +71,10 @@ Trouvés en écrivant les résultats attendus de T20. Chaque convention est **ap
 | **A7** | `t_moy` hors bornes quand `t_min` ou `t_max` manque | `t_moy` gardée telle quelle | non testé | 🟠 |
 | **A8** | Fenêtre de semis : deux blocs de même longueur | Celui du meilleur score, sinon le premier | non testé | 🟠 |
 | **A9** | Anomalies de `t_moy` | Comptées sur les jours du cycle seulement | T07 | 🟢 |
-| **A10** | Cycles d'automne (semis N-1, campagne N) | Non couverts : à ajouter | — | 🟠 |
+| **A10** | Cycles d'automne (semis N-1, campagne N) | Couvert par T12 (blé fictif en `PLAFOND`, cycle à cheval sur le 31/12) | T12 | ✅ |
 | **A11** | Jour absent ou `t_min > t_max` | Aucun degré-jour ; voir §1 | T10, T11 | ✅ |
 
-**Limites connues du jeu de tests** : les résultats attendus sont écrits à la main mais par le même auteur que l'oracle ; ils ne couvrent ni un cycle d'automne, ni `MIN_MAX` dans un cycle complet, ni `max_consecutifs`, ni la fonction `evaluer()`. Un autre membre doit écrire au moins trois attendus indépendants.
+**Limites connues du jeu de tests** : les résultats attendus sont écrits à la main mais par le même auteur que l'oracle ; ils ne couvrent ni `MIN_MAX` dans un cycle complet, ni `max_consecutifs`, ni plusieurs règles dans un même stade, ni la fonction `evaluer()` (moyenne, `proba_reussite`). Un autre membre doit écrire au moins trois attendus indépendants.
 
 ## 6. Clôture du J2
 
@@ -85,7 +85,7 @@ Trouvés en écrivant les résultats attendus de T20. Chaque convention est **ap
 | **T17** Base sur AlwaysData | ❓ | Pas de preuve de déploiement ; schéma modifié non encore rejoué (Docker arrêté sur le poste) |
 | **T18** Requêtes SQL | ✅ | `sql/10_requetes_pages.sql` |
 | **T19** Scoring et calibration | 🟠 | R5 (non concluant), R6 |
-| **T20** Jeu de tests du moteur | ✅ | 77 tests du jeu + 5 du référentiel ; A5 à A10 à trancher |
+| **T20** Jeu de tests du moteur | ✅ | 79 tests du jeu + 5 du référentiel = 84 ; A5 à A10 à trancher |
 | **T21** RGPD | 🟠 | À valider en équipe. Manquent : contrat de sous-traitance (art. 28) avec AlwaysData, identité du responsable de traitement, durée de conservation des journaux, longueur du mot de passe (recommandation CNIL à citer), alternative en tableau à la carte (accessibilité) |
 | **T22 / T30** Maquettes | 🔴 | Écrans E01 à E03 dans Figma |
 | **T23** Document de conception | 🔴 | Assembler architecture, note, contrat, RGPD, `clientApi.md` |

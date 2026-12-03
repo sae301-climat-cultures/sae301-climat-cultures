@@ -10,7 +10,7 @@ flowchart LR
     subgraph Local["Poste de l'équipe (précalcul)"]
         CLI["flora precalcul<br/>(commande Python)"]
         API["Client Open-Meteo<br/>+ cache fichier"]
-        MOT["Moteur phénologique<br/>flora/calcul"]
+        MOT["Moteur phénologique<br/>flora-data (flora_data)"]
         CLI --> API --> MOT
     end
     OM[("Open-Meteo<br/>Climate API")]
@@ -43,7 +43,7 @@ Deux chaînes séparées (le service FLORA-Data du §3.4, dans son propre dépô
 | Sécurité | Flask-Login, Flask-WTF (CSRF), argon2 | Après MVP (F9). On ne réinvente pas la cryptographie. |
 | Secrets | python-dotenv, `.env` hors Git | Aucune clé ni mot de passe dans le code ou le dépôt. |
 | Tests | pytest | Tests du moteur (résultats attendus écrits avant le code) et de l'application. |
-| Déploiement | AlwaysData, avec uWSGI (prévu au J1) ou gunicorn (déjà dans `requirements.txt`) | À trancher (§4). |
+| Déploiement | AlwaysData, avec uWSGI (prévu au J1) ou gunicorn (déjà dans `requirements.txt`) | À vérifier au premier déploiement (point C8 de `points-ouverts.md`). |
 
 ## 3. Ce qui change depuis le J1
 
@@ -63,7 +63,7 @@ Pourquoi :
 
 ### 3.2 Le moteur phénologique est un module isolé
 
-`flora/calcul` est un **paquet Python pur** : il ne connaît ni Flask, ni PostgreSQL, ni l'API. Il reçoit une série (format E1 du contrat) et un référentiel, et il renvoie des faits ou la trace d'un cycle (contrat, E5 et E6).
+Le moteur est un **paquet Python pur**, hébergé dans le dépôt **`sae301-flora-data`** (décision C4 du 03/12/2026) : il ne sera pas recopié dans le dépôt de l'application. Il ne connaît ni Flask, ni PostgreSQL, ni l'API. Il reçoit une série (format E1 du contrat) et un référentiel, et il renvoie des faits ou la trace d'un cycle (contrat, E5 et E6).
 
 Conséquences :
 - **testable seul** avec pytest et des séries synthétiques, sans base ni réseau ;
@@ -132,7 +132,7 @@ Le détail par stade n'est stocké que pour 30 ans : pour toutes les périodes, 
 
 ## 4. Organisation du code
 
-On garde la structure déjà en place dans le dépôt (factory Flask et blueprints), et on y ajoute le moteur. Les adaptateurs de données sont dans le dépôt FLORA-Data (§3.4).
+On garde la structure déjà en place dans le dépôt (factory Flask et blueprints). **Le moteur n'est plus dans ce dépôt** : il vit dans `sae301-flora-data` avec ses tests (décision C4) ; l'application ne lit que les faits précalculés. Les adaptateurs de données sont aussi dans FLORA-Data (§3.4).
 
 ```
 app.py                      # Point d'entrée (DevConfig / ProdConfig selon FLASK_ENV)
@@ -146,15 +146,10 @@ app/                        # Application Flask (DEV)
 ├── models/                 # SQLAlchemy : requêtes en étoile écrites à la main (text()), modèles ORM du compte et des favoris
 ├── services/               # Appels à FLORA-Data (période libre, saison simulée)
 └── templates/              # Vues Jinja (base.html commun)
-calcul/                     # Moteur phénologique (DATA), sans dépendance à Flask, à la base ou au réseau
-├── moteur.py               # simuler_cycle(), evaluer()
-├── regles.py               # agrégats et niveaux (noteConception §5.1)
-└── score.py                # score, profils, fenêtre de semis, verdict (noteConception §5.2-5.3)
-precalcul.py                # Chaîne complète : points → séries → moteur → faits
-sql/                        # Création du schéma et données de référence
-tests/                      # pytest (application, moteur) et tests SQL (tests/sql)
-docker-compose.yml          # db + web ; FLORA-Data a le sien
 ```
+
+Dans `sae301-flora-data` (à titre indicatif) : `flora_data/` contient les adaptateurs, le moteur (`simuler_cycle()`, `evaluer()`, règles, score) et `flora_data/tests/jeu_test_moteur/` (jeu de tests T20).
+
 
 Dépôt `sae301-flora-data` (local) :
 
