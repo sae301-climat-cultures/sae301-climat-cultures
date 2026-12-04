@@ -13,7 +13,7 @@
 | Contours des communes | IGN, Admin Express | Licence Ouverte 2.0 (et non ODbL) | « Source : IGN – Admin Express » | ✅ (data.gouv.fr) |
 | Fond de carte | OpenStreetMap | ODbL | « © les contributeurs d'OpenStreetMap » (affichée par Leaflet) | 🟠 |
 | NEX-GDDP-CMIP6 | NASA | CC-BY-SA 4.0 ou CC-BY 4.0 dans les fichiers ; CC0 sur le registre AWS depuis 09/2022 | « NASA NEX-GDDP-CMIP6 » et les modèles CMIP6 utilisés | ✅ registre AWS ; 🟠 « 35 modèles » (Tech Note v2 non relue, PDF indisponible) |
-| DRIAS-2020 | Météo-France | **Conditions non lues** (compte requis) | À définir après lecture | 🟠 |
+| DRIAS-2020 (référence ALADIN63_CNRM-CM5, exploration seulement) | Météo-France | Licence Ouverte 2.0 (Etalab) : « Les données mises à disposition sur les portails DRIAS-climat et DRIAS-Eau sont couvertes par la licence Etalab » (drias-climat.fr/accompagnement/conditions et /conditionsEDC, lues le 04/12/2026) | « Source : DRIAS-2020, Météo-France » et la date de téléchargement ; aucune formule imposée par le portail, la Licence Ouverte demande la source (au moins le producteur) et la date de dernière mise à jour | ✅ licence ; 🟠 libellé (FAQ et PDF Etalab non relus) |
 | Rendements départementaux, jusqu'en 2018 | Schauberger et al. (2022), doi 10.5880/PIK.2021.001 | CC BY 4.0 | « Schauberger et al., 2022 » | ✅ (fichier `LICENSE_CC-BY4.0.txt` du jeu de données) |
 | Rendements départementaux, depuis 2010 | Agreste, Statistique agricole annuelle | À confirmer | « Source : Agreste, SAA » | 🟠 |
 | Réserve utile des sols | Román Dobarco et al., doi 10.15454/9IRARJ | À confirmer (page protégée contre les robots) | À définir | 🟠 |
@@ -27,7 +27,7 @@
 
 ## À faire avant la mise en ligne
 
-1. Lire les conditions DRIAS sur le portail (compte requis).
+1. DRIAS : licence lue le 04/12/2026 (Licence Ouverte 2.0). Restent à relire la FAQ du portail et la page sur les incertitudes (drias-climat.fr/accompagnement/section/177) pour un éventuel libellé recommandé. Les conditions du compte interdisent seulement de céder ou partager ses identifiants.
 2. Relire le registre AWS de NEX-GDDP-CMIP6 et la Tech Note v2 (nombre de modèles et de scénarios).
 3. Vérifier la licence d'Agreste, de la réserve utile et de STICS.
 4. Confirmer le libellé exact de la mention Météo-France.
