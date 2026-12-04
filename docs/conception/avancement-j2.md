@@ -81,19 +81,45 @@ Contrôle (modèle CMCC) : à Auch et à Melun (RU ≈ 115 mm), le ratio ne desc
 | Tests du dépôt data | `cd sae301-flora-data && .venv/Scripts/python.exe -m pytest -q flora_data/tests` | 289 passés, 1 ignoré |
 | Tests de l'application (pages, requêtes, **10 tests RGPD §10**) | `python scripts/tester_avec_pgserver.py` (branche `feature/j2-comptes`, venv avec `pgserver`) : PostgreSQL jetable, aucune base existante touchée | 44 passés |
 | SQL (schéma, contraintes, vues) sur PostgreSQL jetable | `FLORA_BRANCHE=feature/j2-comptes python F:/sae301/tester_sql.py` | TOUT PASSE |
-| Base locale France | `F:\sae301\.venv-sql\Scripts\python.exe F:\sae301\base_locale.py creer` (avec `FLORA_APP` = dossier de la branche) | rechargement en cours le 04/12 au soir |
+| Base locale France | `F:\sae301\.venv-sql\Scripts\python.exe F:\sae301\base_locale.py creer` (avec `FLORA_APP` = dossier de la branche) | rechargée le 04/12 vers 18 h 30 depuis `dev` : 3,9 Go, `fact_stade` 17,5 M lignes |
 | Pages en local | `flask --app "app:create_app()" run --port 8100` avec `DATABASE_URL` = sortie de `base_locale.py url` | — |
 
-Contrôle métier R8 (avant le blé resourcé) : blé à Melun sur 2011-2020 → VIABLE, 7 modèles sur 7. **À refaire** sur la nouvelle base.
+Contrôles sur la nouvelle base (04/12 au soir : blé resourcé, eau, chaleur plafonnée) :
+
+| Commune | Culture | 1991-2020 | 2011-2020 | 2021-2050 |
+|---|---|---|---|---|
+| Melun (77) | Blé | VIABLE 7/7 | VIABLE 7/7 (**R8 OK**) | VIABLE 7/7 |
+| Melun (77) | Maïs | A_RISQUE 4/7 | VIABLE 4/7 | VIABLE 6/7 |
+| Melun (77) | Tournesol | VIABLE 7/7 | VIABLE 7/7 | VIABLE 7/7 |
+| Auch (32) | Blé | VIABLE 7/7 | VIABLE 7/7 | VIABLE 7/7 |
+| Auch (32) | Maïs | A_RISQUE 4/7 | A_RISQUE 4/7 | A_RISQUE 2/7 |
+| Auch (32) | Tournesol | VIABLE 5/7 | VIABLE 5/7 | **A_RISQUE 5/7** (était NON_VIABLE avant E5) |
+
+France 2021-2050 (communes) :
+
+| Culture | VIABLE | A_RISQUE | NON_VIABLE |
+|---|---|---|---|
+| Blé | 28 351 | 5 196 | 1 199 |
+| Maïs | 19 812 | 12 224 | 2 710 |
+| Tournesol | 26 466 | 7 056 | 1 224 |
+
+Les NON_VIABLE restants sont en montagne : Savoie, Hautes-Alpes, Haute-Savoie, Isère, Alpes-de-Haute-Provence (blé) ; Haute-Loire, Puy-de-Dôme, Cantal, Savoie, Doubs (maïs) ; Savoie, Hautes-Alpes, Isère, Hautes-Pyrénées (tournesol).
+
+Parcours réel sur la base France (script hors dépôt) :
+- aucun cookie après une visite sans compte ;
+- fiche commune en 0,1 s, carte du Gers en 0,5 s ;
+- inscription, ajout d'un favori, export JSON, puis suppression du compte : tout fonctionne.
+
+Bug trouvé ainsi et corrigé sur `dev` (`5ebeead`) : l'encadré « Moins précis » s'affichait pour toutes les cultures, parce que la macro et la variable portaient le même nom. Un test vérifie maintenant aussi le cas contraire.
 
 ## 4. Ce qui reste
 
 | N° | Sujet | Qui décide | État |
 |---|---|---|---|
-| E5 | Règle CHALEUR du tournesol plafonnée à RISQUE (décidé le 04/12 au soir). Reste : recalculer la France, recharger, vérifier le verdict à Auch (Gers). | — | en cours |
+| E5 | Règle CHALEUR du tournesol plafonnée à RISQUE (décidé le 04/12 au soir) | — | **fait** : Auch passe à A_RISQUE en 2021-2050 |
 | — | Fusion de `feature/j2-comptes` dans `dev` | Lord | **faite** (`9eada43`, poussée sur Forgejo) |
 | — | Relire les sources nouvelles du 04/12 (blé resourcé, règle d'eau du tournesol) puis remplir `verifie_par` | Lord | à faire (Claude ne remplit jamais `verifie_par`) |
 | — | Seuils d'eau du blé et du maïs | DATA | aucun seuil trouvé ; la page le signale |
 | — | Envoi d'e-mail (réinitialisation, prévenance de purge) | — | non branché |
 | E1 | Déploiement : base France en local (serveur sur place), plus tard | — | reporté |
-| — | Refaire R8 et regarder la carte France sur la nouvelle base | — | après rechargement |
+| — | Refaire R8 et regarder la carte France sur la nouvelle base | — | **fait** (voir §3) |
