@@ -50,6 +50,27 @@ quand ils diffèrent.
 | D19 | Comptes et favoris selon `rgpd.md` §9, après les pages ; faits partagés (option (a) de l'énoncé) à justifier dans la note. |
 | D20 | Fusion dans `dev` dans l'ordre prévu, poussée sur Forgejo. GitHub de l'équipe seulement sur demande. |
 
+## 1 ter. Ce qui est fait au 04/12/2026 (fin de journée)
+
+| Décision | Fait | Où |
+|---|---|---|
+| A5 | Le cycle n'est plus coupé à `duree_max_cycle` (gardée à titre indicatif). Il tourne jusqu'à `duree_limite_cycle` = 365 jours (`param_calcul`), une simple garde technique. S'il n'a pas fini, son issue est `NON_BOUCLE`, avec un score de 0. Règle `CYCLE_LONG` par culture (famille `CYCLE`, agrégat `duree_cycle`, non éliminatoire). Le seuil est le P90 de la durée semis-maturité des cycles **qui survivent**, sur 1991-2020, avec les règles du référentiel. Valeurs : blé 308 j, maïs 203 j, tournesol 167 j. Marges absolues : 10 % et 25 % de ce seuil. Pénalité de rendement, jamais une mort. | `flora_data/moteur.py`, `preparer_referentiel.py` ; `01_schema.sql` (`ck_regle_agregat`) |
+| A5 (suite) | Gel d'automne : le maïs semé tard meurt avant maturité. Règle `MAIS_GRAIN` stade 4 `GEL_AUTOMNE` `t_min <= -2`, éliminatoire. Sources : Purdue (Nielsen), « 28ºF (-2.2ºC) » ; Iowa State, 07/10/2019, « 28°F or less for a couple hours will result in whole plant death ». Liens testés le 04/12. Sans elle, le P90 du maïs valait 304 jours, en comptant des cycles impossibles. | idem |
+| B6 | Tournesol : `GEL_FLORAISON` `t_min <= -1` au stade 3, d'après NDSU 2021, chapitre 13 (« 30°F or less » à la pollinisation). Les cotylédons tolèrent -3,3 °C. La règle levée-floraison garde -1. **À relire.** | idem |
+| B9 | `profil_score` : 4 familles à poids 1, méthode `DEFAUT`, pour chaque culture. | `04_referentiel_candidat.sql` |
+| C14 | `fact_resume_climat` : jours de gel (`t_min < 0`), jours chauds (`t_max > 25`), cumul de pluie, en moyenne annuelle. | `01_schema.sql` |
+| C11, C12, D16 | Le précalcul couvre la France : 7 modèles, 6 périodes, semis tous les 7 jours, environ 0,12 s par série sur un cœur. Il produit des CSV à clés naturelles. Le script `sql/20_charger_faits.sql` les charge : tables de transit, contrôle du nombre de lignes, rechargement possible. Chargement testé sur PostgreSQL jetable avec 40 points, deux fois de suite. | `flora_data/precalcul.py`, `outils/charger_faits.py` |
+
+**Ce qui reste ouvert après ces travaux :**
+- B5 : le blé n'est pas encore resourcé. Les valeurs ARVALIS 2022 et 2023 et INRAE sont trouvées, pas encore intégrées.
+- B8 : règles d'eau. Ce qui est sourcé :
+  - FAO-56 donne Kc, p, Zr, Ky et Hargreaves (éq. 52) ;
+  - la réserve utile vient d'un raster (`AWCr_mm_0_200.tif`) ;
+  - Terres Inovia (24/06/2026) : au-delà de 70 % des besoins en eau couverts (ETR/ETM) en phase végétative, aucune conséquence sur la production du tournesol.
+
+  Il manque des seuils français de déficit, par stade, pour le blé et le maïs.
+- T01 : figer le contrat (A5 → `NON_BOUCLE`, A7, A8), puis tag.
+
 ## 2. Contrat, architecture, hébergement
 
 | # | Question | Réponse ou proposition | Qui | Statut |
@@ -94,7 +115,7 @@ Trouvés en écrivant les résultats attendus de T20. Chaque convention est **ap
 | **A1** | Le jour du semis accumule-t-il des degrés-jours ? | Non : le premier jour compté est le lendemain (exemple `TraceCycle` du contrat corrigé) | tous | 🟢 |
 | **A2** | Surplus de degrés-jours à la clôture d'un stade | Perdu, pas de report | évité par construction | 🟢 |
 | **A3** | Bornes des niveaux | -10 % et +25 % inclus dans RISQUE, +50 % inclus dans CRITIQUE | `niveaux` | 🟢 |
-| **A5** | Cycle non bouclé : le contrat n'a pas de valeur d'`issue` | `LETAL` aujourd'hui, mais la note parle de « pas assez chaud », ce qui n'est pas une mort. À trancher : valeur `NON_BOUCLE` dans le contrat | T08 | 🟠 |
+| **A5** | Cycle non bouclé : le contrat n'a pas de valeur d'`issue` | Valeur `NON_BOUCLE` (score 0, compté comme échec dans `proba_reussite`), appliquée par le moteur et l'oracle ; reste à l'écrire dans le contrat (T01) | T08 | 🟢 |
 | **A6** | Valeurs manquantes | Pas d'extrapolation ; `AVEC_RESERVE` est un avertissement | T05, T06 | 🟢 |
 | **A7** | `t_moy` hors bornes quand `t_min` ou `t_max` manque | `t_moy` gardée telle quelle | non testé | 🟠 |
 | **A8** | Fenêtre de semis : deux blocs de même longueur | Celui du meilleur score, sinon le premier | non testé | 🟠 |
