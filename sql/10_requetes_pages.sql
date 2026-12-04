@@ -98,6 +98,7 @@ par_regle AS (                      -- pour chaque stade et règle : nombre de m
     SELECT id_stade, id_regle_principale, count(*) AS n,
            percentile_cont(0.5) WITHIN GROUP (ORDER BY agregat_median) AS agregat_median
     FROM st WHERE id_regle_principale IS NOT NULL
+      AND n_risque + n_critique + n_letal > 0       -- une règle jamais franchie n'est pas une contrainte
     GROUP BY id_stade, id_regle_principale
 ),
 regle AS (                          -- la règle la plus citée par stade
