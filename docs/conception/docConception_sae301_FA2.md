@@ -1,6 +1,6 @@
 # Document de conception · FLORA2050 · SAÉ 3.01 · Groupe FA2 · Jalon J2
 
-> Assemblé le 04/12/2026 depuis le commit `f421f59` par `scripts/assembler_conception.py`.
+> Assemblé le 04/12/2026 depuis le commit `5371117` par `scripts/assembler_conception.py`.
 > Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.
 
 ## Sommaire
@@ -1399,7 +1399,7 @@ Chiffres vérifiés : 7 modèles Open-Meteo × 6 399 points = 44 793 séries ; 9
 | **D3** | NEX EC-Earth3 : +1,34 °C de `t_moy` et +1,74 °C de `t_max` par rapport à DRIAS sur 1991-2020 (77) | On le garde ; on ne compare qu'au sein d'une même source (R8) | DATA | 🟢 |
 | **D4** | **Licences et mentions.** Open-Meteo : CC BY 4.0, attribution à Open-Meteo et au programme CMIP6, gratuit pour usage non commercial. SAFRAN : Licence Ouverte 2.0, « Source : Météo-France ». IGN Admin Express : **Licence Ouverte 2.0** (et non ODbL). NEX-GDDP : CC-BY-SA 4.0 ou CC-BY 4.0 dans les fichiers, CC0 sur le registre AWS depuis 09/2022 : citer NASA et CMIP6. DRIAS : conditions **non lues** (compte requis). Réserve utile (Román Dobarco, doi 10.15454/9IRARJ) : non vérifiée en ligne | Rédiger la page « Sources et licences » avec les mentions exactes avant toute mise en ligne ; lire les conditions DRIAS ; relire le registre AWS | DEV + DATA | 🔴 |
 | **D6** | Scénario par défaut : la note vise la TRACC ; Open-Meteo n'a qu'un scénario (HighResMIP, proche du RCP 8.5) | Défaut = Open-Meteo / HighResMIP, nommé en clair à côté du verdict (R8). TRACC avec NEX ou DRIAS après le MVP | DATA | 🟠 |
-| **D7** | Fin de plage Open-Meteo : nos requêtes (28/11, T14) donnent 2050-12-31 pour 6 modèles ; **la documentation dit `until 2050-01-01`** | Écrit comme tel dans la note ; revérifier avant chaque précalcul | DATA | 🟠 |
+| **D7** | Fin de plage Open-Meteo | **Vérifié le 04/12 sur les séries** : 6 modèles jusqu'au 31/12/2050 ; EC_Earth3P_HR s'arrête au 01/01/2050, comme le dit la documentation (d'où sa complétude de 90,5 % sur 2041-2050, décision D2) | DATA | ✅ |
 
 ### 4. Référentiel et calage (DATA)
 
@@ -1412,7 +1412,7 @@ Chiffres vérifiés : 7 modèles Open-Meteo × 6 399 points = 44 793 séries ; 9
 | **R6** | Les 8 choix de calage (§9 du plan de calage) | Seuil du jour central au MVP ; période 1990-2025 ; poids eau ≥ chaleur **(hypothèse : vient du calage du maïs `_eau`, non rejoué avec RAW)** ; score indicatif ; semis fixe, à écrire dans les limites | DATA | 🟠 |
 | **R7** | Dates de stades jamais comparées à Climadiag | À faire quand le moteur tourne ; Climadiag est un témoin, jamais une source | DATA | 🟠 |
 | **R8** | Contrôle : « un blé en Seine-et-Marne sur 2011-2020 doit sortir `VIABLE` » | **OK** : Melun VIABLE 7/7 (base France du 04/12 soir) | DATA | ✅ |
-| **R9** | Poids et marges par défaut de `param_calcul` (0,30 / 0,70 ; 80 / 50 ; 70 %) non calibrés | À afficher comme provisoires jusqu'à T19 | DATA | 🟠 |
+| **R9** | Poids et marges par défaut de `param_calcul` (0,30 / 0,70 ; 10/25/50 % ; 93 %) non calibrés | **Affichés comme provisoires** sur la page Sources (app `dev`, 04/12) ; calibration toujours à faire (T19) | DATA | 🟢 |
 
 ### 5. Moteur : trous de la spécification
 
