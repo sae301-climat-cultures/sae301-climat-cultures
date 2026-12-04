@@ -79,7 +79,7 @@ Contrôle (modèle CMCC) : à Auch et à Melun (RU ≈ 115 mm), le ratio ne desc
 | Quoi | Commande | Résultat au 04/12 |
 |---|---|---|
 | Tests du dépôt data | `cd sae301-flora-data && .venv/Scripts/python.exe -m pytest -q flora_data/tests` | 289 passés, 1 ignoré |
-| Tests de l'application (pages, requêtes, **10 tests RGPD §10**) | lancer pytest avec `DATABASE_URL_TEST` pointant vers une base PostgreSQL **de test** (le schéma `flora` y est recréé) | 44 passés |
+| Tests de l'application (pages, requêtes, **10 tests RGPD §10**) | `python scripts/tester_avec_pgserver.py` (branche `feature/j2-comptes`, venv avec `pgserver`) : PostgreSQL jetable, aucune base existante touchée | 44 passés |
 | SQL (schéma, contraintes, vues) sur PostgreSQL jetable | `FLORA_BRANCHE=feature/j2-comptes python F:/sae301/tester_sql.py` | TOUT PASSE |
 | Base locale France | `F:\sae301\.venv-sql\Scripts\python.exe F:\sae301\base_locale.py creer` (avec `FLORA_APP` = dossier de la branche) | rechargement en cours le 04/12 au soir |
 | Pages en local | `flask --app "app:create_app()" run --port 8100` avec `DATABASE_URL` = sortie de `base_locale.py url` | — |
