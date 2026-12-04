@@ -52,6 +52,8 @@ quand ils diffèrent.
 
 ## 1 quater. Décisions du 04/12/2026 au soir (Lord)
 
+État détaillé de ce qui est fait, où, et comment le vérifier : [`avancement-j2.md`](avancement-j2.md).
+
 | N° | Décision | Où c'est fait |
 |----|----------|---------------|
 | E1 | Hébergement : la base France (4,2 Go) reste **en local** (serveur sur place, C11), pas sur AlwaysData. Déploiement plus tard. | — |
@@ -96,7 +98,7 @@ Contrôle R8 : blé à Melun sur 2011-2020 → **VIABLE, 7 modèles sur 7**, mei
 **Pages du MVP (D18)** : les 5 pages sont faites (branche `feature/j2-pages`, fusionnée dans `dev`), avec l'entrée WSGI `wsgi.py` et `docs/deploiement-alwaysdata.md`. Le déploiement n'est pas fait.
 
 **Ce qui reste ouvert après ces travaux :**
-- B5 : le blé n'est pas encore resourcé. Les valeurs ARVALIS 2022 et 2023 et INRAE sont trouvées, pas encore intégrées.
+- ~~B5 : le blé n'est pas encore resourcé.~~ Fait le 04/12 au soir (E3).
 - B8 : règles d'eau. Ce qui est sourcé :
   - FAO-56 donne Kc, p, Zr, Ky et Hargreaves (éq. 52) ;
   - la réserve utile vient d'un raster (`AWCr_mm_0_200.tif`) ;
