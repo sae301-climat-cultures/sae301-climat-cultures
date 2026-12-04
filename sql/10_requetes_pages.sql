@@ -4,12 +4,13 @@
 -- Chaque bloc commence par « -- name: » ; app/models peut les charger par leur nom.
 -- Paramètres communs : :culture (id_culture), :horizon (id_horizon), :source, :scenario.
 -- Les synthèses ne portent que sur les simulations retenues d'UNE source et d'UN scénario.
+-- Les verdicts sont lus dans mv_verdict_commune, rafraîchie par le chargement des faits.
 -- =============================================================================
 
 -- name: carte_communes
 -- Carte (F1) : verdict de chaque commune d'un département, pour une culture et une période.
 SELECT v.code_insee, c.nom, v.verdict, v.n_modeles_accord, v.n_modeles, v.score_min, v.score_max
-FROM flora.v_verdict_commune v
+FROM flora.mv_verdict_commune v
 JOIN flora.dim_commune c ON c.code_insee = v.code_insee
 WHERE c.code_dept = :dept
   AND v.id_culture = :culture AND v.id_horizon = :horizon
@@ -42,7 +43,7 @@ SELECT v.code_insee, c.nom AS commune, cu.nom AS culture, h.libelle AS periode, 
        (SELECT sum(nb_annees_periode) FROM f) AS saisons_simulees,
        s.nom_stade AS stade_bloquant, r.code AS regle_bloquante, r.famille AS famille_bloquante,
        b.n AS n_modeles_stade_bloquant
-FROM flora.v_verdict_commune v
+FROM flora.mv_verdict_commune v
 JOIN flora.dim_commune c  ON c.code_insee = v.code_insee
 JOIN flora.dim_culture cu ON cu.id_culture = v.id_culture
 JOIN flora.dim_horizon h  ON h.id_horizon = v.id_horizon
@@ -59,7 +60,7 @@ SELECT h.libelle AS periode, h.role, v.verdict, v.n_modeles_accord, v.n_modeles,
 FROM flora.dim_horizon choisie
 JOIN flora.dim_horizon h ON h.type_periode = choisie.type_periode
                         AND (h.id_horizon = choisie.id_horizon OR h.role = 'REFERENCE')
-JOIN flora.v_verdict_commune v ON v.id_horizon = h.id_horizon
+JOIN flora.mv_verdict_commune v ON v.id_horizon = h.id_horizon
 WHERE choisie.id_horizon = :horizon
   AND v.code_insee = :commune AND v.id_culture = :culture
   AND v.source_donnees = :source AND v.scenario = :scenario
@@ -133,19 +134,22 @@ ORDER BY fi.score_max DESC NULLS LAST, m.code_api;
 -- Bilan commune : toutes les cultures d'une commune pour une période.
 SELECT cu.nom AS culture, v.verdict, v.n_modeles_accord, v.n_modeles, v.score_min, v.score_max,
        v.fenetre_min_debut, v.fenetre_max_fin
-FROM flora.v_verdict_commune v
+FROM flora.mv_verdict_commune v
 JOIN flora.dim_culture cu ON cu.id_culture = v.id_culture
 WHERE v.code_insee = :commune AND v.id_horizon = :horizon
   AND v.source_donnees = :source AND v.scenario = :scenario
 ORDER BY CASE v.verdict WHEN 'VIABLE' THEN 1 WHEN 'A_RISQUE' THEN 2 WHEN 'NON_VIABLE' THEN 3 ELSE 4 END, cu.nom;
 
 -- name: repartition_departement
--- Bilan départemental : part des communes par verdict.
-SELECT verdict, n_communes, part_communes
-FROM flora.v_verdict_departement
-WHERE code_dept = :dept AND id_culture = :culture AND id_horizon = :horizon
-  AND source_donnees = :source AND scenario = :scenario
-ORDER BY CASE verdict WHEN 'VIABLE' THEN 1 WHEN 'A_RISQUE' THEN 2 WHEN 'NON_VIABLE' THEN 3 ELSE 4 END;
+-- Bilan départemental : part des communes par verdict (même calcul que v_verdict_departement, sur la copie
+-- matérialisée).
+SELECT v.verdict, count(*) AS n_communes, round(count(*)::numeric / sum(count(*)) OVER (), 3) AS part_communes
+FROM flora.mv_verdict_commune v
+JOIN flora.dim_commune c ON c.code_insee = v.code_insee
+WHERE c.code_dept = :dept AND v.id_culture = :culture AND v.id_horizon = :horizon
+  AND v.source_donnees = :source AND v.scenario = :scenario
+GROUP BY v.verdict
+ORDER BY CASE v.verdict WHEN 'VIABLE' THEN 1 WHEN 'A_RISQUE' THEN 2 WHEN 'NON_VIABLE' THEN 3 ELSE 4 END;
 
 -- name: fiche_culture
 -- Fiche culture (F2) : stades et règles avec leurs sources. Les lignes de test ne sont jamais montrées comme sourcées.

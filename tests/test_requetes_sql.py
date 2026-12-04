@@ -74,6 +74,7 @@ def connexion():
             brut(c, 
                 "INSERT INTO fact_stade (id_point,id_culture,id_horizon,id_modele,jour_semis,id_stade,n_atteint,n_ok,n_risque,"
                 f"debut_moyen,fin_moyen,id_regle_principale,agregat_median) VALUES ('P_48.54_2.66',1,6,{m},288,2,30,20,10,140,180,1,{3 + m});")
+        brut(c, "REFRESH MATERIALIZED VIEW flora.mv_verdict_commune;")   # verdicts lus par les pages
     with moteur.connect() as c:
         yield c
     moteur.dispose()

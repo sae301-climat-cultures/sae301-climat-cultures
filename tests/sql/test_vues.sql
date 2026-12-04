@@ -92,4 +92,12 @@ DELETE FROM fact_indicateur WHERE id_point = 'P_48.60_2.80';
 SELECT pg_temp.fait('P_48.60_2.80', m, 'NON_EVALUABLE', NULL, NULL, NULL) FROM generate_series(1, 4) AS m;
 SELECT pg_temp.attendu('tout non évaluable', verdict, 'NON_EVALUABLE') FROM v_verdict_commune WHERE code_insee = '77100';
 
+SELECT pg_temp.attendu('accord nul si personne ne vote', n_modeles_accord::text, '0') FROM v_verdict_commune WHERE code_insee = '77100';
+
+-- La copie matérialisée lue par les pages donne exactement la vue, une fois rafraîchie
+REFRESH MATERIALIZED VIEW mv_verdict_commune;
+SELECT pg_temp.attendu('copie matérialisée identique à la vue', count(*)::text, '0')
+  FROM ((SELECT * FROM v_verdict_commune EXCEPT SELECT * FROM mv_verdict_commune)
+        UNION ALL (SELECT * FROM mv_verdict_commune EXCEPT SELECT * FROM v_verdict_commune)) d;
+
 DO $$ BEGIN RAISE NOTICE 'Tous les tests de vues sont passés.'; END $$;

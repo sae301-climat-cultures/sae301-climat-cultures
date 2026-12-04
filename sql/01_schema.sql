@@ -360,6 +360,10 @@ s AS (
            count(*)                                                   AS n_modeles,
            count(rang)                                                AS n_evalues,
            percentile_disc(0.5) WITHIN GROUP (ORDER BY rang)          AS rang_median,
+           -- votes par rang, pour l'accord : f n'est lue qu'une fois, PostgreSQL l'intègre alors à la requête
+           -- et y pousse le filtre (une commune), au lieu de la calculer pour toute la France
+           count(*) FILTER (WHERE rang = 1) AS n1, count(*) FILTER (WHERE rang = 2) AS n2,
+           count(*) FILTER (WHERE rang = 3) AS n3,
            min(score_max) AS score_min, max(score_max) AS score_max,
            min(debut_fenetre_semis) AS fenetre_min_debut,
            max(fin_fenetre_semis)   AS fenetre_max_fin
@@ -370,11 +374,17 @@ SELECT s.code_insee, s.id_culture, s.id_horizon, s.source_donnees, s.scenario,
        CASE s.rang_median WHEN 1 THEN 'NON_VIABLE' WHEN 2 THEN 'A_RISQUE' WHEN 3 THEN 'VIABLE'
                           ELSE 'NON_EVALUABLE' END                    AS verdict,
        s.n_modeles,
-       (SELECT count(*) FROM f WHERE f.code_insee = s.code_insee AND f.id_culture = s.id_culture
-                                AND f.id_horizon = s.id_horizon AND f.source_donnees = s.source_donnees
-                                AND f.scenario = s.scenario AND f.rang = s.rang_median) AS n_modeles_accord,
+       CASE s.rang_median WHEN 1 THEN s.n1 WHEN 2 THEN s.n2 WHEN 3 THEN s.n3
+                          ELSE 0 END                                  AS n_modeles_accord,
        s.score_min, s.score_max, s.fenetre_min_debut, s.fenetre_max_fin
 FROM s;
+
+-- Copie matérialisée de v_verdict_commune, lue par les pages (sql/10_requetes_pages.sql) : les faits ne changent
+-- qu'au chargement, qui la rafraîchit (sql/20_charger_faits.sql). Sur la France (800 000 faits), la vue seule
+-- demande plusieurs secondes par département.
+CREATE MATERIALIZED VIEW mv_verdict_commune AS SELECT * FROM v_verdict_commune WITH NO DATA;
+CREATE UNIQUE INDEX ux_mv_verdict ON mv_verdict_commune (code_insee, id_culture, id_horizon, source_donnees, scenario);
+CREATE INDEX ix_mv_verdict_carte ON mv_verdict_commune (id_culture, id_horizon, source_donnees, scenario);
 
 -- Bilan départemental : répartition des communes par verdict (pas de moyenne de scores)
 CREATE VIEW v_verdict_departement AS

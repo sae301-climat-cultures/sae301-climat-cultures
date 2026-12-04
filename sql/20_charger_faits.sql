@@ -144,4 +144,5 @@ BEGIN
 END $$;
 
 COMMIT;
+REFRESH MATERIALIZED VIEW mv_verdict_commune;   -- verdicts lus par les pages
 ANALYZE fact_indicateur; ANALYZE fact_semis; ANALYZE fact_stade; ANALYZE completude; ANALYZE fact_resume_climat;
