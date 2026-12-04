@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titre %}Accueil{% endblock %}
+{% block contenu %}
+<section class="intro">
+  <h1>Ma culture sera-t-elle encore viable dans ma commune d'ici 2050&nbsp;?</h1>
+  <p>FLORA2050 simule le cycle de la plante, stade par stade, sur sept projections climatiques. Pour chaque commune,
+    il dit si la culture reste viable, <strong>quand la semer</strong> et <strong>ce qui la bloque</strong>.</p>
+  <form class="recherche" method="get" action="{{ url_for('main.accueil') }}" role="search">
+    <label for="q">Commune ou code INSEE</label>
+    <input id="q" name="q" value="{{ q }}" minlength="2" required autocomplete="off" placeholder="ex. Melun, 77288">
+    <button type="submit">Rechercher</button>
+  </form>
+  {% if q %}
+    {% if resultats %}
+      <ul class="resultats">
+        {% for r in resultats %}<li><a href="{{ url_for('main.commune', code_insee=r.code_insee) }}">{{ r.nom }}</a> <span class="discret">({{ r.code_dept }} · {{ r.code_insee }})</span>
+          · <a href="{{ url_for('main.departement', dept=r.code_dept) }}">carte du département</a></li>{% endfor %}
+      </ul>
+    {% else %}
+      <p role="status">Aucune commune ne commence par « {{ q }} ».</p>
+    {% endif %}
+  {% endif %}
+</section>
+<section>
+  <h2>Cultures étudiées</h2>
+  <ul class="cartes-culture">
+    {% for cu in cultures %}<li><a href="{{ url_for('main.culture', id_culture=cu.id_culture) }}">{{ cu.nom }}</a>
+      <span class="discret">semis {{ 'd\'automne' if cu.saison == 'HIVER' else 'de printemps' }}</span>
+      {% if cu.est_test %}<span class="etiquette">référentiel en relecture</span>{% endif %}</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

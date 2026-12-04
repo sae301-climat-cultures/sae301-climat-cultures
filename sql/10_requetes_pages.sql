@@ -168,3 +168,67 @@ WHERE code_dept = :dept
   AND nom ILIKE replace(replace(replace(:debut_nom, '\', '\\'), '%', '\%'), '_', '\_') || '%'
 ORDER BY nom
 LIMIT 20;
+
+-- name: recherche_communes
+-- Accueil : recherche d'une commune dans toute la France par début de nom (ou code INSEE exact).
+SELECT code_insee, nom, code_dept
+FROM flora.dim_commune
+WHERE nom ILIKE replace(replace(replace(:debut_nom, '\', '\'), '%', '\%'), '_', '\_') || '%'
+   OR code_insee = :debut_nom
+ORDER BY length(nom), nom
+LIMIT 20;
+
+-- name: liste_cultures
+-- Menus : cultures proposées, avec leur saison.
+SELECT id_culture, nom, saison, est_test
+FROM flora.dim_culture
+ORDER BY nom;
+
+-- name: liste_horizons
+-- Menus : périodes précalculées (celles qui ont au moins un fait pour la source et le scénario).
+SELECT h.id_horizon, h.libelle, h.type_periode, h.role
+FROM flora.dim_horizon h
+WHERE EXISTS (SELECT 1 FROM flora.fact_indicateur fi
+              JOIN flora.dim_modele m ON m.id_modele = fi.id_modele
+              WHERE fi.id_horizon = h.id_horizon AND m.source_donnees = :source AND m.scenario = :scenario)
+ORDER BY CASE h.type_periode WHEN 'TRENTENAIRE' THEN 1 WHEN 'DECENNAL' THEN 2 ELSE 3 END, h.annee_debut;
+
+-- name: commune
+-- En-tête de la fiche commune : nom, département, point de la source et distance.
+SELECT c.code_insee, c.nom, c.code_dept, c.lat_centre, c.lon_centre, rc.id_point, rc.distance_km
+FROM flora.dim_commune c
+LEFT JOIN flora.rattachement_commune rc ON rc.code_insee = c.code_insee AND rc.source_donnees = :source
+WHERE c.code_insee = :commune;
+
+-- name: points_departement
+-- Carte (F1) : position des communes du département, pour placer les verdicts.
+SELECT code_insee, nom, lat_centre, lon_centre
+FROM flora.dim_commune
+WHERE code_dept = :dept
+ORDER BY nom;
+
+-- name: resume_climat
+-- Story 3.3 : résumé climatique de la commune, médiane et fourchette entre modèles, toutes périodes.
+SELECT h.libelle AS periode, h.type_periode, h.role,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY r.jours_gel)    AS gel_median,
+       min(r.jours_gel) AS gel_min, max(r.jours_gel) AS gel_max,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY r.jours_chauds) AS chaud_median,
+       min(r.jours_chauds) AS chaud_min, max(r.jours_chauds) AS chaud_max,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY r.precip_cumul) AS pluie_median,
+       min(r.precip_cumul) AS pluie_min, max(r.precip_cumul) AS pluie_max,
+       count(*) AS n_modeles
+FROM flora.fact_resume_climat r
+JOIN flora.rattachement_commune rc ON rc.id_point = r.id_point AND rc.code_insee = :commune
+                                      AND rc.source_donnees = :source
+JOIN flora.dim_modele m ON m.id_modele = r.id_modele AND m.retenu
+                       AND m.source_donnees = :source AND m.scenario = :scenario
+JOIN flora.dim_horizon h ON h.id_horizon = r.id_horizon
+GROUP BY h.libelle, h.type_periode, h.role, h.annee_debut
+ORDER BY CASE h.type_periode WHEN 'TRENTENAIRE' THEN 1 ELSE 2 END, h.annee_debut;
+
+-- name: culture
+-- En-tête de la fiche culture, avec sa source.
+SELECT id_culture, nom, type_cycle, saison, type_varietal, t_base, t_plafond, methode_dj, semis_min, semis_max,
+       source_ref, source_url, source_type, verifie_par, date_verif, est_test
+FROM flora.dim_culture
+WHERE id_culture = :culture;

@@ -1,0 +1,112 @@
+"""Pages du MVP sans base : les requêtes nommées sont remplacées par des réponses fixes."""
+import pytest
+
+from app import affichage, create_app
+from app.blueprints.main import routes
+from app.config import Config
+
+CULTURES = [{"id_culture": 1, "nom": "Blé tendre d'hiver (candidat)", "saison": "HIVER", "est_test": True}]
+HORIZONS = [{"id_horizon": 5, "libelle": "1991-2020", "type_periode": "TRENTENAIRE", "role": "REFERENCE"},
+            {"id_horizon": 6, "libelle": "2021-2050", "type_periode": "TRENTENAIRE", "role": "HORIZON"}]
+COURBE = [{"jour_semis": j, "score_median": s, "score_min": s - 10, "score_max": min(100, s + 5),
+           "proba_min": 0.8, "proba_max": 1, "n_modeles": 7} for j, s in [(274, 70), (281, 90), (288, 85)]]
+REPONSES = {
+    "liste_cultures": CULTURES, "liste_horizons": HORIZONS,
+    "recherche_communes": [{"code_insee": "77288", "nom": "Melun", "code_dept": "77"},
+                           {"code_insee": "77289", "nom": "Melz-sur-Seine", "code_dept": "77"}],
+    "commune": [{"code_insee": "77288", "nom": "Melun", "code_dept": "77", "lat_centre": 48.54, "lon_centre": 2.66,
+                 "id_point": "P_48.54_2.66", "distance_km": 0.4}],
+    "bilan_commune": [{"culture": "Blé tendre d'hiver (candidat)", "verdict": "VIABLE", "n_modeles_accord": 6,
+                       "n_modeles": 7, "score_min": 80, "score_max": 97, "fenetre_min_debut": 274,
+                       "fenetre_max_fin": 302}],
+    "detail_commune": [{"code_insee": "77288", "commune": "Melun", "culture": "Blé", "periode": "2021-2050",
+                        "type_periode": "TRENTENAIRE", "verdict": "A_RISQUE", "n_modeles_accord": 4, "n_modeles": 7,
+                        "score_min": 55, "score_max": 88, "fenetre_min_debut": 274, "fenetre_max_fin": 302,
+                        "proba_min": 0.8, "proba_max": 1, "saisons_simulees": 210, "stade_bloquant": "Remplissage",
+                        "regle_bloquante": "ECHAUDAGE", "famille_bloquante": "CHALEUR", "n_modeles_stade_bloquant": 5}],
+    "evolution_reference": [], "courbe_semis": COURBE,
+    "deroule_stades": [{"ordre": 1, "nom_stade": "Levée", "n_atteint": 210, "n_ok": 210, "n_risque": 0,
+                        "n_critique": 0, "n_letal": 0, "debut_moyen": 282, "fin_moyen": 295,
+                        "regle_principale": None, "famille": None, "seuil_stade": None, "agregat_median": None}],
+    "detail_par_modele": [], "resume_climat": [],
+    "points_departement": [{"code_insee": "77288", "nom": "Melun", "lat_centre": 48.54, "lon_centre": 2.66},
+                           {"code_insee": "77001", "nom": "Achères", "lat_centre": 48.29, "lon_centre": 2.57}],
+    "carte_communes": [{"code_insee": "77288", "nom": "Melun", "verdict": "VIABLE", "n_modeles_accord": 6,
+                        "n_modeles": 7, "score_min": 80, "score_max": 97}],
+    "repartition_departement": [{"verdict": "VIABLE", "n_communes": 1, "part_communes": 0.5}],
+    "culture": [{"id_culture": 1, "nom": "Blé tendre d'hiver (candidat)", "type_cycle": "ANNUELLE",
+                 "saison": "HIVER", "type_varietal": "x", "t_base": 0, "t_plafond": 25, "methode_dj": "PLAFOND",
+                 "semis_min": 274, "semis_max": 334, "source_ref": "ARVALIS", "source_url": "https://www.arvalis.fr/",
+                 "source_type": None, "verifie_par": None, "date_verif": None, "est_test": True}],
+    "fiche_culture": [{"ordre": 1, "nom_stade": "Levée", "bbch_debut": 0, "bbch_fin": 9, "dj_passage": 150,
+                       "code": "GEL", "famille": "FROID", "variable": "t_min", "comparateur": "<=", "seuil_jour": -4,
+                       "seuil_jour_2": None, "agregat": "nb_jours", "seuil_stade": 2, "sens": "max_tolere",
+                       "eliminatoire": True, "statut_source": "VERIFIEE", "source_ref": "ARVALIS",
+                       "source_url": "https://www.arvalis.fr/", "verifie_par": None, "date_verif": None,
+                       "est_test": True}],
+}
+
+
+@pytest.fixture
+def client(monkeypatch):
+    def lire(nom, **params):
+        return [dict(x) for x in REPONSES[nom]]
+    monkeypatch.setattr(routes, "lire", lire)
+    monkeypatch.setattr(routes, "un", lambda nom, **p: (lire(nom, **p) or [None])[0])
+    app = create_app(Config)
+    app.config["TESTING"] = True
+    return app.test_client()
+
+
+def test_sante(client):
+    assert client.get("/api/health").json["status"] == "ok"
+
+
+def test_accueil_et_recherche(client):
+    r = client.get("/?q=mel")
+    assert r.status_code == 200 and "Melun" in r.text and "Melz-sur-Seine" in r.text
+
+
+def test_commune(client):
+    t = client.get("/commune/77288").text
+    assert "Melun" in t and "À risque" in t and "4 modèles sur 7" in t
+    assert "de début octobre à fin octobre" in t        # fenêtre en périodes, jamais une date seule
+    assert "<polyline" in t and "semis mi-octobre" not in t
+    assert "Projection, pas prévision" in t
+
+
+def test_departement(client):
+    t = client.get("/departement/77").text
+    assert "<circle" in t and "Achères" in t and "Non évaluable" in t
+
+
+def test_culture(client):
+    t = client.get("/culture/1").text
+    assert "Référentiel en relecture" in t and "en relecture" in t and "t_min &lt;= -4" in t
+
+
+def test_sources(client):
+    assert "Open-Meteo.com" in client.get("/sources").text
+
+
+@pytest.mark.parametrize("jour, attendu", [(1, "début janvier"), (15, "mi-janvier"), (288, "mi-octobre"),
+                                           (365, "fin décembre")])
+def test_periode_annee(jour, attendu):
+    assert affichage.periode_annee(jour) == attendu
+
+
+def test_fenetre_et_fourchette():
+    assert affichage.fenetre(274, 302) == "de début octobre à fin octobre"
+    assert affichage.fenetre(280, 283) == "début octobre"
+    assert affichage.fourchette(55.4, 88.2, " / 100") == "55 à 88 / 100"
+    assert affichage.fourchette(None, None) == "—"
+
+
+def test_requetes_appelees_existent():
+    """Chaque nom de requête utilisé par les pages existe dans sql/10_requetes_pages.sql."""
+    import re
+    from pathlib import Path
+    from app.db import requetes
+    code = Path(routes.__file__).read_text(encoding="utf-8")
+    noms = set(re.findall(r'(?:lire|un)\("(\w+)"', code))
+    assert noms and noms <= set(requetes()) and noms <= set(REPONSES)

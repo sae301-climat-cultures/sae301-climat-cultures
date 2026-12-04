@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}FLORA2050{% endblock %} · FLORA2050</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <a class="evitement" href="#contenu">Aller au contenu</a>
+  <header class="entete">
+    <a class="marque" href="{{ url_for('main.accueil') }}">FLORA<span>2050</span></a>
+    <nav aria-label="Navigation principale">
+      <a href="{{ url_for('main.accueil') }}">Rechercher une commune</a>
+      <a href="{{ url_for('main.sources') }}">Sources et licences</a>
+    </nav>
+  </header>
+  <main id="contenu">
+    {% block contenu %}{% endblock %}
+  </main>
+  <footer class="pied">
+    <p><strong>Projection, pas prévision.</strong> Chaque saison est simulée par un modèle de climat : elle est
+      plausible, elle n'annonce pas l'année réelle.</p>
+    <p>Données climatiques : Open-Meteo.com, à partir du programme CMIP6 (CC BY 4.0) · scénario HighResMIP, proche
+      du RCP 8.5 · <a href="{{ url_for('main.sources') }}">toutes les sources</a></p>
+    <p>SAÉ 3.01 · BUT Informatique · IUT de Créteil-Vitry · groupe FA2</p>
+  </footer>
+</body>
+</html>
