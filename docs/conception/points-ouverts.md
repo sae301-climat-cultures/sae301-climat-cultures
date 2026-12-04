@@ -22,6 +22,34 @@
 | **R5** | Pour le blé : seuils de la littérature, score présenté comme **indicatif**. Le calage sur rendements est **non concluant** (voir R5 ci-dessous) | `plan-calage-seuils-par-stade.md` §15 |
 | **A11** | Un jour sans la température nécessaire (absent ou `t_min > t_max`) n'apporte aucun degré-jour ; `t_min > t_max` rend les trois températures du jour manquantes | note §6, tests T10 et T11 |
 
+## 1 bis. Décisions du 04/12/2026 (Lord)
+
+Numérotation de la liste du 04/12 (A = moteur, B = référentiel, C = périmètre, D = livraison). Remplace les statuts ci-dessous
+quand ils diffèrent.
+
+| # | Décision |
+|---|---|
+| A5 | **Plus de coupure arbitraire par `duree_max_cycle`.** Le cycle continue tant que rien ne le tue : il finit à maturité ou sur un `LETAL`. Un cycle trop long est pénalisé (perte de rendement), il n'est pas tué. Spécification détaillée à valider : voir la note du 04/12 dans `noteConception.md` (à écrire). |
+| A7 | Open-Meteo ne présente jamais `t_moy` sans `t_min` et `t_max` (0 cas sur 6,1 millions de jours tirés au sort, 7 modèles, 1991-2050) : un jour sans `t_min` ou sans `t_max` est **manquant pour tout**, comme A11. `t_moy` n'est jamais utilisée seule pour remplacer un minimum ou un maximum. |
+| A8 | Deux fenêtres de semis de même longueur : celle du meilleur score, puis la plus précoce. |
+| T01 | Contrat figé avec A5, A7, A8, puis tag. |
+| B5 | Blé gardé dans le MVP : référentiel à **resourcer** sans AgriClim (ARVALIS 2022 et 2023, INRAE Clermont, fichiers STICS des variétés ARVALIS). |
+| B6 | Gel du tournesol : trouver les vraies valeurs par stade. |
+| B7 | Colza hors MVP. |
+| B8 | **Règles d'eau dans le MVP** : bilan hydrique (pluie, ETP, réserve utile des sols), seuils à sourcer. |
+| B9 | `profil_score` : lignes `DEFAUT` à poids 1 insérées explicitement. |
+| B10 | `param_calcul` gardé, affiché « provisoire » (R9). |
+| C11 | **Précalcul France entière** dès maintenant ; si AlwaysData ne suffit pas, base sur serveur local. |
+| C12 | Périodes décennales et trentenaires (6) ; quinquennales plus tard. |
+| C13 | Open-Meteo, 7 modèles, HighResMIP nommé en clair (D5, D6 confirmés). |
+| C14 | Table `fact_resume_climat` (C3) ajoutée. |
+| C15 | Open-Meteo : une série par point, limite affichée (C6). |
+| D16 | Moteur et précalcul en local dans `sae301-flora-data`, export CSV, chargement par `\copy`. |
+| D17 | AlwaysData : site « Python WSGI » natif (C8). |
+| D18 | Pages du MVP : accueil et recherche, carte du département, fiche commune (couches 1 et 2), fiche culture avec sources, sources et licences. |
+| D19 | Comptes et favoris selon `rgpd.md` §9, après les pages ; faits partagés (option (a) de l'énoncé) à justifier dans la note. |
+| D20 | Fusion dans `dev` dans l'ordre prévu, poussée sur Forgejo. GitHub de l'équipe seulement sur demande. |
+
 ## 2. Contrat, architecture, hébergement
 
 | # | Question | Réponse ou proposition | Qui | Statut |
