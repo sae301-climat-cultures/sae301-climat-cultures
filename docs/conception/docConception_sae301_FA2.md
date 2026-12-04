@@ -1,6 +1,6 @@
 # Document de conception · FLORA2050 · SAÉ 3.01 · Groupe FA2 · Jalon J2
 
-> Assemblé le 04/12/2026 depuis le commit `22516d9` par `scripts/assembler_conception.py`.
+> Assemblé le 04/12/2026 depuis le commit `2e3a5c2` par `scripts/assembler_conception.py`.
 > Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.
 
 ## Sommaire
@@ -1255,7 +1255,9 @@ Bug trouvé ainsi et corrigé sur `dev` (`5ebeead`) : l'encadré « Moins préci
 |---|---|---|---|
 | E5 | Règle CHALEUR du tournesol plafonnée à RISQUE (décidé le 04/12 au soir) | — | **fait** : Auch passe à A_RISQUE en 2021-2050 |
 | — | Fusion de `feature/j2-comptes` dans `dev` | Lord | **faite** (`9eada43`, poussée sur Forgejo) |
-| — | Relire les sources nouvelles du 04/12 (blé resourcé, règle d'eau du tournesol) puis remplir `verifie_par` | Lord | à faire (Claude ne remplit jamais `verifie_par`) |
+| — | Relire les sources nouvelles du 04/12 (blé resourcé, règle d'eau du tournesol) puis remplir `verifie_par` | Lord | **fait** : relues par Lord le 04/12 (data `e882a9b`, app `dev`, base locale mise à jour) |
+| — | Contrat v1.1 | DEV + DATA | **pas encore validé** (réponse du 04/12 au soir) : reste proposé, sans tag |
+| E1 | Déploiement | — | **toujours plus tard** (réponse du 04/12 au soir) |
 | — | Seuils d'eau du blé et du maïs | DATA | aucun seuil trouvé ; la page le signale |
 | — | Envoi d'e-mail (réinitialisation, prévenance de purge) | — | non branché |
 | E1 | Déploiement : base France en local (serveur sur place), plus tard | — | reporté |
@@ -1405,7 +1407,7 @@ Chiffres vérifiés : 7 modèles Open-Meteo × 6 399 points = 44 793 séries ; 9
 
 | # | Question | Réponse ou proposition | Qui | Statut |
 |---|---|---|---|---|
-| **R1** | Référentiel blé et maïs : `est_test = true` partout, aucune ligne relue par une personne (T10, T11) | **Seule l'équipe peut le faire** : ouvrir chaque `source_url`, vérifier la valeur, remplir `verifie_par` et `date_verif`, passer `est_test` à `false`. `VERIFIEE` dans `statut_source` signifie « recoupée par deux sources », **pas** « relue par un humain » | DATA | 🔴 |
+| **R1** | Référentiel relu par une personne | **Relu par Lord** : maïs et tournesol (03-04/12), règles du blé (03-04/12), puis le 04/12 au soir le blé resourcé (culture et 3 stades : INRAE Clermont, ARVALIS épi 1 cm, ARVALIS maturité ; primaire) et la règle d'eau du tournesol (Terres Inovia via Terre-net ; secondaire). Restent sans relecteur : GEL du tournesol (stade 2), GEL_AUTOMNE du maïs, les règles CYCLE_LONG (calculées, sans source). `est_test` reste à `true` partout : le passer à `false` est une décision d'équipe | DATA | 🟠 |
 | **R2** | `seuil_stade` « calculé, non sourcé » sur les 11 règles | Méthode du calage du maïs (`plan-calage-seuils-par-stade.md` §6-§7). Pour le blé, voir R5 | DATA | 🟠 |
 | **R3** | Valeurs à corriger (`verification-referentiel-cultures.md` §1) : maïs 36 °C à la floraison, blé -4 °C seulement à partir de l'épi 1 cm (la page ARVALIS donne « -4 à -5 °C » sans préciser « sous abri »), colza, tournesol | Blé et maïs corrigés dans `04_referentiel_candidat.sql` ; colza absent ; tournesol à trancher par stade ; la mention « sous abri » reste à vérifier | DATA | 🟠 |
 | **R5** | Calage du blé (1991-2025, 71 départements, 2 485 couples département × année) | **Non concluant** : AUC de 0,45 à 0,62 en laissant une année de côté (0,53 à 0,73 en laissant un bloc de départements), les 18 intervalles à 95 % contiennent 0,5 ; maïs, même méthode : 0,73 à 0,79. Deux corrections après audit : fichier Schauberger **RAW** au lieu de `FILTERED` (qui avait retiré les pires années, 2016 en tête) et tendance sans l'année évaluée. Le gel de montaison ressort faiblement mais surtout avant 2006 (rapport de chances 2,7 puis 1,2), la chaleur pas du tout. On garde les seuils de la littérature, score indicatif | DATA | ✅ |
