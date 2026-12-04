@@ -130,7 +130,9 @@ Bug trouvé ainsi et corrigé sur `dev` (`5ebeead`) : l'encadré « Moins préci
 |---|---|---|---|
 | E5 | Règle CHALEUR du tournesol plafonnée à RISQUE (décidé le 04/12 au soir) | — | **fait** : Auch passe à A_RISQUE en 2021-2050 |
 | — | Fusion de `feature/j2-comptes` dans `dev` | Lord | **faite** (`9eada43`, poussée sur Forgejo) |
-| — | Relire les sources nouvelles du 04/12 (blé resourcé, règle d'eau du tournesol) puis remplir `verifie_par` | Lord | à faire (Claude ne remplit jamais `verifie_par`) |
+| — | Relire les sources nouvelles du 04/12 (blé resourcé, règle d'eau du tournesol) puis remplir `verifie_par` | Lord | **fait** : relues par Lord le 04/12 (data `e882a9b`, app `dev`, base locale mise à jour) |
+| — | Contrat v1.1 | DEV + DATA | **pas encore validé** (réponse du 04/12 au soir) : reste proposé, sans tag |
+| E1 | Déploiement | — | **toujours plus tard** (réponse du 04/12 au soir) |
 | — | Seuils d'eau du blé et du maïs | DATA | aucun seuil trouvé ; la page le signale |
 | — | Envoi d'e-mail (réinitialisation, prévenance de purge) | — | non branché |
 | E1 | Déploiement : base France en local (serveur sur place), plus tard | — | reporté |
