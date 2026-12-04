@@ -61,6 +61,30 @@ quand ils diffèrent.
 | C14 | `fact_resume_climat` : jours de gel (`t_min < 0`), jours chauds (`t_max > 25`), cumul de pluie, en moyenne annuelle. | `01_schema.sql` |
 | C11, C12, D16 | Le précalcul couvre la France : 7 modèles, 6 périodes, semis tous les 7 jours, environ 0,12 s par série sur un cœur. Il produit des CSV à clés naturelles. Le script `sql/20_charger_faits.sql` les charge : tables de transit, contrôle du nombre de lignes, rechargement possible. Chargement testé sur PostgreSQL jetable avec 40 points, deux fois de suite. | `flora_data/precalcul.py`, `outils/charger_faits.py` |
 
+**Mesures sur la base locale (France entière, 04/12/2026)**
+
+Chargement : schéma, E2 (6 399 points, 34 746 communes), puis tous les faits, en 30 minutes. Taille de la base : **4,2 Go**.
+
+| Table | Lignes | Taille |
+|---|---|---|
+| `fact_stade` | 19,9 M | 2,9 Go |
+| `fact_semis` | 5,4 M | 685 Mo |
+| `completude` | 4,2 M | 484 Mo |
+| `fact_indicateur` | 806 000 | 127 Mo |
+
+C'est trop gros pour un compte AlwaysData gratuit : la décision C11 s'applique, avec une base sur serveur.
+Autre piste : ne garder `fact_stade` que pour les deux périodes de 30 ans, seules garanties par le contrat (§7.1), soit environ 1 Go de moins.
+
+Pages :
+- Avant correction, une fiche commune prenait 12 s et une carte de département plus de 100 s. La vue `v_verdict_commune` était recalculée pour toute la France.
+- Après la réécriture de la vue et l'ajout de la copie matérialisée `mv_verdict_commune` (12 s de rafraîchissement), une fiche commune répond en 0,2 à 0,3 s et une carte en 0,5 s.
+
+Contrôle R8 : blé à Melun sur 2011-2020 → **VIABLE, 7 modèles sur 7**, meilleur score de 85 à 100.
+
+**À relire (DATA)** : le tournesol sort `NON_VIABLE` à Auch (Gers, grande région de tournesol). Sur 2021-2050, la règle `CHALEUR` (t_moy > 28, SUNFLO) bloque dans 77 % des cas. Le seuil ou sa tolérance par stade est sans doute trop sévère. Il faut le comparer aux surfaces réelles avant de le garder.
+
+**Pages du MVP (D18)** : les 5 pages sont faites (branche `feature/j2-pages`, fusionnée dans `dev`), avec l'entrée WSGI `wsgi.py` et `docs/deploiement-alwaysdata.md`. Le déploiement n'est pas fait.
+
 **Ce qui reste ouvert après ces travaux :**
 - B5 : le blé n'est pas encore resourcé. Les valeurs ARVALIS 2022 et 2023 et INRAE sont trouvées, pas encore intégrées.
 - B8 : règles d'eau. Ce qui est sourcé :
@@ -79,7 +103,7 @@ quand ils diffèrent.
 | **C6** | Open-Meteo : pour 2 625 points sur 6 399, deux communes du même point diffèrent de plus de 0,5 °C (jusqu'à 8,8 °C), car la maille dépend de l'altitude demandée | MVP : une série par point, affichée comme limite connue (le 77 a peu de relief) | DEV + DATA | 🟠 |
 | **C7** | 450 communes à plus de 7 km de leur point ; 360 communes de Corse sans réserve utile | Hors MVP ; plus tard afficher la distance et « bilan hydrique non disponible » | DATA | 🟠 |
 | **C8** | Serveur sur AlwaysData : `requirements.txt` contient gunicorn, le J1 prévoyait uWSGI | À vérifier au premier déploiement, noter dans `architecture.md` | DEV | 🟠 |
-| **C9** | Volumes en base (estimation, à mesurer) : pour le 77 environ 16 000 lignes `fact_indicateur`, 113 000 `fact_semis`, 70 000 `fact_stade`, 73 000 `completude` ; la France environ 72 fois plus (1 à 2 Go) | Charger le 77, mesurer, relever le quota | DEV | 🟠 |
+| **C9** | Volumes en base : **mesurés le 04/12, voir §1 ter** (4,2 Go pour la France). Ancienne estimation : pour le 77 environ 16 000 lignes `fact_indicateur`, 113 000 `fact_semis`, 70 000 `fact_stade`, 73 000 `completude` ; la France environ 72 fois plus (1 à 2 Go) | Charger le 77, mesurer, relever le quota | DEV | 🟠 |
 
 ## 3. Données climatiques, licences, sources
 
