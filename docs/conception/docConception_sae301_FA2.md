@@ -1,0 +1,1457 @@
+# Document de conception · FLORA2050 · SAÉ 3.01 · Groupe FA2 · Jalon J2
+
+> Assemblé le 04/12/2026 depuis le commit `f421f59` par `scripts/assembler_conception.py`.
+> Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.
+
+## Sommaire
+
+1. [Architecture applicative](#partie-1)
+2. [Moteur phénologique, lecture multi-échelle et scoring](#partie-2)
+3. [Contrat d'interface DEV ↔ DATA](#partie-3)
+4. [Données personnelles (RGPD)](#partie-4)
+5. [Sources et licences](#partie-5)
+6. [Annexe A · Client de l'API Open-Meteo](#partie-6)
+7. [Annexe B · État d'avancement](#partie-7)
+8. [Annexe C · Décisions et points ouverts](#partie-8)
+
+---
+
+<a id="partie-1"></a>
+
+# 1. Architecture applicative
+
+*Source : `docs/conception/architecture.md`*
+
+> SAÉ 3.01 · Groupe FA2 · J2 · 20/11/2026
+> Reprend l'architecture du document d'analyse du J1 et l'adapte au modèle phénologique (`contratInterface.md`, `noteConception.md`).
+
+### 1. Vue d'ensemble
+
+```mermaid
+flowchart LR
+    subgraph Local["Poste de l'équipe (précalcul)"]
+        CLI["flora precalcul<br/>(commande Python)"]
+        API["Client Open-Meteo<br/>+ cache fichier"]
+        MOT["Moteur phénologique<br/>flora-data (flora_data)"]
+        CLI --> API --> MOT
+    end
+    OM[("Open-Meteo<br/>Climate API")]
+    API <-- HTTPS --> OM
+    MOT -- "faits (CSV → COPY)" --> PG
+    subgraph AD["AlwaysData"]
+        WEB["Flask (gunicorn ou uWSGI, point C8)<br/>routes · services · templates Jinja"]
+        PG[("PostgreSQL<br/>schéma en étoile")]
+        WEB -- "SQLAlchemy : SQL écrit à la main, paramètres liés" --> PG
+    end
+    NAV["Navigateur<br/>HTML · CSS · JS natif<br/>Leaflet · Chart.js"] -- HTTPS --> WEB
+```
+
+Deux chaînes séparées (le service FLORA-Data du §3.4, dans son propre dépôt, regroupe les adaptateurs de données et regroupera le moteur derrière une seule API) :
+- **Précalcul**, en local : appel de l'API, simulation des cycles, export des faits, import dans PostgreSQL. C'est la seule chaîne qui consomme du quota API.
+- **Consultation**, sur AlwaysData : Flask lit les tables de faits et rend les pages. **Aucun appel API, aucun calcul lourd** pendant la navigation.
+
+### 2. Choix techniques (repris du J1)
+
+| Couche | Choix | Justification |
+|---|---|---|
+| Back | Python 3 + Flask | Léger, compatible avec les 256 Mo de RAM d'AlwaysData. Kit de démarrage du prof. Même langage que le moteur DATA : intégration sans traduction. |
+| Base | 13 périodes : `fact_indicateur` ≈ 16 000 lignes, `fact_semis` ≈ 164 000, `fact_stade` (30 ans seulement) ≈ 151 000 | Compatible avec le quota : hypothèse de travail **2 Go** (décision C5, quota réel d'AlwaysData à relever) ; le 77 seul tient aussi dans l'offre gratuite de 100 Mo. Le détail par stade sur toutes les périodes (≈ 1,1 M lignes) ne le serait pas. |
+| Accès aux données | SQLAlchemy (déjà en place dans `app/config.py`), pilote psycopg. Requêtes du schéma en étoile **écrites à la main** avec `text()` et des paramètres liés. ORM possible pour les tables applicatives (compte, favoris). | On garde l'outillage de l'équipe tout en écrivant et en expliquant nous-mêmes les jointures en étoile, qui sont évaluées. Les paramètres liés empêchent l'injection SQL. |
+| Front | Jinja (rendu serveur) + CSS + JS natif | Pas de chaîne de build, HTML sémantique accessible, moins de surface d'attaque. |
+| Graphiques | Chart.js | Points, barres d'erreur, bandes (fourchettes). Chaque graphique est doublé d'un tableau pour l'accessibilité. |
+| Carte | Leaflet + OpenStreetMap + contours GeoJSON des communes | Polygones cliquables. Attribution OSM obligatoire. Information jamais portée par la couleur seule. Source des contours : IGN Admin Express (Licence Ouverte 2.0), mention « IGN – Admin Express » à afficher. |
+| Cache utilisateur | Flask-Caching (fichier, 3 600 s) | Après MVP (F10). Expiration gérée par la bibliothèque. |
+| Cache partagé | Tables `vue_partagee` + `favori` (PostgreSQL) | Après MVP (F9, F10). Un favori est un pointeur. |
+| Sécurité | Flask-Login, Flask-WTF (CSRF), argon2 | Après MVP (F9). On ne réinvente pas la cryptographie. |
+| Secrets | python-dotenv, `.env` hors Git | Aucune clé ni mot de passe dans le code ou le dépôt. |
+| Tests | pytest | Tests du moteur (résultats attendus écrits avant le code) et de l'application. |
+| Déploiement | AlwaysData, avec uWSGI (prévu au J1) ou gunicorn (déjà dans `requirements.txt`) | À vérifier au premier déploiement (point C8 de `points-ouverts.md`). |
+
+### 3. Ce qui change depuis le J1
+
+#### 3.1 Le point de grille devient l'unité de calcul
+
+| | J1 | J2 |
+|---|---|---|
+| Appel API | Par commune | Par **point de grille** (≈ 10 km) |
+| Faits stockés | Par commune | Par **point de grille** |
+| Affichage | Commune | Commune, par jointure `rattachement_commune` (commune × source → point) |
+| Département | Agrégation de points | **Répartition** des communes par verdict |
+
+Pourquoi :
+- plusieurs communes partagent le même point : calculer par commune referait le même calcul plusieurs fois et dupliquerait les lignes (≈ 500 communes pour ≈ 60 points dans le 77, à vérifier) ;
+- le volume de `fact_stade` est divisé d'autant, ce qui garde la base petite (le 77 tient dans les 100 Mo de l'offre gratuite, la France entière dans l'hypothèse de 2 Go de la décision C5) ;
+- le passage à la France entière ne change rien au code : le département reste un paramètre.
+
+#### 3.2 Le moteur phénologique est un module isolé
+
+Le moteur est un **paquet Python pur**, hébergé dans le dépôt **`sae301-flora-data`** (décision C4 du 03/12/2026) : il ne sera pas recopié dans le dépôt de l'application. Il ne connaît ni Flask, ni PostgreSQL, ni l'API. Il reçoit une série (format E1 du contrat) et un référentiel, et il renvoie des faits ou la trace d'un cycle (contrat, E5 et E6).
+
+Conséquences :
+- **testable seul** avec pytest et des séries synthétiques, sans base ni réseau ;
+- **une seule implémentation** des règles de noteConception §3 à §5, utilisée par le précalcul et, plus tard, par la vue « saison simulée » ;
+- DEV et DATA travaillent en parallèle : DATA développe le moteur sur l'échantillon de séries, DEV développe l'application sur des faits d'exemple au bon format.
+
+#### 3.3 Les tables de détail sont précalculées
+
+`fact_semis` (score selon la date de semis) et `fact_stade` (déroulé phase par phase) sont produites par le précalcul, comme `fact_indicateur`. La page résultat ne fait que des `SELECT`. Seule la saison simulée jour par jour (story 4.6, après MVP) serait calculée à la demande, à partir de séries en cache.
+
+#### 3.4 Service FLORA-Data : notre propre API de données et de calcul
+
+Pour sortir des quotas, prendre plusieurs sources et scénarios, et calculer les périodes libres et les saisons simulées, on crée un service séparé de l'application web.
+
+```mermaid
+flowchart LR
+    OM["Open-Meteo<br/>(API)"] --> AOM["Adaptateur<br/>Open-Meteo"]
+    DR["DRIAS-2020<br/>(NetCDF du portail)"] --> ADR["Adaptateur<br/>DRIAS"]
+    NX["NEX-GDDP-CMIP6<br/>(NetCDF, THREDDS)"] --> ANX["Adaptateur<br/>NEX-GDDP"]
+    AOM & ADR & ANX --> ST[("Séries normalisées<br/>format E1, Parquet<br/>par point × simulation")]
+    ST --> QC["Contrôle qualité<br/>bilan E3"] --> SV
+    ST --> SV["Service FLORA-Data<br/>(API HTTP)"]
+    MOT["Moteur flora.calcul"] --- SV
+    SV -- "précalcul : faits" --> PG[("PostgreSQL")]
+    WEB["Application web"] -- "période libre, saison simulée" --> SV
+    WEB --> PG
+```
+
+| Point d'entrée | Rôle | Réponse |
+|---|---|---|
+| `GET /series` | Série d'un point × simulation sur une plage | CSV ou JSON au format E1 |
+| `GET /simulations` | Sources, modèles et scénarios disponibles | JSON |
+| `GET /points` | Points de grille d'une source | JSON |
+| `GET /bilans` | Bilan de complétude d'une simulation (par point et par période) | CSV ou JSON au format E3 |
+| `GET /sante` | État du service | JSON |
+| `GET /evaluation` | Verdict, fenêtre et courbe de semis pour une **période libre** | JSON, mêmes champs que `fact_indicateur` et `fact_semis` |
+| `GET /cycle` | Trace d'une **saison simulée** (année, puis zoom mois, semaine, jour) | JSON `TraceCycle` (contrat E6) |
+
+**Dépôt séparé.** FLORA-Data vit dans son propre dépôt (`sae301-flora-data`), à côté de celui de l'application. On ne mélange pas le code de production de l'application web avec les briques d'extraction et leurs centaines de Go de données. Les deux dépôts ne se parlent que par le contrat d'interface (E1 à E3) et par cette API. Chacun a son `docker compose` : l'application joint FLORA-Data sur `FLORA_DATA_URL`.
+
+Règles :
+- **les adaptateurs** convertissent unités, noms de variables et grilles. Tout ce qui sort est au format E1 ;
+- **les séries sont stockées une fois**, en Parquet (compact, lecture rapide par point). Plus aucun appel externe après le téléchargement ;
+- **un seul contrôle qualité pour toutes les sources** : bilan E3 par point × simulation × période, sans jamais corriger une valeur ;
+- **une commune a un point par source**, car chaque source a sa grille (table de rattachement commune × source) ;
+- **les réponses à la demande sont mises en cache** : même requête, même réponse, sans recalcul ;
+- **sécurité** : paramètres validés contre la liste des points, des simulations et des cultures connus, limite de débit par client, pas de chemin de fichier construit à partir d'une saisie, accès en lecture seule aux séries.
+
+**Hébergement : décision C5 du 03/12/2026.** AlwaysData en offre gratuite (256 Mo de RAM, 100 Mo de disque) ne peut pas porter les séries de la France ; l'application et les faits précalculés vont sur AlwaysData (hypothèse de travail : 2 Go, quota réel à relever), le reste reste en local. Options étudiées : Les options :
+1. un serveur de l'IUT ou une VM ;
+2. une offre d'hébergement plus grande ;
+3. pour la SAÉ, le service tourne sur un poste de l'équipe pendant les démonstrations, et l'application en ligne se limite aux périodes précalculées.
+
+Dans tous les cas, l'application reste utilisable sans le service : les périodes de 30, 10 et 5 ans sont en base.
+
+#### 3.5 Lecture multi-échelle
+
+| Niveau | Où est la donnée |
+|---|---|
+| 30 ans (par défaut), avec détail par stade | Précalculé en base (`fact_indicateur`, `fact_semis`, `fact_stade`) |
+| 10 et 5 ans | Précalculé en base (`fact_indicateur`, `fact_semis`). Le détail par stade passe par le service. |
+| Période libre | Service FLORA-Data, `GET /evaluation` |
+| 1 an, puis mois, semaine, jour | Service FLORA-Data, `GET /cycle` |
+
+Le détail par stade n'est stocké que pour 30 ans : pour toutes les périodes, il dépasserait la place disponible (§6).
+
+### 4. Organisation du code
+
+On garde la structure déjà en place dans le dépôt (factory Flask et blueprints). **Le moteur n'est plus dans ce dépôt** : il vit dans `sae301-flora-data` avec ses tests (décision C4) ; l'application ne lit que les faits précalculés. Les adaptateurs de données sont aussi dans FLORA-Data (§3.4).
+
+```
+app.py                      # Point d'entrée (DevConfig / ProdConfig selon FLASK_ENV)
+app/                        # Application Flask (DEV)
+├── __init__.py             # create_app()
+├── config.py               # Configuration depuis les variables d'environnement (.env)
+├── extensions.py
+├── blueprints/
+│   ├── main/               # Accueil, carte, résultat, fiche culture, bilan commune
+│   └── auth/               # Compte et favoris (après MVP)
+├── models/                 # SQLAlchemy : requêtes en étoile écrites à la main (text()), modèles ORM du compte et des favoris
+├── services/               # Appels à FLORA-Data (période libre, saison simulée)
+└── templates/              # Vues Jinja (base.html commun)
+```
+
+Dans `sae301-flora-data` (à titre indicatif) : `flora_data/` contient les adaptateurs, le moteur (`simuler_cycle()`, `evaluer()`, règles, score) et `flora_data/tests/jeu_test_moteur/` (jeu de tests T20).
+
+
+Dépôt `sae301-flora-data` (local) :
+
+```
+flora_data/
+├── adaptateurs/            # open_meteo (+ client HTTP), nex_gddp, drias
+├── stockage.py             # Parquet par point × simulation, métadonnées, bilans
+├── qualite.py              # Bilan E3 commun à toutes les sources
+├── rattachement.py         # Commune × source → point (E2)
+├── outils/                 # Lignes de commande : import, rattachement, bilan
+└── api.py                  # /series, /simulations, /points, /bilans, /evaluation, /cycle
+```
+
+Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` = modèle.
+
+**Points à régler dans le code existant :**
+- **SQLite en développement.** `DevConfig` pointe sur `sqlite:///dev.db`, mais le schéma (`sql/`) utilise des fonctions propres à PostgreSQL (`percentile_disc` dans les vues, index partiels, expressions régulières dans les contraintes). Il faut aussi une base PostgreSQL en développement (locale ou AlwaysData), lue depuis `DATABASE_URL`. Il faut également ajouter `SQLAlchemy` (ou `Flask-SQLAlchemy`) et `psycopg` à `requirements.txt`, qui ne les contient pas encore.
+- `requirements.txt` contient gunicorn, alors que le J1 prévoyait uWSGI sur AlwaysData. Les deux peuvent fonctionner : à vérifier sur AlwaysData et à noter dans ce document.
+
+### 5. Pages et données lues
+
+| Page (maquette) | Données | Tables |
+|---|---|---|
+| Accueil | Cultures, horizons, communes | `dim_culture`, `dim_horizon`, `dim_commune` |
+| Carte (F1) | Verdict par commune | `v_verdict_commune` |
+| Résultat commune × culture | Verdict, accord, fenêtre de semis, courbe de semis, déroulé par stades, comparaison à la référence | `fact_indicateur`, `fact_semis`, `fact_stade` |
+| Fiche culture (F2) | Stades, règles, sources et statuts | `dim_stade`, `regle_stade` |
+| Bilan commune | Verdict de chaque culture | `v_verdict_commune` |
+| Compte (après MVP) | Email, favoris | `utilisateur`, `favori`, `vue_partagee` |
+
+### 6. Faisabilité
+
+| Contrainte | Estimation | Statut |
+|---|---|---|
+| Quota API | Série du 1990-07-01 au 2050-12-31 (≈ 22 100 jours), soit ≈ 1 580 appels pondérés par point × modèle. Pour ≈ 60 points × 7 modèles : **≈ 660 000 appels pondérés**, une seule fois, puis tout vient du cache. | Avec la clé de l'équipe (≈ 5 M/mois) : OK. Sans clé : hors de portée. Pour la France entière : millions d'appels, donc **sources téléchargeables** obligatoires (§3.4). |
+| Calcul | ≈ 60 points × 3 cultures × 7 modèles × ≈ 10 dates × 60 campagnes ≈ 760 000 cycles. Les périodes réutilisent les mêmes cycles. | Quelques minutes en local avec numpy. Hors serveur web. |
+| Base | ≈ 130 000 lignes dans `fact_stade`, quelques milliers ailleurs | Compatible avec le quota (voir §3.1). |
+| RAM serveur | Flask + SQLAlchemy, sans calcul | Compatible avec 256 Mo. |
+| Temps de page | `SELECT` indexés sur les clés de faits | Cible < 1 s par requête, < 3 s par page. |
+
+### 7. Risques d'architecture
+
+| Risque | Parade |
+|---|---|
+| Le référentiel par stades n'est pas prêt à temps | Le moteur et l'application avancent sur un référentiel de test, marqué comme tel, sans jamais l'afficher comme sourcé. |
+| Contours GeoJSON trop lourds pour la carte | Simplifier les géométries (mapshaper) et servir un fichier statique par département. |
+| Dérive entre le moteur et le contrat | Tests pytest écrits à partir des exemples de noteConception §4. Toute modification du contrat passe par une nouvelle version. |
+
+---
+
+<a id="partie-2"></a>
+
+# 2. Moteur phénologique, lecture multi-échelle et scoring
+
+*Source : `docs/conception/noteConception.md`*
+
+> SAÉ 3.01 « Climat & Cultures » · FLORA2050 · Groupe FA2 · J2
+> Ce document explique **comment** les résultats sont calculés et **pourquoi**. Les formats échangés entre pôles sont dans `contratInterface.md`. Le découpage technique est dans `architecture.md`.
+
+---
+
+### 1. Principes
+
+| # | Règle | Pourquoi |
+|---|---|---|
+| R1 | On agrège les **résultats**, jamais les **entrées** | Une « année moyenne » de températures lisse les gels et les canicules : aucun seuil ne se déclencherait plus. |
+| R2 | Le résultat affiché par défaut porte sur **30 ans** | C'est la durée qui sépare le signal climatique du hasard météo (§2). |
+| R3 | On donne une **fenêtre** de semis, jamais une date seule | Le maximum d'une courbe estimée est bruité. |
+| R4 | On montre toujours la **fourchette entre modèles** | Les modèles divergent fortement sur les extrêmes (8 à 38 jours de gel selon le modèle pour Melun 2049, J1). |
+| R5 (principe de conception) | Chaque période est comparée à une **référence de même durée** | On montre une évolution, pas une valeur absolue. |
+| R6 | On calcule au **point de grille** et on restitue à la **commune** | Plusieurs communes partagent un point. |
+| R7 | Aucun paramètre en dur | Tout est dans `param_calcul`, le référentiel ou `profil_score`. |
+| R8 (principe de conception) | On ne mélange jamais deux **sources** ni deux **scénarios** dans une même fourchette, et chaque résultat affiche sa source et son scénario | Un scénario est une hypothèse d'émissions différente ; deux sources n'ont ni les mêmes modèles ni la même correction (§8). |
+
+### 2. Lecture multi-échelle : 30 ans d'abord, puis zoom
+
+#### 2.1 Pourquoi 30 ans
+
+Le climat d'une période mélange deux choses :
+- **le signal** : le réchauffement, lent et régulier ;
+- **la variabilité naturelle** : le hasard du temps qu'il fait, qui peut aligner plusieurs hivers doux ou plusieurs étés pourris sans lien avec le réchauffement.
+
+Plus la période est courte, plus le hasard pèse. Pour la température annuelle, il domine les projections jusqu'à environ 15 ans, et plus longtemps encore pour la pluie, qui est plus chaotique. C'est pourquoi les études d'adaptation travaillent sur 30 ans, et c'est le niveau que l'application affiche en premier.
+
+#### 2.2 Les niveaux
+
+| Niveau | Ce que c'est | Calcul | Badge affiché |
+|---|---|---|---|
+| **30 ans** (par défaut) | Statistique sur 30 campagnes × n modèles | Précalculé | **Robuste**. C'est le résultat de référence. |
+| 10 ans | Statistique sur 10 campagnes × n modèles | Précalculé | **Indicatif**. Le hasard pèse. |
+| 5 ans | Statistique sur 5 campagnes × n modèles | Précalculé | **Fragile**. À lire comme une tendance, pas comme un résultat. |
+| Période libre `[a ; b]` | Même statistique, sur des années choisies par l'utilisateur | À la demande, par le service de calcul | Badge selon la durée (règle ci-dessous) |
+| 1 an | **Une saison simulée** par modèle, pas une statistique | À la demande (trace d'un cycle) | **Illustration**. Une année simulée n'est pas une prévision de cette année-là. |
+| Mois, semaine, jour | **Zoom dans une saison simulée** : stade en cours, jours critiques, températures | À la demande (trace d'un cycle) | **Illustration** |
+
+**Règle du badge**, la même pour les périodes standard et libres :
+- 30 ans ou plus : Robuste ;
+- 10 à 29 ans : Indicatif ;
+- 2 à 9 ans : Fragile ;
+- 1 an ou moins : Illustration.
+
+On affiche aussi toujours le nombre de **saisons simulées** (années × modèles). Par exemple, « 210 saisons simulées » pour 30 ans × 7 modèles.
+
+Au-dessus d'un an, on agrège des cycles. Sous l'année, on n'agrège plus rien : on **regarde à l'intérieur** d'une saison simulée. C'est pourquoi le mois, la semaine et le jour sont des zooms, pas des niveaux statistiques.
+
+#### 2.3 Ne pas perdre l'utilisateur : une réponse, puis des couches
+
+Sources, scénarios, modèles, périodes, stades, règles : tout montrer d'un coup ferait fuir un non-expert. On présente donc **une seule réponse**, et le reste en couches que l'utilisateur ouvre s'il le souhaite.
+
+| Couche | Public | Ce qu'on montre | Ce qu'on cache |
+|---|---|---|---|
+| **1. La réponse** (page résultat, par défaut) | Tout le monde | Le verdict sur 30 ans, la fenêtre de semis, **une phrase** qui dit pourquoi (le stade et le stress qui pèsent le plus) et **deux badges** : le **verdict** (Viable / À risque / Pas viable) et la **fiabilité** (Robuste / Indicatif / Fragile / Illustration) | Les sources, scénarios et modèles, résumés dans l'infobulle du badge de fiabilité |
+| **2. Comprendre** (déplier) | Producteur, élu curieux | Le déroulé phase par phase, l'évolution par rapport à 1991-2020, le zoom sur 10 ans, 5 ans ou une période libre | La comparaison détaillée des simulations |
+| **3. Explorer** (page dédiée) | Scientifique, étudiant | Les modèles, les scénarios et les sources côte à côte, la saison simulée jour par jour | Rien |
+
+**Réglages par défaut**, toujours visibles en une ligne discrète (« Source : … · Scénario : … · 7 modèles · 1991-2020 → 2021-2050 ») et modifiables dans la couche 3 :
+- **une source de référence** : Open-Meteo au MVP, DRIAS si on l'intègre, car il est corrigé sur les observations françaises ;
+- **un scénario de référence** : à aligner sur la Trajectoire de réchauffement de référence pour l'adaptation (TRACC), qui sert de référence officielle d'adaptation en France. C'est aussi celle de Climadiag.
+
+**Deux badges, deux questions différentes** (décision du 03/12/2026) :
+- le **badge de verdict** répond à « ma culture tiendra-t-elle ? » : `Viable`, `À risque` ou `Pas viable` (`VIABLE`, `A_RISQUE`, `NON_VIABLE`). C'est le gros badge, celui qu'on voit en premier ;
+- le **badge de fiabilité** répond à « puis-je me fier à ce verdict ? » : `Robuste`, `Indicatif`, `Fragile` ou `Illustration`, selon la durée de la période (règle du §2.2). Il reste visible à côté du verdict.
+
+**Pourquoi ce verdict ?** Si l'utilisateur veut comprendre, il déplie (couche 2) et voit les **indicateurs** (les règles par stade et leur niveau), les **périodes**, les **scores** et le **stade bloquant**. Il peut aussi **agir sur le résultat** avec ce que le modèle sait faire varier : la **date de semis** (la fenêtre de semis), la **culture** et sa précocité, la **période**, la **source** et le **scénario**. Il ne peut pas changer le climat.
+
+Au survol du badge de fiabilité, une phrase indique les accords, par exemple : « 6 modèles sur 7 donnent ce verdict ; DRIAS donne le même ; sur 30 ans ». Les accords entre modèles et entre sources **informent** : ils ne changent pas le niveau du badge, qui ne dépend que de la durée. L'utilisateur voit ainsi que le résultat a été vérifié de plusieurs façons, **sans voir 15 vues**.
+
+**On ne montre jamais 15 indicateurs.** La couche 1 cite uniquement le stade et la règle qui bloquent le plus. Les autres règles ne sont visibles qu'en dépliant le stade concerné, dans la couche 2.
+
+#### 2.4 Texte d'explication pour l'utilisateur
+
+Ce texte va dans la page explicative et dans l'infobulle du badge :
+
+> « Nous affichons d'abord le résultat sur 30 ans, parce qu'en climat une seule année ou une seule décennie peut être un coup de chance ou de malchance. Sur 30 ans et plusieurs modèles, ce hasard se compense et il reste la tendance due au changement climatique. Vous pouvez zoomer sur 10 ans, 5 ans, une période de votre choix, ou même suivre une saison simulée jour par jour pour comprendre le déroulé. Mais plus la période est courte, plus le résultat dépend du hasard. Une saison simulée montre ce qui *pourrait* arriver, pas ce qui *va* arriver. »
+
+### 3. Vocabulaire
+
+| Terme | Définition |
+|---|---|
+| **Stade** | Phase du cycle (levée, tallage, floraison, remplissage…), bornée par des codes BBCH |
+| **Degrés-jours** | Chaleur accumulée : chaque jour ajoute des degrés-jours selon la méthode de la culture (`SIMPLE` : `max(0, t_moy − t_base)` ; `PLAFOND` et `MIN_MAX` : voir §4). **Le jour du semis n'en ajoute pas** : le premier jour compté est le lendemain. On passe au stade suivant quand le stade a accumulé ses `dj_passage`. |
+| **Règle** | Condition climatique d'un stade, en deux niveaux : un test sur chaque jour, puis une limite sur l'ensemble du stade. Chaque règle appartient à une **famille** : `FROID`, `CHALEUR`, `EAU` ou `CYCLE`. |
+| **Cycle** | Une simulation : un semis, dans une saison simulée, déroulé jusqu'à la récolte ou jusqu'à la mort de la culture |
+| **Campagne** | Année de récolte. Semis d'automne N-1 ⇒ campagne N. |
+| **Période** | Ensemble de campagnes consécutives : 30, 10 ou 5 ans, ou libre |
+| **Simulation** | Une source × un modèle × un scénario (une ligne de `dim_modele`) |
+
+### 4. Déroulé d'un cycle
+
+1. On part d'une date de semis.
+2. Chaque jour, on ajoute les degrés-jours du jour au stade en cours, et on met à jour les règles de ce stade.
+3. Quand le stade a accumulé ses `dj_passage`, on le clôture et on évalue toutes ses règles.
+4. Si une règle **éliminatoire** atteint le niveau létal, la culture meurt : le cycle s'arrête à ce stade.
+5. Sinon, on continue jusqu'au dernier stade (la récolte).
+6. Si la culture n'a pas fini son cycle après `duree_max_cycle` jours, le cycle est « non bouclé » : il n'a pas fait assez chaud.
+
+Plus il fait chaud, plus les stades arrivent tôt. Les règles sont donc testées **sur la période réelle du stade dans chaque saison simulée**.
+
+**Une règle, deux niveaux.** Exemple, l'échaudage pendant le remplissage :
+- *le jour* : un jour est critique si `t_max > 25 °C` ;
+- *le stade* : on compte les jours critiques du stade et on compare à la limite `seuil_stade = 4`.
+
+Les agrégats possibles sont `nb_jours`, `max_consecutifs` (plus longue suite de jours critiques) et `cumul` (somme sur le stade). Le comparateur `ENTRE` compte les jours dans une plage, par exemple les jours vernalisants.
+
+**Méthode des degrés-jours** : on utilise **celle de la source** des `dj_passage`. On ne mélange pas des degrés-jours STICS avec une formule WOFOST. Trois méthodes, car les sources du référentiel n'utilisent pas la même :
+- `SIMPLE` : `max(0, t_moy − t_base)` ;
+- `PLAFOND` : `max(0, min(t_moy, t_plafond) − t_base)`, la température **moyenne** plafonnée (blé : base 0, plafond 25 ; calendrier des Chambres d'agriculture) ;
+- `MIN_MAX` : `max(0, (t_min + min(t_max, t_plafond)) / 2 − t_base)` (maïs : base 6, plafond 30 ; ARVALIS, Lorgeou).
+
+**Décision (03/12/2026)** : `methode_dj` est une **colonne de `dim_culture`**, pas un paramètre global, car le blé et le maïs n'ont pas la même méthode. Valeurs du référentiel candidat : blé `PLAFOND` (base 0, plafond 25 °C), maïs `MIN_MAX` (base 6, plafond 30 °C), tournesol `SIMPLE`. Elles viennent des sources citées par chaque culture et restent à relire par DATA.
+
+### 5. Niveaux, score et profils
+
+#### 5.1 Niveau d'une règle
+
+On compare l'agrégat `A` du stade à sa limite `S`. L'écart `e` est positif quand on est du mauvais côté :
+- maximum toléré : `e = (A − S) / S` ;
+- minimum requis : `e = (S − A) / S`.
+
+| Niveau | Condition (marges par défaut) |
+|---|---|
+| `OK` | `e < −10 %` |
+| `RISQUE` | de −10 % à +25 % |
+| `CRITIQUE` | de +25 % à +50 %, ou au-delà pour une règle non éliminatoire |
+| `LETAL` | au-delà de +50 %, **règle éliminatoire seulement**. La culture meurt. |
+
+Avec 4 jours d'échaudage tolérés :
+
+| Jours observés | 3 | 4 | 6 | 7 |
+|---|---|---|---|---|
+| Niveau | OK | RISQUE | CRITIQUE | LETAL |
+
+**Marges absolues** (`type_marge = ABSOLUE`). Même règle, **sans la division par `S`** : `e = A − S` (« maximum toléré ») ou `e = S − A` (« minimum requis »), dans l'unité de l'agrégat (jours, °C, mm). `OK` si `e < −m_risque`, `RISQUE` si `e ≤ m_critique`, `CRITIQUE` si `e ≤ m_letal` ou si la règle n'est pas éliminatoire, `LETAL` au-delà. Avec `m = marge relative × S`, on retrouve **exactement** les niveaux relatifs : pour `S = 4`, des marges `0,4 / 1 / 2` donnent les mêmes niveaux que `10 % / 25 % / 50 %` (3 jours OK, 4 et 5 RISQUE, 6 CRITIQUE, 7 LETAL).
+
+**Pas de `S = 0`.** Avec `S = 0` et `A = 0`, `e = 0` n'est pas inférieur à `−m_risque` : la règle donnerait `RISQUE` alors qu'aucun jour de stress n'a eu lieu. Pour « aucun jour toléré », on écrit `seuil_stade = 0,5` avec des marges absolues (`0 / 1 / 2` : 0 jour OK, 1 jour RISQUE, 2 jours CRITIQUE ; ou `0 / 0 / 0` pour une règle éliminatoire : 1 jour tue la culture).
+
+#### 5.2 Score d'un cycle
+
+```
+score_cycle = 100 × Π sur les règles r  ( 1 − min(1, poids[culture, famille(r)] × pénalité[niveau(r)]) )
+```
+
+| Niveau | Pénalité de base (`param_calcul`) |
+|---|---|
+| OK | 0 |
+| RISQUE | 0,30 |
+| CRITIQUE | 0,70 |
+| LETAL | le cycle vaut 0 |
+
+Le **poids** vient de `profil_score`. Il vaut 1 si la culture n'a pas encore de profil calibré. Lecture :
+- avec des poids de 1, un seul RISQUE donne 70 et un seul CRITIQUE donne 30 ;
+- deux RISQUE donnent 49 : des stress modérés qui s'additionnent pèsent, sans jamais descendre sous 0 ;
+- un poids `EAU` de 1,5 fait passer un RISQUE hydrique de 70 à 55 ;
+- la pénalité est plafonnée à 1 (facteur 0, score 0) : avec le poids, un CRITIQUE (0,70) y arrive dès un poids supérieur à 1,43, et un RISQUE (0,30) dès 3,34. Un poids élevé rend donc une règle aussi destructrice qu'un LETAL **sans que le cycle soit compté comme mort**. À garder en tête en calibrant (le schéma accepte des poids jusqu'à 5).
+
+#### 5.3 Date de semis, fenêtre et verdict
+
+Pour un point, une culture, une période et une simulation, on simule un cycle par campagne et par date de semis. On teste les dates de semis de `semis_min` à `semis_max`, tous les `pas_semis` jours.
+- `score(date)` est la moyenne des scores des cycles évaluables ;
+- `proba_reussite(date)` est la part des cycles qui ne sont pas morts.
+
+On en tire :
+- la **fenêtre de semis** : le plus grand bloc de dates **contiguës** dont le score est au moins égal au meilleur score moins 10 points ;
+- le **verdict d'une simulation**, lu sur le meilleur score :
+
+| Meilleur score | Verdict |
+|---|---|
+| ≥ 80 | `VIABLE` |
+| ≥ 50 et < 80 | `A_RISQUE` |
+| < 50 | `NON_VIABLE` (« non viable, même au meilleur moment ») |
+| moins de 70 % de cycles évaluables | `NON_EVALUABLE` |
+| complétude de la simulation **sur l'horizon** sous `horizon_vote_min` (93 %) | `NON_EVALUABLE` : elle ne vote pas pour cet horizon (décision D2, par exemple `EC_Earth3P_HR` sur 2041-2050, complétude 90,5 %) |
+
+- le **verdict affiché** : la médiane des simulations retenues **d'une même source**. À égalité, on retient le moins favorable. On affiche aussi l'accord et la fourchette. C'est implémenté et testé dans `v_verdict_commune`.
+
+#### 5.4 Calibration : profils de score par culture
+
+Les marges, les pénalités, les poids et les seuils de verdict sont **calibrés sur le passé**, culture par culture, sur **toute la France métropolitaine**.
+
+1. **Climat réellement observé.** Un modèle climatique ne reproduit pas les vraies années : son « 2016 » n'est pas le vrai 2016. On fait donc tourner le moteur sur des **observations**, campagne par campagne, pour chaque département. La réanalyse SAFRAN de Météo-France couvre la France à 8 km, et c'est elle qui sert à corriger DRIAS (§8) : on calibre et on projette donc sur la même base. Licence Ouverte 2.0 (Météo-France), accès obtenu (§10).
+2. **Rendements réellement observés.** On prend les rendements départementaux de Schauberger et al. (jusqu'en 2018) et de la Statistique agricole annuelle d'Agreste (ensuite), pour tous les départements où la culture occupe une surface significative. On retire leur tendance de long terme (progrès génétique, pratiques) pour garder **l'anomalie de chaque année**.
+3. **Comparaison.** Pour chaque culture, on compare le score du moteur de chaque campagne et de chaque département à l'anomalie de rendement. Un bon réglage donne un score bas les années de mauvais rendement.
+4. **Réglage.** On cherche, culture par culture, ce qui sépare le mieux les campagnes de perte (rendement au moins 10 % sous la tendance du département) des autres, mesuré par l'AUC avec des intervalles par rééchantillonnage des années. On cale en laissant de côté une année, puis un bloc de départements. Si l'AUC ne se distingue pas du hasard (cas du blé, `plan-calage-seuils-par-stade.md` §15), le score reste **indicatif**.
+5. **Résultat.** Un **profil par culture**, enregistré dans `profil_score` avec la période et la zone de calibration. Par exemple, une culture qui perd du rendement surtout les années sèches prendra un poids `EAU` élevé.
+6. **Contrôle.** Sur la référence 1991-2020, une culture bien implantée dans une région, comme le blé tendre dans le Bassin parisien, doit sortir `VIABLE`.
+
+> Limite à assumer : une partie des mauvaises années vient de causes que le moteur ne voit pas (maladies, excès d'eau, pratiques). La calibration vise donc l'**ordre** des années, pas les quintaux.
+
+#### 5.5 Validation des dates de stades
+
+Deuxième contrôle, indépendant du score : **les stades tombent-ils au bon moment de l'année ?** Climadiag Agriculture simule des dates de stades pour le blé et le maïs à partir d'une commune et d'une date de semis. On place notre moteur dans les mêmes conditions et on compare. Si Climadiag met la floraison du blé fin mai et nous mi-avril, nos `dj_passage` ou notre `t_base` sont faux. On corrige le référentiel **avant** la calibration du score. Climadiag sert de témoin, jamais de source.
+
+### 6. Données manquantes
+
+- La complétude se calcule **règle par règle**. Une règle est évaluable si au moins 93 % des jours de son stade ont toutes ses variables ; « avec réserve » de 86 à 92 % ; non évaluable en dessous. Un **stade** est évaluable si **toutes** ses règles le sont (c'est sa règle la moins complète qui décide).
+- Un **cycle** est non évaluable si l'un de ses stades l'est **avant** que la culture ne soit morte.
+- La complétude d'une règle se compte sur les jours où **toutes** ses variables sont présentes.
+- Si `t_min > t_max`, le jour est **incohérent** : `t_min`, `t_max` et `t_moy` de ce jour sont traitées comme **manquantes**, et l'anomalie est comptée. Elles n'apportent aucun degré-jour et baissent la complétude des règles qui les utilisent (tests T10).
+- Si `t_min` et `t_max` sont cohérentes mais que `t_moy` est absente ou sort de `[t_min ; t_max]`, le moteur prend `(t_min + t_max) / 2` pour ce jour et compte l'anomalie (T07).
+- Un jour **sans la température nécessaire** (absent, ou devenu manquant ci-dessus) n'apporte **aucun degré-jour** : on n'extrapole pas (T11). `SIMPLE` et `PLAFOND` ont besoin de `t_moy`, `MIN_MAX` de `t_min` et `t_max`.
+
+### 7. Paramètres (`param_calcul`)
+
+| Clé | Défaut | Section |
+|---|---|---|
+| `marge_rel_risque`, `marge_rel_critique`, `marge_rel_letal` | 0,10 · 0,25 · 0,50 | §5.1 |
+| `penalite_risque`, `penalite_critique` | 0,30 · 0,70 | §5.2 |
+| `pas_semis` | 7 jours | §5.3 |
+| `tolerance_fenetre` | 10 points | §5.3 |
+| `verdict_viable_min`, `verdict_risque_min` | 80 · 50 | §5.3 |
+| `evaluable_min_pct` | 70 | §5.3 |
+| `stade_calculable_min`, `stade_reserve_min` | 93 · 86 | §6 |
+| `horizon_vote_min` | 93 | §5.3 |
+| `methode_dj` | **par culture** (colonne de `dim_culture`) : `SIMPLE`, `PLAFOND` ou `MIN_MAX`, celle de la source des `dj_passage` | §4 |
+
+Ces valeurs sont des **points de départ** : la calibration (§5.4) les remplace.
+
+### 8. Sources de données climatiques
+
+#### 8.1 Comparatif
+
+| | Open-Meteo (actuel) | DRIAS-2020 | NEX-GDDP-CMIP6 |
+|---|---|---|---|
+| Producteur | Open-Meteo, à partir de CMIP6 HighResMIP | Météo-France, à partir d'Euro-Cordex (CMIP5) | NASA, à partir de CMIP6 ScenarioMIP |
+| Modèles | 7 | 12 couples modèle global / modèle régional | 35 annoncés (Tech Note v2) ; 30 importés |
+| Scénarios | 1, proche du RCP 8.5 | RCP 2.6, 4.5 et 8.5 | 4 SSP annoncés (Tech Note v2) ; SSP2-4.5 et SSP5-8.5 importés |
+| Période | 1950-2050 | 1950-2100 | 1950-2100 |
+| Grille | ≈ 10 km (réduction statistique sur ERA5-Land) | 8 km, grille SAFRAN | ≈ 25 km |
+| Correction de biais | Linéaire, mensuelle | ADAMONT, à partir des **observations SAFRAN** | BCSD |
+| Unités | °C, mm | K, kg·m⁻²·s⁻¹ | K, kg·m⁻²·s⁻¹ |
+| Accès | API HTTP, quota d'appels | Compte, commande sur le portail, CSV ou NetCDF | Fichiers NetCDF publics (AWS S3 sans compte, ou THREDDS avec découpage géographique) |
+| Quota | Oui | Pas de quota d'appels documenté, à vérifier | Aucun : téléchargement de fichiers |
+
+#### 8.2 « Le même modèle des deux côtés » : impossible, et comment on s'en protège
+
+Les trois sources **ne contiennent pas les mêmes données**, même quand les noms se ressemblent :
+- Open-Meteo sert `MPI_ESM1_2_XR` et `MRI_AGCM3_2_S` (expérience HighResMIP) ;
+- NEX-GDDP sert `MPI-ESM1-2-HR` et `MRI-ESM2-0` (expérience ScenarioMIP) ;
+- DRIAS-2020 sert des couples Euro-Cordex de la génération CMIP5.
+
+Ce ne sont ni les mêmes versions de modèles, ni les mêmes simulations, ni la même correction, ni la même grille. Un même point et une même année donneront des valeurs différentes, et c'est normal.
+
+D'où les règles suivantes :
+1. **Une simulation = source × modèle × scénario**, une ligne de `dim_modele`. On ne confond jamais deux sources.
+2. **Une fourchette ne mélange jamais deux sources ni deux scénarios** (R8). Chaque couple source × scénario a sa propre fourchette et son propre verdict médian. Un scénario n'est pas un « cas meilleur » à moyenner avec un « cas pire » : c'est une autre hypothèse sur les émissions futures. On compare les scénarios **côte à côte et nommés**, jamais mélangés.
+   - Si une donnée n'existe que dans une source (par exemple le vent de NEX-GDDP pour le gel radiatif), on ne l'utilise que pour les résultats de **cette** source, et on l'écrit.
+3. **Comparer les sources devient un test de robustesse.** Si Open-Meteo et DRIAS donnent le même verdict avec des modèles et des corrections différents, le résultat est solide. S'ils divergent, on l'affiche.
+4. **Le format de sortie, lui, est identique** : chaque source passe par un **adaptateur** qui produit des séries au format E1 du contrat (°C, mm/jour, une ligne par jour). Le moteur ne sait pas d'où viennent les données.
+5. **Les points de grille dépendent de la source.** Une commune est rattachée au point le plus proche **dans chaque source**.
+
+#### 8.3 Pourquoi viser les sources téléchargeables
+
+- **Plus de quota** : on télécharge une fois, on calcule en local.
+- **Plus de modèles et plusieurs scénarios.**
+- **Au-delà de 2050**, jusqu'en 2100.
+- **La France entière devient réaliste.** Avec l'API Open-Meteo, chaque point × modèle coûte environ 1 600 appels pondérés (série 1990-2050). Pour plusieurs milliers de points en France, on arrive à des millions d'appels.
+- **Une meilleure correction pour la France** avec DRIAS, calée sur les observations SAFRAN, celles-là mêmes qui servent à la calibration (§5.4).
+
+**Volume à prévoir pour la France métropolitaine** (ordre de grandeur, 4 variables journalières en nombres flottants sur 4 octets, sans compression) :
+
+| Source | Calcul | Volume brut |
+|---|---|---|
+| NEX-GDDP-CMIP6 | ≈ 2 600 mailles de 0,25° × ≈ 86 600 jours (historique 1950-2014 + 2 scénarios 2015-2100) × 16 octets ≈ 3,6 Go par modèle, × 35 modèles | ≈ 125 Go |
+| DRIAS-2020 | 8 981 points × ≈ 54 800 jours (1951-2100) × 16 octets ≈ 7,9 Go par simulation, × une trentaine de simulations (une partie de l'historique est partagée) | ≈ 200 Go |
+
+Soit environ 300 Go bruts, et nettement moins une fois compressés en Parquet : c'est compatible avec un stockage de 500 Go. Ces chiffres sont à confirmer par un premier téléchargement (T28, T29).
+
+> On télécharge les **sorties** des modèles climatiques, pas les modèles eux-mêmes. Faire tourner un modèle CMIP6 demande un supercalculateur et des mois de calcul. Ce sont ses sorties journalières qui sont publiées, et c'est tout ce dont le moteur a besoin.
+
+C'est le rôle du **service FLORA-Data** (`architecture.md` §3.4) : notre propre API, qui sert les séries de toutes les sources au même format et lance le moteur à la demande.
+
+### 9. Autres limites et pistes
+
+#### 9.1 Gel radiatif et échelle
+
+Le `t_min` d'une maille n'est pas la température au niveau de la plante. Par nuit claire et sans vent, l'air au ras du sol devient nettement plus froid qu'à 2 m.
+
+Ce qui nous protège en grande partie : **les seuils agronomiques sont exprimés « sous abri »**, c'est-à-dire à 2 m, la même hauteur que le `t_min` des modèles. Par exemple, une journée à −4 °C à −5 °C peut endommager les épis d'une céréale qui a dépassé le stade épi 1 cm (ARVALIS). **Point à vérifier source par source** : la page ARVALIS ne précise pas « sous abri ».
+
+**Règle de sourcing** : un seuil de gel n'entre dans le référentiel que s'il est exprimé sous abri, ce qui doit être noté dans `source_ref`.
+
+Restent l'écart entre une maille et une parcelle (bas-fonds, combes), et les nuits radiatives elles-mêmes. Piste : NEX-GDDP fournit aussi le vent et le rayonnement infrarouge descendant au pas journalier, de quoi construire un indicateur de « nuit propice au gel radiatif ».
+
+#### 9.2 Sol, variétés, irrigation
+
+| Élément | Donnée | Usage | Priorité |
+|---|---|---|---|
+| **Sol** | Carte de la réserve utile en eau issue de la Base de données géographique des sols de France (INRAE, 1/1 000 000, classe dominante par unité de sol) | **Bilan hydrique par stade** : réserve du sol + pluie − évapotranspiration (formule de Hargreaves : température min/max et latitude). Le stress `EAU` devient un vrai déficit hydrique au lieu d'un simple cumul de pluie. Chaque point de grille reçoit la réserve utile des sols agricoles de sa maille. | **Haute** |
+| **Variétés** | Groupes de précocité (Arvalis, Terres Inovia) | Un jeu de `dj_passage` par précocité, donc une variété précoce et une tardive à comparer | Moyenne |
+| **Irrigation** | Pas de donnée parcellaire simple | Un mode « irrigué » qui désactive les règles `EAU`, présenté comme **option d'adaptation** (F8) et non comme un état réel | Basse |
+
+### 10. Points à vérifier
+
+- [x] Fin réelle de la plage Open-Meteo : **2050-12-31 pour 6 modèles sur 7**, *constaté par nos requêtes le 28/11 (T14)* ; **la documentation d'Open-Meteo indique `until 2050-01-01`** : à revérifier avant chaque précalcul ; `EC_Earth3P_HR` s'arrête au **2050-01-01**. Conséquence : on garde l'horizon 2041-2050 ; pour EC_Earth3P_HR il est `AVEC_RESERVE` (90,5 %) et 2046-2050 est `NON_EVALUABLE` (vérifié par `verifier_couverture`, FLORA-Data `plans-action.md` 1.4 et 1.11).
+- [x] Les 7 modèles Open-Meteo répondent tous au format attendu : 7 modèles × 6 399 points = 44 793 séries, 0 erreur. Deux réserves à trancher par DATA : `FGOALS_f3_H` (0,19 % de jours incohérents, `t_min > t_max`) et `EC_Earth3P_HR` (fin 2050-01-01), voir `transmission-data.md` de FLORA-Data.
+- [~] DRIAS-2020 : format **NetCDF et non CSV** (grille 12 × 17 sur le 77, `K` et `kg.m-2.s-1`, conforme à l'adaptateur) ; limite : **une seule requête de données quotidiennes par commande**, livraison en zip ; ALADIN63 RCP4.5 et RCP8.5 importés pour la France. **Conditions d'utilisation : non relevées**, à lire sur le portail avant publication.
+- [~] NEX-GDDP-CMIP6 : volume mesuré pour la France, 5 modèles × 2 scénarios = 37 Go (22 Go de séries + 15 Go de brut effaçable), environ 1 h par simulation ; 30 modèles et 59 simulations importés depuis. **Licence** : les fichiers annoncent CC-BY-SA 4.0 (trois sur quatre) ou CC-BY 4.0 ; le registre AWS indique **CC0** (depuis septembre 2022, d'après l'audit du 03/12, à relire sur le registre). Dans le doute, on cite NASA NEX-GDDP-CMIP6 et les modèles CMIP6 utilisés, ce qui satisfait aussi CC-BY.
+- [x] Accès aux observations et aux rendements : SAFRAN « SIM quotidienne » (Météo-France, Licence Ouverte 2.0), 9 892 points, 1990-2025 ; Agreste SAA départemental, blé, maïs, colza et tournesol, **2010-2025** (aucun fichier départemental plus ancien trouvé ; avant 2019, le calage utilise Schauberger et al. 2022 et comble ses trous avec Agreste). Contours : IGN Admin Express, **Licence Ouverte 2.0**. Sources à citer sur l'application (page « Sources et licences », mentions exactes : « Source : Météo-France », « IGN – Admin Express », Open-Meteo et CMIP6).
+- [ ] Stades, `dj_passage` et règles par stade sourcés pour le blé tendre d'hiver et le maïs grain, avec des seuils de gel sous abri. **Ouvert** : un référentiel candidat existe (`sql/04_referentiel_candidat.sql`, fichiers plante STICS 10.5.0) mais toutes ses lignes sont `est_test = true`, `seuil_stade` est « calculé, non sourcé », et `methode_dj` est renseignée **par culture** (blé `PLAFOND`, maïs `MIN_MAX`, tournesol `SIMPLE`, voir §4), à confirmer par DATA. Reste à sourcer : `seuil_stade`, la relecture par une personne, et les stades du blé.
+- [x] Carte de réserve utile : carte à 90 m en mm (Román Dobarco et al., doi 10.15454/9IRARJ, Licence Ouverte 2.0), préférée à la carte par classes BDGSF ; passage à la commune puis au point par `reserve_utile_commune.csv` et `reserve_utile_point_<SOURCE>.csv`. Limites : 360 communes sans valeur (toute la Corse) ; moyenne sur tous les sols, pas seulement agricoles.
+
+---
+
+<a id="partie-3"></a>
+
+# 3. Contrat d'interface DEV ↔ DATA
+
+*Source : `docs/conception/contratInterface.md`*
+
+> SAÉ 3.01 « Climat & Cultures » · FLORA2050 · Groupe FA2
+> Ce document fixe **ce que chaque pôle livre à l'autre** : contenu, format, clés, garanties. Il ne décrit pas la méthode de calcul (voir `noteConception.md`).
+> Toute modification est validée par les deux pôles et donne une nouvelle version, figée par un tag Git.
+
+---
+
+### 1. Parties et échanges
+
+| # | De → vers | Quoi | Support |
+|---|---|---|---|
+| E1 | DEV → DATA | Séries climatiques journalières | CSV |
+| E2 | DEV → DATA | Points de grille et rattachement des communes | CSV |
+| E3 | DEV → DATA | Bilan de complétude des séries | CSV |
+| E4 | DATA → DEV | Référentiel phénologique (cultures, stades, règles) | Tables PostgreSQL |
+| E5 | DATA → DEV | Résultats (faits et vues de restitution) | Tables et vues PostgreSQL |
+| E6 | DATA → DEV | Module de calcul | Paquet Python `flora.calcul` (aujourd'hui `flora_data.moteur` et `flora_data.precalcul`) |
+
+Le schéma SQL de référence est `sql/01_schema.sql`. En cas de désaccord entre ce document et le script, **le script fait foi** et ce document est corrigé.
+
+### 2. Conventions communes
+
+| Sujet | Règle |
+|---|---|
+| Encodage | UTF-8 sans BOM |
+| CSV | En-tête obligatoire, séparateur `;`, décimale `.`, pas de séparateur de milliers |
+| Valeur absente | Champ **vide** (lu comme NULL par `COPY ... CSV`). Jamais `NULL`, `NA`, `-999` ni `0` |
+| Dates | `AAAA-MM-JJ` dans les fichiers. Dans les tables de résultats, jour de l'année `1`-`365` (calendrier de 365 jours) |
+| Unités | °C, mm, jours, degrés-jours (°C·j). Toujours celles de ce document, jamais converties en route |
+| Code commune | Code INSEE, `VARCHAR(5)`, jamais un entier (zéros en tête, `2A`, `2B`) |
+| Modèle | Code exact de la source de données, par exemple `MRI_AGCM3_2_S` |
+| Identifiant de point | `P_{lat}_{lon}`, coordonnées **renvoyées par la source**, avec autant de décimales que la grille l'exige : 2 pour Open-Meteo (`P_48.54_2.66`), 3 pour NEX-GDDP et DRIAS (`P_48.375_2.625`). Un point appartient à une seule source |
+
+### 3. E1 · Séries climatiques (DEV → DATA)
+
+Fichier `serie_{id_point}_{modele}_{scenario}.csv`, un fichier par point × modèle × scénario, série **continue** sur toute la plage demandée.
+
+| Champ | Type | Unité | Obligatoire |
+|---|---|---|---|
+| `id_point` | VARCHAR(20) | – | oui |
+| `source` | VARCHAR(20) | – | oui, par exemple `OPEN_METEO` |
+| `modele` | VARCHAR(60) | – | oui (les couples DRIAS GCM_RCM dépassent 30 caractères) |
+| `scenario` | VARCHAR(10) | – | oui, par exemple `HIGHRESMIP` ou `SSP585` |
+| `date` | DATE | – | oui |
+| `t_min` | NUMERIC(5,2) | °C | non (vide si absente) |
+| `t_max` | NUMERIC(5,2) | °C | non |
+| `t_moy` | NUMERIC(5,2) | °C | non |
+| `precip` | NUMERIC(6,2) | mm/jour | non |
+
+```csv
+id_point;source;modele;scenario;date;t_min;t_max;t_moy;precip
+P_48.54_2.66;OPEN_METEO;MRI_AGCM3_2_S;HIGHRESMIP;2049-01-01;-1.20;4.80;1.70;0.00
+P_48.54_2.66;OPEN_METEO;MRI_AGCM3_2_S;HIGHRESMIP;2049-01-02;0.40;6.10;3.20;2.30
+P_48.54_2.66;OPEN_METEO;MRI_AGCM3_2_S;HIGHRESMIP;2049-01-03;;5.90;2.80;1.10
+```
+
+**Plage livrée.** Si la plus ancienne période commence à la campagne `a` et la plus récente finit à la campagne `b`, la série couvre du `a-1-07-01` au `b-12-31`. Le 1er juillet de l'année précédente permet de couvrir les semis d'automne. Avec les périodes actuelles, cela donne du 1990-07-01 au 2050-12-31.
+
+**Toutes les sources au même format.** Que la donnée vienne d'Open-Meteo, de DRIAS ou de NEX-GDDP, DEV la convertit en °C et en mm/jour, au format ci-dessus. Le champ `source` dit d'où elle vient.
+
+**Garanties de DEV :**
+- une ligne par jour, sans doublon, triée par date ;
+- les valeurs sont **celles de la source, jamais corrigées** : DEV signale les anomalies dans E3, il ne les répare pas ;
+- les coordonnées de `id_point` sont celles **renvoyées** par la source.
+
+### 4. E2 · Points et communes (DEV → DATA)
+
+Un jeu de fichiers **par source**, car chaque source a sa propre grille : une commune a un point par source (`reference/<SOURCE>/` dans FLORA-Data).
+
+`point_grille.csv`
+
+| Champ | Type | Description |
+|---|---|---|
+| `id_point` | VARCHAR(20) | Clé |
+| `source` | VARCHAR(20) | `OPEN_METEO`, `NEX_GDDP` ou `DRIAS` |
+| `lat_api`, `lon_api` | NUMERIC(7,4) | Coordonnées renvoyées par la source |
+| `altitude_m` | NUMERIC(6,1) | Altitude renvoyée par la source, vide si absente |
+
+`commune_point.csv`
+
+| Champ | Type | Description |
+|---|---|---|
+| `code_insee` | VARCHAR(5) | Clé |
+| `nom` | VARCHAR(100) | |
+| `code_dept` | VARCHAR(3) | |
+| `lat_centre`, `lon_centre` | NUMERIC(7,4) | Centre de la commune |
+| `source` | VARCHAR(20) | Source du point |
+| `id_point` | VARCHAR(20) | Point rattaché : celui que renvoie l'API (Open-Meteo), sinon le point de la grille le plus proche du centre |
+| `distance_km` | NUMERIC(5,2) | Distance centre → point |
+
+**Garanties :** chaque `id_point` de `commune_point.csv` existe dans le `point_grille.csv` de la même source ; une commune a au plus une ligne par source.
+
+### 5. E3 · Bilan de complétude (DEV → DATA)
+
+`bilan_completude.csv`, une ligne par point × modèle × scénario × horizon.
+
+| Champ | Type | Définition |
+|---|---|---|
+| `id_point`, `source`, `modele`, `scenario`, `periode` | VARCHAR | Clé, `periode` au format `2021-2050` |
+| `n_attendues` | INTEGER | Nombre de jours de la plage de l'horizon (années bissextiles comprises) |
+| `n_presentes` | INTEGER | Jours présents, sans doublon, dans la plage |
+| `n_doublons`, `n_hors_plage` | INTEGER | Lignes écartées |
+| `t_dates` | NUMERIC(5,1) | `n_presentes / n_attendues × 100` |
+| `t_t_min`, `t_t_max`, `t_t_moy`, `t_precip` | NUMERIC(5,1) | Jours où la variable est renseignée `/ n_attendues × 100` |
+| `n_incoherences` | INTEGER | Jours où `t_moy` sort de `[t_min ; t_max]`, ou `t_min > t_max`, ou `precip < 0`, ou une valeur invraisemblable : température hors `[-60 ; 60]` °C, `precip > 500` mm (presque toujours une erreur d'unité) |
+| `commentaire` | TEXT | Détail des anomalies (20 premières), par exemple `2049-08-15 (t_moy > t_max)`, précédé d'une note si le calendrier du modèle n'a pas de 29 février ou compte 360 jours : ces jours manquent par construction |
+
+Le bilan est le **même pour toutes les sources** (`flora_data/qualite.py` dans FLORA-Data). Il est produit pour chaque horizon de `dim_horizon` que la série couvre au moins un an, et servi aussi par `GET /bilans`. Les valeurs ne sont jamais corrigées.
+
+### 6. E4 · Référentiel phénologique (DATA → DEV)
+
+Tables `dim_culture`, `dim_stade`, `regle_stade` et `profil_score` du schéma. DEV les lit pour la fiche culture et **ne les écrit jamais**.
+
+| Garantie de DATA | Vérifiée par |
+|---|---|
+| Une ligne réelle a une source primaire, un lien et un relecteur | Contrainte `ck_*_tracabilite` |
+| Les lignes de développement sont marquées `est_test = true`, et DEV ne les affiche jamais comme sourcées | Colonne `est_test` |
+| Les stades d'une culture sont numérotés `1..n` sans doublon | Contrainte `UNIQUE (id_culture, ordre)` |
+| `statut_source` vaut `VERIFIEE`, `UNIQUE`, `CONTRADICTOIRE` ou `NON_TROUVEE` | Contrainte CHECK |
+
+Champs affichés par la fiche culture :
+
+| Table | Champs |
+|---|---|
+| `dim_culture` | `nom`, `type_cycle`, `saison`, `type_varietal`, `t_base`, `t_plafond`, `methode_dj` (`SIMPLE`, `PLAFOND`, `MIN_MAX`), `semis_min`, `semis_max`, `duree_max_cycle`, traçabilité |
+| `dim_stade` | `ordre`, `nom_stade`, `bbch_debut`, `bbch_fin`, `dj_passage`, traçabilité |
+| `regle_stade` | `code`, `famille`, `variable`, `comparateur`, `seuil_jour`, `seuil_jour_2`, `agregat`, `seuil_stade`, `sens`, `eliminatoire`, `statut_source`, traçabilité (les marges `type_marge`, `m_risque`, `m_critique`, `m_letal` sont lues par le module de calcul, pas par la fiche) |
+| `profil_score` | `famille`, `poids`, `methode` (`DEFAUT` ou `CALIBRE`), période et zone de calibration |
+
+Traçabilité = `source_ref`, `source_url`, `source_type`, `methode_obtention`, `verifie_par`, `date_verif`.
+
+**Proposé pour la v1.1 (04/12/2026, à valider par les deux pôles avant le tag `contrat-v1.1`)** :
+- `agregat` admet une cinquième valeur, **`satisfaction_eau`**. Elle vaut ΣETR / ΣETM du stade, entre 0 et 1, calculé par le bilan hydrique FAO-56 du module de calcul. Comme `duree_cycle`, elle n'a ni `variable`, ni `comparateur`, ni `seuil_jour` : contrainte `ck_regle_agregat` du schéma, déjà en place sur `dev` (décision E2).
+- Une telle règle utilise `sens = min_requis`. C'est la première règle réelle à le faire.
+- Si la réserve utile du point est inconnue, la règle n'est pas évaluée : aucune ligne `completude` pour elle. Les autres règles du cycle le sont. La page le signale (requête `precision_commune`).
+
+### 7. E5 · Résultats (DATA → DEV)
+
+#### 7.1 Tables de faits
+
+Toutes les clés partent de `id_point`. On passe à la commune par `rattachement_commune` (`code_insee`, `source_donnees`, `id_point`) : une commune a **un point par source**, et un fait n'est lu qu'avec le point de la source de sa simulation. `dim_commune` ne porte plus de point.
+
+| Table | Grain (clé primaire) | Usage dans l'application |
+|---|---|---|
+| `fact_indicateur` | point × culture × période × simulation | Carte, verdict, fenêtre de semis, stade bloquant |
+| `fact_semis` | + jour de semis | Courbe « score selon la date de semis » |
+| `fact_stade` | + stade | Déroulé phase par phase |
+| `completude` | point × culture × période × simulation × règle | Avertissements « données insuffisantes » |
+| `fact_resume_climat` | point × période × simulation | Résumé climatique (story 3.3) : jours de gel, jours chauds, cumul de pluie, en moyenne annuelle |
+
+Une **période** est une ligne de `dim_horizon` (colonne `id_horizon`) : 30, 10 ou 5 ans, avec son `type_periode` et son rôle (référence ou horizon). Une **simulation** est une ligne de `dim_modele` : source × modèle × scénario. `fact_stade` n'est garantie que pour les périodes de 30 ans. Pour les autres, le détail par stade passe par le module de calcul (E6). Le détail des colonnes est dans `sql/01_schema.sql`. Valeurs que DEV doit savoir interpréter :
+
+| Champ | Valeurs | Affichage attendu |
+|---|---|---|
+| `verdict` | `VIABLE`, `A_RISQUE`, `NON_VIABLE`, `NON_EVALUABLE` | Libellé + couleur + icône, jamais la couleur seule. `NON_VIABLE` : « non viable, même au meilleur moment » |
+| `score_max`, `score` | 0 à 100 | Toujours avec la fourchette entre modèles, jamais seul |
+| `proba_reussite_max` | 0 à 1 | « récolte dans N saisons simulées sur M » |
+| `debut_fenetre_semis`, `fin_fenetre_semis` | Jour de l'année | Période (« fin septembre à mi-octobre »), jamais une date seule |
+| `date_semis_max` | Jour de l'année | **Jamais affichée seule** |
+| `debut_moyen`, `fin_moyen` (stade) | Jour de l'année | Période de l'année, avec la mention « projection, pas prévision » |
+
+**Garanties de DATA :**
+- `verdict <> 'NON_EVALUABLE'` ⇒ `score_max`, la fenêtre, `date_semis_max` et `proba_reussite_max` sont renseignés (contrainte CHECK) ;
+- supprimer une ligne de `fact_indicateur` supprime son détail (`ON DELETE CASCADE`) ;
+- un rechargement (`sql/20_charger_faits.sql`) remplace entièrement les faits des simulations chargées. Il n'y a jamais de mélange de deux calculs.
+
+#### 7.2 Vues de restitution
+
+| Vue | Colonnes garanties | Usage |
+|---|---|---|
+| `v_verdict_commune` | `code_insee`, `id_culture`, `id_horizon`, `source_donnees`, `scenario`, `verdict`, `n_modeles`, `n_modeles_accord`, `score_min`, `score_max`, `fenetre_min_debut`, `fenetre_max_fin` | Carte et détail commune |
+| `v_verdict_departement` | `code_dept`, `id_culture`, `id_horizon`, `source_donnees`, `scenario`, `verdict`, `n_communes`, `part_communes` | Bilan départemental |
+
+Les vues ne portent que sur les simulations `dim_modele.retenu = true`, et lisent chaque commune par le point de **la source du modèle** (`rattachement_commune`). DEV ne recalcule jamais une synthèse entre modèles : il lit les vues. Une synthèse porte toujours sur **une source et un scénario** : DEV affiche les deux à côté du verdict, et ne présente jamais côte à côte deux scénarios sans les nommer.
+
+#### 7.3 Badge de fiabilité
+
+DEV affiche toujours un badge de fiabilité calculé à partir de la durée de la période :
+
+| Durée | Badge |
+|---|---|
+| ≥ 30 ans | Robuste |
+| 10 à 29 ans | Indicatif |
+| 2 à 9 ans | Fragile |
+| 1 an ou moins (saison simulée, mois, semaine, jour) | Illustration |
+
+Le nombre de saisons simulées (années × simulations) est affiché à côté du badge.
+
+### 8. E6 · Module de calcul (DATA → DEV)
+
+Paquet Python `flora.calcul`, sans dépendance à Flask, à PostgreSQL ou au réseau.
+
+```python
+def simuler_cycle(serie: pd.DataFrame, culture: Culture, date_semis: date,
+                  params: Params) -> TraceCycle: ...
+
+def evaluer(serie: pd.DataFrame, culture: Culture, annee_debut: int, annee_fin: int,
+            params: Params, profil: Profil) -> Evaluation: ...
+```
+
+| Entrée / sortie | Format |
+|---|---|
+| `serie` | DataFrame aux colonnes `date, t_min, t_max, t_moy, precip` de E1, pour **une** simulation en **un** point |
+| `culture` | Objet construit à partir de E4 (culture, stades, règles) |
+| `params` | Contenu de la table `param_calcul` |
+| `profil` | Poids par famille de `profil_score` (1 par défaut) |
+| `annee_debut`, `annee_fin` | Campagnes de la période : standard (30, 10, 5 ans) ou libre, choisie par l'utilisateur |
+| `Evaluation` | Lignes prêtes à insérer dans `fact_indicateur`, `fact_semis`, `fact_stade` et `completude`. Pour une période libre, mêmes champs, renvoyés en JSON par le service de calcul sans être stockés. |
+| `TraceCycle` | Déroulé d'une saison simulée, sérialisable en JSON (ci-dessous) |
+
+```json
+{
+  "date_semis": "2045-10-14",
+  "issue": "CRITIQUE",
+  "stade_bloquant": null,
+  "recolte": "2046-07-08",
+  "stades": [
+    {"nom": "Levée", "debut": "2045-10-15", "fin": "2045-10-27", "niveau": "OK", "regles": []},
+    {"nom": "Remplissage", "debut": "2046-05-30", "fin": "2046-07-08", "niveau": "CRITIQUE",
+     "regles": [{"code": "ECHAUDAGE", "test_jour": "t_max > 25", "agregat": "nb_jours",
+                 "valeur_agregat": 6, "seuil_stade": 4, "ecart": 0.50,
+                 "eliminatoire": true, "niveau": "CRITIQUE"}]}
+  ],
+  "avertissement": "Saison plausible simulée par un modèle : ce n'est pas une prévision pour 2046."
+}
+```
+
+| Champ | Valeurs |
+|---|---|
+| `issue` | `OK`, `RISQUE`, `CRITIQUE`, `LETAL`, `NON_BOUCLE` (maturité non atteinte avant `duree_limite_cycle` : score 0, compté comme un échec), `NON_EVALUABLE` |
+| `niveau` | `OK`, `RISQUE`, `CRITIQUE`, `LETAL`, `NON_EVALUABLE` |
+| `stade_bloquant` | Nom du stade où le cycle est mort, `null` sinon |
+| `recolte` | Date de fin de cycle, `null` si le cycle n'est pas allé au bout |
+
+**Conventions figées le 04/12/2026** (`points-ouverts.md` §1 bis) :
+- un cycle n'est jamais coupé par `duree_max_cycle`, qui reste indicative. Il s'arrête à maturité, sur un `LETAL`, ou à `duree_limite_cycle` (`NON_BOUCLE`). Un cycle long est pénalisé par la règle `CYCLE_LONG` (agrégat `duree_cycle`) ;
+- un jour sans `t_min` ou sans `t_max`, ou avec `t_min > t_max`, est manquant pour toutes les variables. `t_moy` ne remplace jamais un minimum ou un maximum ;
+- si deux fenêtres de semis ont la même longueur, on retient celle du meilleur score, puis la plus précoce.
+
+**Garanties :** mêmes entrées ⇒ mêmes sorties (aucun aléa) ; une entrée hors format lève une erreur explicite, sans résultat partiel.
+
+### 9. Responsabilités en cas d'écart
+
+| Problème | Qui corrige |
+|---|---|
+| CSV hors format (séparateur, unités, dates, doublons) | DEV |
+| Série incomplète ou incohérente | DEV la signale dans E3, DATA décide de son exploitabilité |
+| Valeur de référentiel fausse ou mal sourcée | DATA |
+| Fait incohérent avec le référentiel | DATA |
+| Affichage d'un fait non conforme au tableau du §7.1 | DEV |
+
+---
+
+<a id="partie-4"></a>
+
+# 4. Données personnelles (RGPD)
+
+*Source : `docs/conception/rgpd.md`*
+
+> SAÉ 3.01 · Groupe FA2 · J2 · Tâche T21
+> Périmètre : le compte utilisateur et les favoris (F9, après MVP), et tout ce que l'application conserve sur un visiteur. Ce document est à valider en équipe avant le développement de F9.
+
+### 1. Principe directeur
+
+**L'application est entièrement utilisable sans compte.** Le compte ne sert qu'à retrouver ses favoris. On collecte donc le **strict minimum** pour ce service, et rien d'autre.
+
+### 2. Données personnelles traitées
+
+| Donnée | Pourquoi | Obligatoire | Où | Durée de conservation |
+|---|---|---|---|---|
+| Adresse e-mail | Identifiant de connexion, réinitialisation du mot de passe | Oui (pour un compte) | `utilisateur.email` | Tant que le compte existe |
+| Empreinte du mot de passe | Authentification | Oui | `utilisateur.mdp_hash` (argon2id) | Tant que le compte existe |
+| Favoris (commune, culture, période, nom donné) | Le service demandé | Non | `favori` | Tant que le compte existe |
+| Date de création, date de dernière connexion | Gérer les comptes inactifs | Oui | `utilisateur` | Tant que le compte existe |
+| Jeton de réinitialisation du mot de passe | Mot de passe oublié | Temporaire | `reinitialisation` (empreinte du jeton seulement) | 1 heure, puis supprimé |
+| Cookie de session | Rester connecté | Si connecté | Navigateur | Fin de session ou déconnexion |
+| Journaux techniques de l'hébergeur (adresse IP, date, page) | Sécurité, diagnostic | Automatique | AlwaysData | Selon l'hébergeur, à vérifier |
+
+**Ce qu'on ne collecte pas** : nom, prénom, téléphone, adresse, profession, localisation de l'appareil, données de navigation à des fins de mesure d'audience ou de publicité.
+
+> La commune et la culture d'un favori ne sont pas des données sensibles, mais elles disent quelque chose de l'utilisateur (par exemple l'emplacement probable de son exploitation). Elles sont donc traitées comme des données personnelles.
+
+### 3. Base légale et finalités
+
+| Traitement | Finalité | Base légale (art. 6 RGPD) |
+|---|---|---|
+| Compte et favoris | Permettre à l'utilisateur de retrouver ses vues | Exécution du service demandé par l'utilisateur (6.1.b) |
+| Réinitialisation du mot de passe | Récupérer l'accès au compte | Exécution du service (6.1.b) |
+| Journaux techniques | Sécurité de l'application | Intérêt légitime (6.1.f) |
+
+Il n'y a aucune finalité commerciale, aucune revente, aucun profilage et aucun transfert hors de l'Union européenne prévus. AlwaysData, hébergeur français, est le **sous-traitant** de l'hébergement : localisation des données à vérifier et à mentionner.
+
+**À compléter avant la mise en ligne (article 28 du RGPD)** : (1) le **responsable de traitement** (l'équipe, l'IUT ?) à nommer ; (2) le **contrat ou les conditions de sous-traitance** d'AlwaysData à référencer (les conditions générales du service, à relire) ; (3) la **durée de conservation des journaux techniques** de l'hébergeur ; (4) ~~la longueur minimale du mot de passe~~ : fixée, voir §5.
+
+**Depuis la décision E1 (04/12/2026, base en local, serveur sur place)** : AlwaysData n'est plus l'hébergeur prévu. Le sous-traitant, le lieu des serveurs, le certificat HTTPS et la durée des journaux sont à reprendre quand le serveur sera choisi ; la page Confidentialité de l'application le dit.
+
+### 4. Cookies
+
+- **Un seul cookie : le cookie de session Flask**, strictement nécessaire à la connexion. Il est exempté de consentement : **pas de bandeau cookies**.
+- **Aucun outil de mesure d'audience, aucun traceur tiers.** Si l'équipe en ajoute un plus tard, la question du consentement se repose.
+- **Cartes et polices.** Les tuiles OpenStreetMap et les polices doivent être servies sans dépôt de traceur. Les polices sont auto-hébergées (Inter), plutôt que chargées depuis un service tiers qui verrait l'adresse IP des visiteurs.
+
+### 5. Sécurité
+
+| Mesure | Détail |
+|---|---|
+| Mot de passe | Haché avec **argon2id** (paquet `argon2-cffi`), jamais stocké ni journalisé en clair. Longueur (fixée le 04/12/2026, `app/comptes.py`) : **12 caractères avec majuscules, minuscules, chiffres et caractères spéciaux, ou 14 caractères avec majuscules, minuscules et chiffres**, soit environ 80 bits d'entropie, d'après la recommandation de la CNIL (délibération 2022-100, <https://www.cnil.fr/fr/mots-de-passe-une-nouvelle-recommandation-pour-maitriser-sa-securite>, lien testé le 04/12). |
+| Messages de connexion | Toujours « e-mail ou mot de passe incorrect », jamais « ce compte n'existe pas », pour ne pas révéler quels e-mails sont inscrits. Même règle pour « mot de passe oublié ». |
+| Tentatives de connexion | Limitées (par exemple 5 essais, puis attente croissante), pour freiner la force brute. |
+| Jeton de réinitialisation | Aléatoire (`secrets.token_urlsafe`), à usage unique, valable 1 heure. **Seule son empreinte est stockée.** |
+| Cookie de session | `HttpOnly`, `Secure`, `SameSite=Lax`. Nouvel identifiant de session à la connexion. |
+| Formulaires | Jeton CSRF (Flask-WTF) sur tous les formulaires qui modifient des données. |
+| Transport | HTTPS uniquement (certificat AlwaysData). |
+| Secrets | `SECRET_KEY`, `DATABASE_URL` et la clé API dans `.env`, hors Git. |
+| Droits en base | L'application ne lit et n'écrit que les tables du compte. Les tables de résultats sont en lecture seule pour elle (rôle `flora_web`). |
+| Requêtes | SQLAlchemy, paramètres liés uniquement. |
+
+### 6. Droits des personnes
+
+| Droit | Mise en œuvre | Story |
+|---|---|---|
+| Information | Page « Confidentialité » liée dans le pied de page et sur le formulaire d'inscription (§8) | 9.1 |
+| Accès et portabilité | Bouton « Télécharger mes données » : un fichier JSON avec l'e-mail, les dates et les favoris | 9.6 |
+| Rectification | Modifier son e-mail et son mot de passe | 9.4 |
+| Effacement | Bouton « Supprimer mon compte », avec confirmation par mot de passe. Suppression **immédiate et définitive** du compte, de ses favoris et de ses jetons, par cascade. | 9.5 |
+| Opposition, limitation | Sans objet en pratique : il suffit de supprimer son compte. Contact de l'équipe indiqué dans la page Confidentialité. | – |
+
+**Vues partagées et effacement.** Le résultat d'une vue mise en favori est stocké une seule fois dans `vue_partagee`. Ce résultat ne contient **aucune donnée personnelle** : c'est un calcul pour une commune, une culture et une période. Il n'est relié à personne. Supprimer un compte supprime les **favoris**, qui sont les pointeurs, mais pas la vue partagée. Elle reste utile aux autres et ne permet pas de retrouver qui l'a consultée.
+
+### 7. Comptes inactifs
+
+Un compte sans connexion depuis **2 ans** (choix de l'équipe, à valider) est supprimé. Un e-mail de prévenance est envoyé 30 jours avant. Cette règle passe par une tâche planifiée ; pour la SAÉ, un script lancé à la main suffit.
+
+### 8. Information des utilisateurs
+
+Il faut une page **Confidentialité**, accessible depuis le pied de page, qui indique :
+- qui est responsable du traitement : l'équipe du projet pédagogique, avec un contact ;
+- les données collectées, pourquoi, et combien de temps (§2, §3) ;
+- l'hébergeur et le lieu d'hébergement ;
+- l'absence de cookie autre que la session (§4) ;
+- comment exercer ses droits (§6) et la possibilité de saisir la CNIL.
+
+Le formulaire d'inscription rappelle en une ligne : « Seuls votre e-mail et vos favoris sont conservés. Vous pouvez supprimer votre compte à tout moment. »
+
+### 9. Tables du compte (proposition)
+
+```sql
+CREATE TABLE utilisateur (
+    id_utilisateur   SERIAL       PRIMARY KEY,
+    email            VARCHAR(254) NOT NULL UNIQUE,
+    mdp_hash         TEXT         NOT NULL,                 -- argon2id
+    date_creation    TIMESTAMP    NOT NULL DEFAULT now(),
+    derniere_connexion TIMESTAMP
+);
+CREATE TABLE vue_partagee (                                   -- aucune donnée personnelle
+    id_vue           SERIAL       PRIMARY KEY,
+    code_insee       VARCHAR(5)   NOT NULL REFERENCES dim_commune (code_insee),
+    id_culture       SMALLINT     NOT NULL REFERENCES dim_culture (id_culture),
+    id_horizon       SMALLINT     NOT NULL REFERENCES dim_horizon (id_horizon),
+    source_donnees   VARCHAR(20)  NOT NULL,                  -- une synthèse = une source × un scénario
+    scenario         VARCHAR(10)  NOT NULL,
+    resultat         JSONB        NOT NULL,
+    date_calcul      TIMESTAMP    NOT NULL DEFAULT now(),
+    UNIQUE (code_insee, id_culture, id_horizon, source_donnees, scenario)
+);
+CREATE TABLE favori (
+    id_utilisateur   INTEGER      NOT NULL REFERENCES utilisateur (id_utilisateur) ON DELETE CASCADE,
+    id_vue           INTEGER      NOT NULL REFERENCES vue_partagee (id_vue),   -- pas de cascade : la vue reste
+    nom              VARCHAR(80),
+    date_ajout       TIMESTAMP    NOT NULL DEFAULT now(),
+    PRIMARY KEY (id_utilisateur, id_vue)
+);
+CREATE TABLE reinitialisation (
+    jeton_hash       CHAR(64)     PRIMARY KEY,               -- SHA-256 du jeton, jamais le jeton
+    id_utilisateur   INTEGER      NOT NULL REFERENCES utilisateur (id_utilisateur) ON DELETE CASCADE,
+    expire_le        TIMESTAMP    NOT NULL
+);
+```
+
+### 10. Tests RGPD (résultats attendus)
+
+| # | Cas | Attendu |
+|---|---|---|
+| 1 | Inscription | `mdp_hash` commence par `$argon2id$`, le mot de passe n'apparaît ni en base ni dans les logs |
+| 2 | Connexion avec un e-mail inconnu | Même message et même code HTTP qu'avec un mauvais mot de passe |
+| 3 | 6 tentatives ratées de suite | La 6ᵉ est refusée avant même la vérification du mot de passe |
+| 4 | Export de mes données | Le JSON contient l'e-mail, les dates et les favoris, et **aucune** empreinte de mot de passe ni jeton |
+| 5 | Suppression du compte | Plus aucune ligne dans `utilisateur`, `favori` ni `reinitialisation` pour cet utilisateur. La `vue_partagee` existe toujours. |
+| 6 | Jeton de réinitialisation utilisé deux fois | Le 2ᵉ usage est refusé |
+| 7 | Jeton de plus d'une heure | Refusé |
+| 8 | Formulaire sans jeton CSRF | Refusé (HTTP 400) |
+| 9 | Cookies déposés à la première visite, sans connexion | Aucun cookie autre que celui de session |
+| 10 | Navigation complète sans compte | Toutes les pages du MVP fonctionnent |
+
+### 11. Registre des traitements (fiche)
+
+| Rubrique | Contenu |
+|---|---|
+| Traitement | Comptes utilisateurs et favoris de FLORA2050 |
+| Responsable | Équipe FA2, projet pédagogique SAÉ 3.01, IUT de Créteil-Vitry |
+| Finalité | Permettre à un utilisateur de retrouver ses vues favorites |
+| Personnes concernées | Utilisateurs qui créent un compte |
+| Données | E-mail, empreinte du mot de passe, favoris, dates de création et de dernière connexion |
+| Destinataires | L'équipe projet. Sous-traitant : AlwaysData (hébergement). |
+| Transferts hors UE | Aucun (à confirmer avec l'hébergeur) |
+| Durée | Jusqu'à la suppression du compte, ou 2 ans d'inactivité |
+| Sécurité | §5 |
+
+### 11. Mise en œuvre (04/12/2026)
+
+Branche `dev` du dépôt application (fusion `9eada43`). Fichiers : `sql/05_comptes.sql`, `app/comptes.py`, `app/templates/compte/`, `app/templates/main/confidentialite.html`. Les tests 1 à 10 du §10 sont dans `tests/test_comptes.py`. Ils passent sur un PostgreSQL jetable (`python scripts/tester_avec_pgserver.py`).
+
+| Point | État |
+|---|---|
+| argon2id, message générique, 6e essai refusé (attente qui double), jeton haché d'une heure à usage unique, CSRF, cookie HttpOnly et SameSite=Lax (Secure en production) | fait, testé |
+| Export JSON, changement d'e-mail et de mot de passe, suppression par cascade (les vues partagées restent) | fait, testé |
+| Aucun cookie sans compte (test 9), site entier sans compte (test 10) | fait, testé, et vérifié sur la base France |
+| Échecs de connexion : empreinte SHA-256 de l'e-mail, ni adresse ni IP | fait (`echec_connexion`) |
+| Purge des comptes inactifs depuis 2 ans | `flask --app "app:create_app()" comptes-inactifs`, à planifier |
+| E-mail de réinitialisation et de prévenance avant purge | **non branché** (pas de serveur d'envoi) |
+| Alternative en tableau à la carte (accessibilité) | fait : la page département liste les communes et leurs verdicts dans un tableau |
+| Responsable de traitement, hébergeur, journaux | à compléter (voir §2 et décision E1) |
+
+---
+
+<a id="partie-5"></a>
+
+# 5. Sources et licences
+
+*Source : `docs/conception/sources-licences.md`*
+
+> SAÉ 3.01 · FLORA2050 · groupe FA2 · J2 · 03/12/2026
+> Texte à afficher dans la page « Sources et licences » de l'application, et liste de ce qu'il reste à vérifier.
+> **Statut** : ✅ vérifié sur la source primaire · 🟠 à vérifier avant la mise en ligne.
+
+### Mentions à afficher
+
+| Donnée | Producteur | Licence | Mention à afficher | Statut |
+|---|---|---|---|---|
+| Projections climatiques (7 modèles HighResMIP, réduites à 10 km) | Open-Meteo, à partir de CMIP6 | CC BY 4.0 ; API gratuite pour un usage **non commercial** | « Données climatiques : Open-Meteo.com, à partir du programme CMIP6 » | ✅ (open-meteo.com/en/terms, /en/docs/climate-api) |
+| Observations SAFRAN (SIM quotidienne) | Météo-France | Licence Ouverte 2.0 | « Source : Météo-France » (libellé exact à confirmer sur la fiche data.gouv.fr) | ✅ licence, 🟠 libellé |
+| Contours des communes | IGN, Admin Express | Licence Ouverte 2.0 (et non ODbL) | « Source : IGN – Admin Express » | ✅ (data.gouv.fr) |
+| Fond de carte | OpenStreetMap | ODbL | « © les contributeurs d'OpenStreetMap » (affichée par Leaflet) | 🟠 |
+| NEX-GDDP-CMIP6 | NASA | CC-BY-SA 4.0 ou CC-BY 4.0 dans les fichiers ; CC0 sur le registre AWS depuis 09/2022 | « NASA NEX-GDDP-CMIP6 » et les modèles CMIP6 utilisés | ✅ registre AWS ; 🟠 « 35 modèles » (Tech Note v2 non relue, PDF indisponible) |
+| DRIAS-2020 (référence ALADIN63_CNRM-CM5, exploration seulement) | Météo-France | Licence Ouverte 2.0 (Etalab) : « Les données mises à disposition sur les portails DRIAS-climat et DRIAS-Eau sont couvertes par la licence Etalab » (drias-climat.fr/accompagnement/conditions et /conditionsEDC, lues le 04/12/2026) | « DRIAS, données Météo-France, CERFACS, IPSL », avec la date de dernière mise à jour. Formule imposée par le guide de téléchargement DRIAS (21/09/2021, p. 1) : données gratuites, réutilisables « sous réserve qu'ils ne soient PAS ALTÉRÉS », sens non « dénaturé », « et que leur source « DRIAS, données Météo-France, CERFACS, IPSL » soit mentionnée » | ✅ (guide lu le 04/12/2026) |
+| Rendements départementaux, jusqu'en 2018 | Schauberger et al. (2022), doi 10.5880/PIK.2021.001 | CC BY 4.0 | « Schauberger et al., 2022 » | ✅ (fichier `LICENSE_CC-BY4.0.txt` du jeu de données) |
+| Rendements départementaux, depuis 2010 | Agreste, Statistique agricole annuelle | À confirmer | « Source : Agreste, SAA » | 🟠 |
+| Réserve utile des sols | Román Dobarco et al., doi 10.15454/9IRARJ | À confirmer (page protégée contre les robots) | À définir | 🟠 |
+| Fichiers plante STICS 10.5.0 (stades, seuils) | INRAE | À confirmer (CeCILL-C selon l'audit, non vérifié) | « Paramètres : STICS, INRAE » | 🟠 |
+
+### Rappels de bonne foi à afficher avec les résultats
+
+- Les résultats sont des **projections issues de modèles**, pas des prévisions : « Saison plausible simulée par un modèle : ce n'est pas une prévision. »
+- Le scénario par défaut (Open-Meteo, HighResMIP, proche du RCP 8.5) est **nommé en clair** à côté du verdict.
+- Pour le blé, le score est **indicatif** : le calage sur les rendements est non concluant (`plan-calage-seuils-par-stade.md` §15).
+
+### À faire avant la mise en ligne
+
+1. DRIAS : licence lue le 04/12/2026 (Licence Ouverte 2.0). Mention imposée trouvée dans le guide de téléchargement (https://www.drias-climat.fr/document/DRIAS-Guide-telechargement_2021-09-21.pdf, p. 1). Les conditions du compte interdisent seulement de céder ou partager ses identifiants.
+2. Relire le registre AWS de NEX-GDDP-CMIP6 et la Tech Note v2 (nombre de modèles et de scénarios).
+3. Vérifier la licence d'Agreste, de la réserve utile et de STICS.
+4. Confirmer le libellé exact de la mention Météo-France.
+5. Open-Meteo : l'usage gratuit est réservé au non commercial ; si le projet sort du cadre pédagogique, revoir l'offre.
+
+---
+
+<a id="partie-6"></a>
+
+# 6. Annexe A · Client de l'API Open-Meteo
+
+*Source : `docs/conception/clientApi.md`*
+
+> SAÉ 3.01 · Groupe FA2 · J2 · 20/11/2026 · Pôle DEV
+> Sortie attendue : séries au format de `contratInterface.md` (E1 à E3).
+
+### 1. Rôle
+
+Adaptateur Open-Meteo du service FLORA-Data (architecture §3.4). Il récupère, **une seule fois par point × modèle**, les séries journalières de toute la plage utile, les met en cache, puis les exporte au format E1. Il n'est jamais appelé pendant la navigation : l'application lit la base ou le service FLORA-Data, jamais Open-Meteo directement.
+
+### 2. Endpoint et paramètres
+
+| | Valeur |
+|---|---|
+| URL (gratuite) | `https://climate-api.open-meteo.com/v1/climate` |
+| URL (avec clé) | `https://customer-climate-api.open-meteo.com/v1/climate` + `apikey` |
+| Méthode | `GET` |
+
+| Paramètre | Valeur | Remarque |
+|---|---|---|
+| `latitude`, `longitude` | Centre de la commune ou du point | Ces valeurs viennent du référentiel, **jamais d'une saisie utilisateur** |
+| `start_date`, `end_date` | `1990-07-01` → `2050-12-31` | Plage unique couvrant toutes les périodes, dont la référence 1991-2020 (contratInterface §3). Fin réelle **à vérifier** (T14). |
+| `models` | **Un seul modèle par appel** | Le nommage des variables pour plusieurs modèles n'est pas documenté. On reste sur le format testé au J1. |
+| `daily` | `temperature_2m_min,temperature_2m_max,temperature_2m_mean,precipitation_sum` | 4 variables : pas de surcoût lié au nombre de variables |
+| `timezone` | `Europe/Paris` | Comme au J1 |
+| `cell_selection` | `land` (défaut) | Explicite, pour la reproductibilité |
+| `disable_bias_correction` | `false` (défaut) | Explicite. Limite documentée dans noteConception §8.2. |
+
+L'API renvoie les coordonnées **du point de grille réellement utilisé** (`latitude`, `longitude`) et son altitude (`elevation`). Ce sont elles qui définissent `id_point` (contratInterface §4). Deux communes qui renvoient le même point partagent la même série : **on n'appelle qu'une fois**.
+
+### 3. Coût en quota
+
+Open-Meteo compte 1 appel par tranche de 14 jours, jusqu'à 10 variables. Une série de ≈ 22 100 jours pèse donc ≈ 1 580 appels.
+
+| Volume | Appels pondérés |
+|---|---|
+| 1 point × 1 modèle | ≈ 1 580 |
+| MVP : ≈ 60 points × 7 modèles | ≈ 660 000 |
+
+Limites de l'offre gratuite : 600 appels par minute, 5 000 par heure, 10 000 par jour. Le précalcul doit donc **s'arrêter proprement et reprendre** là où il en était (§5).
+
+### 4. Erreurs
+
+| Cas | Détection | Réaction |
+|---|---|---|
+| Paramètre invalide | HTTP 400, JSON `{"error": true, "reason": "..."}` | Pas de nouvel essai. On journalise `reason` et on passe au suivant. |
+| Quota dépassé | HTTP 429 | On arrête le lot. On reprend plus tard grâce au cache. **Pas de boucle de nouveaux essais** qui brûlerait le quota. |
+| Erreur serveur | HTTP 5xx | 3 essais maximum, avec attente croissante (2 s, 4 s, 8 s), puis abandon de ce point × modèle. |
+| Réseau | Délai dépassé, connexion refusée | Délai de 30 s par appel. Même règle que 5xx. |
+| Réponse incomplète | Tableaux de `daily` de longueurs différentes, `time` absent, variable manquante | Rejet de la réponse. **Rien n'est écrit dans le cache.** |
+| Valeurs incohérentes | `t_min > t_max`, `t_moy` hors de `[t_min ; t_max]`, `precip < 0` | Réponse **conservée telle quelle**. L'anomalie va dans le bilan de complétude (contratInterface §5). On ne corrige jamais. |
+
+### 5. Cache
+
+| Règle | Détail |
+|---|---|
+| Emplacement | `cache/openmeteo/`, **hors du dossier servi par Flask** et hors de Git (`.gitignore`) |
+| Clé | Empreinte SHA-256 des paramètres de l'appel, triés et **sans la clé API**. Le nom de fichier ne vient jamais directement des paramètres. |
+| Contenu | Réponse brute de l'API + métadonnées (`params`, `date_appel`, `url_sans_cle`) |
+| Écriture | Dans un fichier temporaire, puis renommage. Un arrêt brutal ne laisse pas de fichier à moitié écrit. |
+| Lecture | Si la clé existe, aucun appel réseau |
+| Expiration | Aucune : les projections CMIP6 sont figées. On vide le cache seulement si les paramètres changent (fin de plage, modèles). |
+| Reprise | Le précalcul parcourt la liste point × modèle et saute tout ce qui est déjà en cache |
+
+### 6. Export pour DATA
+
+Pour chaque point × modèle, à partir du cache :
+1. `serie_{id_point}_{modele}_{scenario}.csv` au format de contratInterface §3 (`;`, `.`, UTF-8, champ vide pour une valeur absente) ;
+2. une ligne de `bilan_completude.csv` par horizon (contratInterface §5) ;
+3. `point_grille.csv` et `commune_point.csv` (contratInterface §4).
+
+### 7. Sécurité
+
+| Risque | Mesure |
+|---|---|
+| **Fuite de la clé API** | Clé uniquement dans `.env`. Jamais dans le code, les logs, les messages d'erreur ou le cache. L'URL journalisée est toujours `url_sans_cle`. |
+| **Clé exposée via le dépôt** | `.env` dans `.gitignore`. Un `.env.example` vide est versionné. Si la clé a déjà été commitée un jour, il faut la **régénérer** : la supprimer de Git ne suffit pas. |
+| **Épuisement du quota par un tiers** | Aucun appel API déclenché par une requête web au MVP. Après MVP, si un calcul à la demande est ajouté : seulement pour des combinaisons point × modèle × horizon **présentes en base**, avec une limite de débit par session. |
+| **Parcours de répertoire** | Les noms de fichiers du cache sont des empreintes, jamais des valeurs saisies |
+| **Réponse piégée ou trop grosse** | TLS vérifié (pas de `verify=False`), taille de réponse plafonnée, JSON validé (clés et longueurs attendues) avant toute écriture |
+| **Licence** | Données sous CC BY 4.0 : attribution « Open-Meteo » sur toutes les pages (déjà dans la maquette) |
+
+### 8. Plan de test (pytest, sans réseau)
+
+L'API est simulée par des réponses enregistrées. Aucun test ne consomme de quota.
+
+| # | Cas | Résultat attendu |
+|---|---|---|
+| 1 | Réponse 200 complète | CSV conforme au contrat, autant de lignes que de jours |
+| 2 | Même appel deux fois | 1 seul appel réseau, le second vient du cache |
+| 3 | HTTP 400 avec `reason` | Aucun nouvel essai, `reason` journalisée, rien dans le cache |
+| 4 | HTTP 429 | Arrêt du lot, rien dans le cache, reprise possible |
+| 5 | 5xx puis 200 | Succès au 2ᵉ essai |
+| 6 | 5xx quatre fois | Abandon après 3 essais |
+| 7 | Tableaux `daily` de longueurs différentes | Réponse rejetée, rien dans le cache |
+| 8 | Une valeur `null` dans `t_min` | Champ vide dans le CSV, complétude de `t_min` < 100 % |
+| 9 | `t_moy > t_max` sur un jour | Valeur conservée, anomalie comptée dans le bilan |
+| 10 | Clé API dans `.env` | Absente des logs, du cache et des messages d'erreur |
+| 11 | Arrêt pendant l'écriture du cache | Aucun fichier partiel lisible |
+| 12 | Deux communes sur le même point | Un seul appel, deux lignes dans `commune_point.csv` |
+
+Un test manuel, avec quota, valide ensuite : la fin réelle de la plage (2050), la structure de la réponse pour chacun des 3 modèles retenus, et le temps de réponse d'un appel de 40 ans.
+
+### 9. Points ouverts
+
+- [ ] Fin réelle de la plage : 2050-01-01 ou 2050-12-31 (T14).
+- [ ] Clé de l'équipe : vérifier que son usage par un projet pédagogique est conforme aux conditions d'Open-Meteo. L'offre gratuite interdit l'usage commercial, mais la clé n'est pas exigée pour un usage non commercial.
+
+---
+
+<a id="partie-7"></a>
+
+# 7. Annexe B · État d'avancement
+
+*Source : `docs/conception/avancement-j2.md`*
+
+Ce document dit **ce qui est fait, où, et comment le vérifier**. Les décisions et les questions encore ouvertes sont dans [`points-ouverts.md`](#partie-8) (§1 bis, §1 ter, §1 quater). Ici, on ne répète pas les décisions : on montre où elles sont appliquées.
+
+### 1. Où vit quoi
+
+| Quoi | Dépôt | Branche | Dernier commit |
+|---|---|---|---|
+| Conception (contrat figé `contrat-v1`, note, points ouverts, RGPD, ce document) | `sae301-climat-cultures` | `feature/j2-conception` | voir `git log` |
+| Application : schéma SQL, imports E2, 5 pages, `wsgi.py` | `sae301-climat-cultures` | `dev` | `d377065` |
+| Application : comptes et favoris, blé resourcé, eau, avertissement « Moins précis », chaleur du tournesol plafonnée | `sae301-climat-cultures` | `feature/j2-comptes`, **fusionnée dans `dev`** (décision du 04/12 au soir) | `9eada43` (merge) |
+| Moteur, précalcul, référentiel, bilan hydrique | `sae301-flora-data` | `feat/pipeline-donnees-reelles` | `c18bc9f` |
+
+Tout est poussé sur **Forgejo** (remote `forgejo`). Rien n'est poussé sur le GitHub `origin`.
+
+### 2. Ce qui est fait
+
+#### 2.1 Moteur et précalcul (dépôt data)
+
+- **Moteur phénologique** (`flora_data/moteur.py`) :
+  - vectorisé, il simule tous les semis d'une série d'un coup ;
+  - identique à l'oracle T20 (`ca5e2a4`) ;
+  - issues : OK / RISQUE / CRITIQUE / LETAL / NON_BOUCLE / NON_EVALUABLE ;
+  - score = 100 × Π(1 − poids × pénalité).
+- **Agrégats** :
+  - `nb_jours`, `max_consecutifs`, `cumul` ;
+  - `duree_cycle` (règle `CYCLE_LONG`, décision A5) ;
+  - **`satisfaction_eau`** (nouveau, `c18bc9f`) : ETR/ETM par stade, calculé par le bilan hydrique FAO-56 de `flora_data/bilan_hydrique.py`. Si la réserve utile du point est inconnue, la règle n'est pas évaluée et le reste du cycle l'est.
+- **Précalcul France** (`flora_data/precalcul.py`) :
+  - couverture : 7 modèles Open-Meteo HighResMIP, 6 399 points, 6 périodes, semis tous les 7 jours ;
+  - durée : environ 2 min par modèle sur la machine de dev (14 min au total le 04/12, 0 erreur) ;
+  - sortie : CSV à clés naturelles dans `F:/flora-data/export/precalcul/OPEN_METEO/HIGHRESMIP/` ;
+  - réserve utile lue dans `reference/sol/reserve_utile_point_<SOURCE>.csv`.
+- **Chargement** :
+  - `flora_data.outils.charger_faits` produit un script psql à partir de `sql/20_charger_faits.sql` (tables de transit, ANALYZE, contrôle des comptes, `REFRESH` de `mv_verdict_commune`) ;
+  - France entière : environ 30 min, base de 4,2 Go.
+
+#### 2.2 Référentiel candidat (dépôt data → `sql/04_referentiel_candidat.sql`)
+
+Généré par `python -m flora_data.outils.preparer_referentiel --donnees F:/flora-data`. Il contient 16 règles, toutes `est_test = true`.
+
+| Culture | Stades | Règles | Nouveau le 04/12 |
+|---|---|---|---|
+| Blé tendre d'hiver | 3 : semis → épi 1 cm (950 dj), → épiaison (670), → maturité physiologique (780) | GEL, GEL_LETAL, GEL_MONTAISON, GEL_FLORAISON, ECHAUDAGE, CYCLE_LONG (P90 286 j) | **Resourcé sans AgriClim** (B5, `331bd62`). Sources : ARVALIS 2022 (épi 1 cm 650-1250), INRAE Clermont UMR 1095 (épiaison 1620), ARVALIS (maturité = épiaison + 780). Le stade 2 nœuds est fusionné, faute de source primaire. |
+| Maïs grain | 4 | GEL, CHALEUR_FLORAISON, ARRET_REMPLISSAGE, GEL_AUTOMNE (−2, éliminatoire), CYCLE_LONG (203 j) | — |
+| Tournesol | 3 | GEL, GEL_FLORAISON, CHALEUR (**plafonnée à RISQUE**, E5), **EAU_VEGETATIVE**, CYCLE_LONG (167 j) | **Règle d'eau** (E2). Seuil : ETR/ETM ≥ 0,7 de la levée à la floraison (Terres Inovia, via Terre-net, 24/06/2026). En dessous : RISQUE (pénalité 0,30, l'ordre de perte cité à 50 %), jamais CRITIQUE. |
+
+Hypothèses du bilan hydrique, écrites dans la règle :
+- ETo de Hargreaves, faute de rayonnement, de vent et d'humidité dans les données ;
+- réservoir plein au semis ;
+- Kc constant par stade : 0,35 / 0,72 / 0,82, d'après le tableau 12 de FAO-56 ;
+- p = 0,45 (tableau 22) ;
+- pluie entièrement utile.
+
+Contrôle (modèle CMCC) : à Auch et à Melun (RU ≈ 115 mm), le ratio ne descend jamais sous 0,77, ni en 1991-2020 ni en 2031-2050. La règle pèse surtout sur les sols superficiels, comme sur les cartes de Terres Inovia.
+
+#### 2.3 Application (`feature/j2-comptes`)
+
+- **5 pages** (D18) : accueil et recherche, département (carte), commune, culture, sources. Elles lisent `mv_verdict_commune`. Temps de réponse : fiche commune 0,2 à 0,3 s, carte de département 0,5 s.
+- **Avertissement « Moins précis »** (E2) : requête `precision_culture`, gabarit `main/_precision.html`.
+  - Si une culture n'a aucune règle d'eau, de gel ou de chaleur, les pages commune et culture disent ce qui n'est pas pris en compte. Aujourd'hui : l'eau, pour le blé et le maïs.
+  - Pour le tournesol, la page dit que l'eau est évaluée par un bilan simplifié.
+- **Comptes et favoris** (D19, E4), selon [`rgpd.md`](#partie-4) :
+  - tables `sql/05_comptes.sql` : `utilisateur`, `vue_partagee`, `favori`, `reinitialisation`, `echec_connexion` (empreinte SHA-256 de l'e-mail, ni adresse ni IP en clair) ;
+  - code : `app/comptes.py`, gabarits `app/templates/compte/`, page `/confidentialite` ;
+  - sécurité :
+    - mot de passe en argon2id, avec la longueur recommandée par la CNIL ;
+    - même message d'erreur pour un e-mail inconnu ou un mauvais mot de passe ;
+    - au 6e échec, la connexion est refusée avant même de vérifier le mot de passe, avec une attente qui double ;
+    - jeton de réinitialisation haché, valable 1 h, à usage unique ;
+    - CSRF sur chaque formulaire ;
+    - cookie de session HttpOnly et SameSite=Lax (Secure en production).
+  - droits : export JSON, changement d'e-mail et de mot de passe, suppression immédiate (cascade : les vues partagées restent) ;
+  - purge des comptes inactifs depuis 2 ans : `flask --app "app:create_app()" comptes-inactifs`.
+  - **Pas branché** : l'envoi d'e-mail (le lien de réinitialisation est remis à `ENVOI_LIEN`, ou journalisé en mode debug), et l'e-mail de prévenance 30 jours avant la purge.
+
+#### 2.4 Fin de soirée du 04/12 (après la fusion)
+
+| Quoi | Où | Vérifié par |
+|---|---|---|
+| **A7 appliqué comme le contrat le fige** : un jour sans `t_min` ou sans `t_max` est manquant pour toutes les variables. Le moteur et l'oracle gardaient `t_moy` et la pluie. Attendus T05 et T06 recalculés à la main (Floraison 22 jours dont 20 présents, récolte +2 jours ; T06 : 20 sur 24). | data `a00e86c` | 294 tests. **Aucun effet sur la France** : 0 jour concerné sur 9,26 millions tirés au sort, donc pas de recalcul. |
+| A8 (deux fenêtres de même longueur) couvert par des tests | data `5464859` | 3 tests |
+| **C7** : la fiche commune signale une réserve utile inconnue (règle d'eau non évaluée : 131 points sur 6 399, surtout en Corse) et la distance au point de grille au-delà de 7 km | app `5b7956c` | test + base France : Ajaccio prévient, Auch et Gap non |
+| Confidentialité : hébergement local (E1), plus AlwaysData ; `rgpd.md` §11 (mise en œuvre), longueur du mot de passe citée (CNIL) | app `dcb0b09`, conception | lien CNIL testé |
+| Contrat : v1.1 **proposée** (agrégat `satisfaction_eau`, `sens = min_requis`), pas taguée | `contratInterface.md` §6 | à valider par les deux pôles |
+| **T23** : document de conception assemblé, `docConception_sae301_FA2.md`, généré par `scripts/assembler_conception.py` | conception | sommaire et 11 liens internes réécrits ; PDF possible avec Calibre (tableaux vérifiés par extraction du texte) |
+| `points-ouverts.md` : statuts à jour (A7, A8, C7, C9, R8, T01, T17, T20, T21, T23) | conception | — |
+
+### 3. Comment vérifier
+
+| Quoi | Commande | Résultat au 04/12 |
+|---|---|---|
+| Tests du dépôt data | `cd sae301-flora-data && .venv/Scripts/python.exe -m pytest -q flora_data/tests` | 289 passés, 1 ignoré |
+| Tests de l'application (pages, requêtes, **10 tests RGPD §10**) | `python scripts/tester_avec_pgserver.py` (branche `feature/j2-comptes`, venv avec `pgserver`) : PostgreSQL jetable, aucune base existante touchée | 44 passés |
+| SQL (schéma, contraintes, vues) sur PostgreSQL jetable | `FLORA_BRANCHE=feature/j2-comptes python F:/sae301/tester_sql.py` | TOUT PASSE |
+| Base locale France | `F:\sae301\.venv-sql\Scripts\python.exe F:\sae301\base_locale.py creer` (avec `FLORA_APP` = dossier de la branche) | rechargée le 04/12 vers 18 h 30 depuis `dev` : 3,9 Go, `fact_stade` 17,5 M lignes |
+| Pages en local | `flask --app "app:create_app()" run --port 8100` avec `DATABASE_URL` = sortie de `base_locale.py url` | — |
+
+Contrôles sur la nouvelle base (04/12 au soir : blé resourcé, eau, chaleur plafonnée) :
+
+| Commune | Culture | 1991-2020 | 2011-2020 | 2021-2050 |
+|---|---|---|---|---|
+| Melun (77) | Blé | VIABLE 7/7 | VIABLE 7/7 (**R8 OK**) | VIABLE 7/7 |
+| Melun (77) | Maïs | A_RISQUE 4/7 | VIABLE 4/7 | VIABLE 6/7 |
+| Melun (77) | Tournesol | VIABLE 7/7 | VIABLE 7/7 | VIABLE 7/7 |
+| Auch (32) | Blé | VIABLE 7/7 | VIABLE 7/7 | VIABLE 7/7 |
+| Auch (32) | Maïs | A_RISQUE 4/7 | A_RISQUE 4/7 | A_RISQUE 2/7 |
+| Auch (32) | Tournesol | VIABLE 5/7 | VIABLE 5/7 | **A_RISQUE 5/7** (était NON_VIABLE avant E5) |
+
+France 2021-2050 (communes) :
+
+| Culture | VIABLE | A_RISQUE | NON_VIABLE |
+|---|---|---|---|
+| Blé | 28 351 | 5 196 | 1 199 |
+| Maïs | 19 812 | 12 224 | 2 710 |
+| Tournesol | 26 466 | 7 056 | 1 224 |
+
+Les NON_VIABLE restants sont en montagne : Savoie, Hautes-Alpes, Haute-Savoie, Isère, Alpes-de-Haute-Provence (blé) ; Haute-Loire, Puy-de-Dôme, Cantal, Savoie, Doubs (maïs) ; Savoie, Hautes-Alpes, Isère, Hautes-Pyrénées (tournesol).
+
+Parcours réel sur la base France (script hors dépôt) :
+- aucun cookie après une visite sans compte ;
+- fiche commune en 0,1 s, carte du Gers en 0,5 s ;
+- inscription, ajout d'un favori, export JSON, puis suppression du compte : tout fonctionne.
+
+Bug trouvé ainsi et corrigé sur `dev` (`5ebeead`) : l'encadré « Moins précis » s'affichait pour toutes les cultures, parce que la macro et la variable portaient le même nom. Un test vérifie maintenant aussi le cas contraire.
+
+### 4. Ce qui reste
+
+| N° | Sujet | Qui décide | État |
+|---|---|---|---|
+| E5 | Règle CHALEUR du tournesol plafonnée à RISQUE (décidé le 04/12 au soir) | — | **fait** : Auch passe à A_RISQUE en 2021-2050 |
+| — | Fusion de `feature/j2-comptes` dans `dev` | Lord | **faite** (`9eada43`, poussée sur Forgejo) |
+| — | Relire les sources nouvelles du 04/12 (blé resourcé, règle d'eau du tournesol) puis remplir `verifie_par` | Lord | à faire (Claude ne remplit jamais `verifie_par`) |
+| — | Seuils d'eau du blé et du maïs | DATA | aucun seuil trouvé ; la page le signale |
+| — | Envoi d'e-mail (réinitialisation, prévenance de purge) | — | non branché |
+| E1 | Déploiement : base France en local (serveur sur place), plus tard | — | reporté |
+| — | Refaire R8 et regarder la carte France sur la nouvelle base | — | **fait** (voir §3) |
+| — | Valider la v1.1 du contrat (`satisfaction_eau`), puis tag `contrat-v1.1` | DEV + DATA | proposée |
+| T22, T25 | Maquettes Figma ; relecture croisée du document de conception assemblé | équipe | à faire |
+| — | Branche `feature/j2-backlog` (backlog de l'équipe, scripts d'issues GitHub) non fusionnée dans `dev` | équipe | pas touchée |
+
+---
+
+<a id="partie-8"></a>
+
+# 8. Annexe C · Décisions et points ouverts
+
+*Source : `docs/conception/points-ouverts.md`*
+
+> SAÉ 3.01 · FLORA2050 · groupe FA2 · J2 · mis à jour le 03/12/2026 après audit indépendant
+> Tout ce qui reste à trancher, vérifier ou écrire, **en un seul endroit**. Un point = une ligne = un seul statut.
+> Une décision prise est reportée dans `contratInterface.md`, `noteConception.md` ou le SQL, puis la ligne passe à ✅.
+
+**Légende** : ✅ décidé ou fait · 🟢 proposition prête, à valider · 🟠 décision à prendre, avec recommandation · 🔴 bloque la suite.
+**Principe de travail** : tout se développe en local ; on teste, on échoue, on explore ; **on ne pousse que ce qui est finalisé**.
+
+### 1. Décisions prises
+
+| # | Décision | Où c'est écrit |
+|---|---|---|
+| **C1** | Contrat modifié validé (rattachement commune par source, points à 3 décimales, `modele` à 60 caractères) | `contratInterface.md` ; à figer au tag J2 (T26) |
+| **C2** | **Deux badges** : verdict (Viable / À risque / Pas viable) et fiabilité (Robuste / Indicatif / Fragile / Illustration). La fiabilité ne dépend que de la durée de la période ; les accords entre modèles et sources s'affichent dans une phrase au survol | note §2.3, contrat §7.3 |
+| **C4** | Le moteur vit dans `sae301-flora-data` ; le jeu de tests T20 y est (`flora_data/tests/jeu_test_moteur/`) | `sae301-flora-data` |
+| **C5** | Tout ce qui peut aller sur AlwaysData y va (application, faits précalculés). Le reste reste en local : modèles et séries, moteur, précalcul, API FLORA-Data. Budget : large sur 2 Go. Quota réel de l'abonnement à relever ; on charge le 77 d'abord et on mesure | ce document |
+| **D2** | Une simulation dont la complétude sur un horizon est sous `horizon_vote_min` (93 %) ne vote pas pour cet horizon (`NON_EVALUABLE`) | note §5.3 et §7, `02_donnees_reference.sql` |
+| **D5** | Open-Meteo seul au MVP ; NEX et DRIAS en exploration (aucune simulation NEX/DRIAS à `retenu = true`) | `03_modeles_nex_drias.sql` |
+| **A4** | Marges absolues : `e = A − S` (ou `S − A`) dans l'unité de l'agrégat ; OK si `e < −m_risque`, RISQUE si `e ≤ m_critique`, CRITIQUE si `e ≤ m_letal` ou règle non éliminatoire, LETAL au-delà. Avec `m = marge relative × S`, mêmes niveaux que le relatif (testé). Pas de `S = 0` : on écrit `0,5` | note §5.1, `01_schema.sql` (`seuil_stade > 0`) |
+| **R4** | `methode_dj` **par culture** (`dim_culture`) : `SIMPLE`, `PLAFOND` (température moyenne plafonnée : blé) ou `MIN_MAX` (maïs) | note §4, contrat §6, `01_schema.sql` |
+| **R5** | Pour le blé : seuils de la littérature, score présenté comme **indicatif**. Le calage sur rendements est **non concluant** (voir R5 ci-dessous) | `plan-calage-seuils-par-stade.md` §15 |
+| **A11** | Un jour sans la température nécessaire (absent ou `t_min > t_max`) n'apporte aucun degré-jour ; `t_min > t_max` rend les trois températures du jour manquantes | note §6, tests T10 et T11 |
+
+### 1 bis. Décisions du 04/12/2026 (Lord)
+
+Numérotation de la liste du 04/12 (A = moteur, B = référentiel, C = périmètre, D = livraison). Remplace les statuts ci-dessous
+quand ils diffèrent.
+
+| # | Décision |
+|---|---|
+| A5 | **Plus de coupure arbitraire par `duree_max_cycle`.** Le cycle continue tant que rien ne le tue : il finit à maturité ou sur un `LETAL`. Un cycle trop long est pénalisé (perte de rendement), il n'est pas tué. Spécification détaillée à valider : voir la note du 04/12 dans `noteConception.md` (à écrire). |
+| A7 | Open-Meteo ne présente jamais `t_moy` sans `t_min` et `t_max` (0 cas sur 6,1 millions de jours tirés au sort, 7 modèles, 1991-2050) : un jour sans `t_min` ou sans `t_max` est **manquant pour tout**, comme A11. `t_moy` n'est jamais utilisée seule pour remplacer un minimum ou un maximum. |
+| A8 | Deux fenêtres de semis de même longueur : celle du meilleur score, puis la plus précoce. |
+| T01 | Contrat figé avec A5, A7, A8, puis tag. |
+| B5 | Blé gardé dans le MVP : référentiel à **resourcer** sans AgriClim (ARVALIS 2022 et 2023, INRAE Clermont, fichiers STICS des variétés ARVALIS). |
+| B6 | Gel du tournesol : trouver les vraies valeurs par stade. |
+| B7 | Colza hors MVP. |
+| B8 | **Règles d'eau dans le MVP** : bilan hydrique (pluie, ETP, réserve utile des sols), seuils à sourcer. |
+| B9 | `profil_score` : lignes `DEFAUT` à poids 1 insérées explicitement. |
+| B10 | `param_calcul` gardé, affiché « provisoire » (R9). |
+| C11 | **Précalcul France entière** dès maintenant ; si AlwaysData ne suffit pas, base sur serveur local. |
+| C12 | Périodes décennales et trentenaires (6) ; quinquennales plus tard. |
+| C13 | Open-Meteo, 7 modèles, HighResMIP nommé en clair (D5, D6 confirmés). |
+| C14 | Table `fact_resume_climat` (C3) ajoutée. |
+| C15 | Open-Meteo : une série par point, limite affichée (C6). |
+| D16 | Moteur et précalcul en local dans `sae301-flora-data`, export CSV, chargement par `\copy`. |
+| D17 | AlwaysData : site « Python WSGI » natif (C8). |
+| D18 | Pages du MVP : accueil et recherche, carte du département, fiche commune (couches 1 et 2), fiche culture avec sources, sources et licences. |
+| D19 | Comptes et favoris selon `rgpd.md` §9, après les pages ; faits partagés (option (a) de l'énoncé) à justifier dans la note. |
+| D20 | Fusion dans `dev` dans l'ordre prévu, poussée sur Forgejo. GitHub de l'équipe seulement sur demande. |
+
+### 1 quater. Décisions du 04/12/2026 au soir (Lord)
+
+État détaillé de ce qui est fait, où, et comment le vérifier : [`avancement-j2.md`](#partie-7).
+
+| N° | Décision | Où c'est fait |
+|----|----------|---------------|
+| E1 | Hébergement : la base France (4,2 Go) reste **en local** (serveur sur place, C11), pas sur AlwaysData. Déploiement plus tard. | — |
+| E2 | Eau : on branche une règle **là où un seuil est sourcé** ; ailleurs la page prévient que le verdict est moins précis et dit ce qui manque. Tournesol : ETR/ETM > 70 % en phase végétative sans conséquence (Terres Inovia). Blé et maïs : aucun seuil, avertissement « Moins précis ». | data `c18bc9f`, app `feature/j2-comptes` |
+| E3 | Blé resourcé sans AgriClim (B5) : 3 stades, épi 1 cm 950, épiaison 1620, maturité épiaison + 780 ; stade 2 nœuds fusionné (pas de source primaire). | data `331bd62` |
+| E4 | Comptes et favoris (D19) faits selon `rgpd.md` ; les 10 tests du §10 passent sur PostgreSQL. Envoi d'e-mail non branché. **Fusion de `feature/j2-comptes` dans `dev` demandée le 04/12 au soir.** | app `dev` |
+| E5 | **Tranché le 04/12 au soir : la règle CHALEUR du tournesol est plafonnée à RISQUE** (jamais CRITIQUE ; marges absolues : OK jusqu'à S − 10 %, RISQUE au-delà). Contexte : tournesol NON_VIABLE dans le Gers. Le 28 °C est sourcé mais décrit comme la limite haute de l'optimum, pas un seuil de dégâts ; la tolérance de 2 jours et les marges relatives sont calculées, non sourcées. | data `0023960`, app `dev` ; recalculé et rechargé : Auch passe à A_RISQUE en 2021-2050 |
+
+### 1 ter. Ce qui est fait au 04/12/2026 (fin de journée)
+
+| Décision | Fait | Où |
+|---|---|---|
+| A5 | Le cycle n'est plus coupé à `duree_max_cycle` (gardée à titre indicatif). Il tourne jusqu'à `duree_limite_cycle` = 365 jours (`param_calcul`), une simple garde technique. S'il n'a pas fini, son issue est `NON_BOUCLE`, avec un score de 0. Règle `CYCLE_LONG` par culture (famille `CYCLE`, agrégat `duree_cycle`, non éliminatoire). Le seuil est le P90 de la durée semis-maturité des cycles **qui survivent**, sur 1991-2020, avec les règles du référentiel. Valeurs : blé 308 j, maïs 203 j, tournesol 167 j. Marges absolues : 10 % et 25 % de ce seuil. Pénalité de rendement, jamais une mort. | `flora_data/moteur.py`, `preparer_referentiel.py` ; `01_schema.sql` (`ck_regle_agregat`) |
+| A5 (suite) | Gel d'automne : le maïs semé tard meurt avant maturité. Règle `MAIS_GRAIN` stade 4 `GEL_AUTOMNE` `t_min <= -2`, éliminatoire. Sources : Purdue (Nielsen), « 28ºF (-2.2ºC) » ; Iowa State, 07/10/2019, « 28°F or less for a couple hours will result in whole plant death ». Liens testés le 04/12. Sans elle, le P90 du maïs valait 304 jours, en comptant des cycles impossibles. | idem |
+| B6 | Tournesol : `GEL_FLORAISON` `t_min <= -1` au stade 3, d'après NDSU 2021, chapitre 13 (« 30°F or less » à la pollinisation). Les cotylédons tolèrent -3,3 °C. La règle levée-floraison garde -1. **À relire.** | idem |
+| B9 | `profil_score` : 4 familles à poids 1, méthode `DEFAUT`, pour chaque culture. | `04_referentiel_candidat.sql` |
+| C14 | `fact_resume_climat` : jours de gel (`t_min < 0`), jours chauds (`t_max > 25`), cumul de pluie, en moyenne annuelle. | `01_schema.sql` |
+| C11, C12, D16 | Le précalcul couvre la France : 7 modèles, 6 périodes, semis tous les 7 jours, environ 0,12 s par série sur un cœur. Il produit des CSV à clés naturelles. Le script `sql/20_charger_faits.sql` les charge : tables de transit, contrôle du nombre de lignes, rechargement possible. Chargement testé sur PostgreSQL jetable avec 40 points, deux fois de suite. | `flora_data/precalcul.py`, `outils/charger_faits.py` |
+
+**Mesures sur la base locale (France entière, 04/12/2026)**
+
+Chargement : schéma, E2 (6 399 points, 34 746 communes), puis tous les faits, en 30 minutes. Taille de la base : **4,2 Go**.
+
+| Table | Lignes | Taille |
+|---|---|---|
+| `fact_stade` | 19,9 M | 2,9 Go |
+| `fact_semis` | 5,4 M | 685 Mo |
+| `completude` | 4,2 M | 484 Mo |
+| `fact_indicateur` | 806 000 | 127 Mo |
+
+C'est trop gros pour un compte AlwaysData gratuit : la décision C11 s'applique, avec une base sur serveur.
+Autre piste : ne garder `fact_stade` que pour les deux périodes de 30 ans, seules garanties par le contrat (§7.1), soit environ 1 Go de moins.
+
+Pages :
+- Avant correction, une fiche commune prenait 12 s et une carte de département plus de 100 s. La vue `v_verdict_commune` était recalculée pour toute la France.
+- Après la réécriture de la vue et l'ajout de la copie matérialisée `mv_verdict_commune` (12 s de rafraîchissement), une fiche commune répond en 0,2 à 0,3 s et une carte en 0,5 s.
+
+Contrôle R8 : blé à Melun sur 2011-2020 → **VIABLE, 7 modèles sur 7**, meilleur score de 85 à 100.
+
+**À relire (DATA)** : le tournesol sort `NON_VIABLE` à Auch (Gers, grande région de tournesol). Sur 2021-2050, la règle `CHALEUR` (t_moy > 28, SUNFLO) bloque dans 77 % des cas. Le seuil ou sa tolérance par stade est sans doute trop sévère. Il faut le comparer aux surfaces réelles avant de le garder.
+
+**Pages du MVP (D18)** : les 5 pages sont faites (branche `feature/j2-pages`, fusionnée dans `dev`), avec l'entrée WSGI `wsgi.py` et `docs/deploiement-alwaysdata.md`. Le déploiement n'est pas fait.
+
+**Ce qui reste ouvert après ces travaux :**
+- ~~B5 : le blé n'est pas encore resourcé.~~ Fait le 04/12 au soir (E3).
+- B8 : règles d'eau. Ce qui est sourcé :
+  - FAO-56 donne Kc, p, Zr, Ky et Hargreaves (éq. 52) ;
+  - la réserve utile vient d'un raster (`AWCr_mm_0_200.tif`) ;
+  - Terres Inovia (24/06/2026) : au-delà de 70 % des besoins en eau couverts (ETR/ETM) en phase végétative, aucune conséquence sur la production du tournesol.
+
+  Il manque des seuils français de déficit, par stade, pour le blé et le maïs.
+- T01 : figer le contrat (A5 → `NON_BOUCLE`, A7, A8), puis tag.
+
+### 2. Contrat, architecture, hébergement
+
+| # | Question | Réponse ou proposition | Qui | Statut |
+|---|---|---|---|---|
+| **C3** | Où stocker le résumé climatique (story 3.3) : aucune table ne le prévoit | Table `fact_resume_climat (id_point, id_horizon, id_modele, jours_gel, jours_chaleur, precip_cumul)`, remplie par le précalcul | DEV + DATA | 🟢 |
+| **C6** | Open-Meteo : pour 2 625 points sur 6 399, deux communes du même point diffèrent de plus de 0,5 °C (jusqu'à 8,8 °C), car la maille dépend de l'altitude demandée | MVP : une série par point, affichée comme limite connue (le 77 a peu de relief) | DEV + DATA | 🟠 |
+| **C7** | 450 communes à plus de 7 km de leur point ; 360 communes de Corse sans réserve utile | **Fait le 04/12** (app `5b7956c`) : la fiche commune affiche la distance au-delà de 7 km et prévient quand la règle d'eau n'a pas pu être évaluée (131 points sur 6 399) | DATA | ✅ |
+| **C8** | Serveur WSGI : `requirements.txt` contient gunicorn, le J1 prévoyait uWSGI | Reporté avec le déploiement (E1 : serveur local, à choisir) | DEV | 🟠 |
+| **C9** | Volumes en base | Mesurés : 3,9 Go pour la France (§1 ter et `avancement-j2.md`) ; décision E1 : base en local | DEV | ✅ |
+
+### 3. Données climatiques, licences, sources
+
+Chiffres vérifiés : 7 modèles Open-Meteo × 6 399 points = 44 793 séries ; 90,5 % de complétude d'EC_Earth3P_HR sur 2041-2050, 81,9 % sur 2046-2050.
+
+| # | Question | Réponse ou proposition | Qui | Statut |
+|---|---|---|---|---|
+| **D1** | FGOALS_f3_H : 3 688 jours incohérents (0,19 %), dont 588 avec `t_min > t_max` | On le garde. Les jours incohérents sont traités comme manquants (note §6, tests T10) | DATA | 🟢 |
+| **D3** | NEX EC-Earth3 : +1,34 °C de `t_moy` et +1,74 °C de `t_max` par rapport à DRIAS sur 1991-2020 (77) | On le garde ; on ne compare qu'au sein d'une même source (R8) | DATA | 🟢 |
+| **D4** | **Licences et mentions.** Open-Meteo : CC BY 4.0, attribution à Open-Meteo et au programme CMIP6, gratuit pour usage non commercial. SAFRAN : Licence Ouverte 2.0, « Source : Météo-France ». IGN Admin Express : **Licence Ouverte 2.0** (et non ODbL). NEX-GDDP : CC-BY-SA 4.0 ou CC-BY 4.0 dans les fichiers, CC0 sur le registre AWS depuis 09/2022 : citer NASA et CMIP6. DRIAS : conditions **non lues** (compte requis). Réserve utile (Román Dobarco, doi 10.15454/9IRARJ) : non vérifiée en ligne | Rédiger la page « Sources et licences » avec les mentions exactes avant toute mise en ligne ; lire les conditions DRIAS ; relire le registre AWS | DEV + DATA | 🔴 |
+| **D6** | Scénario par défaut : la note vise la TRACC ; Open-Meteo n'a qu'un scénario (HighResMIP, proche du RCP 8.5) | Défaut = Open-Meteo / HighResMIP, nommé en clair à côté du verdict (R8). TRACC avec NEX ou DRIAS après le MVP | DATA | 🟠 |
+| **D7** | Fin de plage Open-Meteo : nos requêtes (28/11, T14) donnent 2050-12-31 pour 6 modèles ; **la documentation dit `until 2050-01-01`** | Écrit comme tel dans la note ; revérifier avant chaque précalcul | DATA | 🟠 |
+
+### 4. Référentiel et calage (DATA)
+
+| # | Question | Réponse ou proposition | Qui | Statut |
+|---|---|---|---|---|
+| **R1** | Référentiel blé et maïs : `est_test = true` partout, aucune ligne relue par une personne (T10, T11) | **Seule l'équipe peut le faire** : ouvrir chaque `source_url`, vérifier la valeur, remplir `verifie_par` et `date_verif`, passer `est_test` à `false`. `VERIFIEE` dans `statut_source` signifie « recoupée par deux sources », **pas** « relue par un humain » | DATA | 🔴 |
+| **R2** | `seuil_stade` « calculé, non sourcé » sur les 11 règles | Méthode du calage du maïs (`plan-calage-seuils-par-stade.md` §6-§7). Pour le blé, voir R5 | DATA | 🟠 |
+| **R3** | Valeurs à corriger (`verification-referentiel-cultures.md` §1) : maïs 36 °C à la floraison, blé -4 °C seulement à partir de l'épi 1 cm (la page ARVALIS donne « -4 à -5 °C » sans préciser « sous abri »), colza, tournesol | Blé et maïs corrigés dans `04_referentiel_candidat.sql` ; colza absent ; tournesol à trancher par stade ; la mention « sous abri » reste à vérifier | DATA | 🟠 |
+| **R5** | Calage du blé (1991-2025, 71 départements, 2 485 couples département × année) | **Non concluant** : AUC de 0,45 à 0,62 en laissant une année de côté (0,53 à 0,73 en laissant un bloc de départements), les 18 intervalles à 95 % contiennent 0,5 ; maïs, même méthode : 0,73 à 0,79. Deux corrections après audit : fichier Schauberger **RAW** au lieu de `FILTERED` (qui avait retiré les pires années, 2016 en tête) et tendance sans l'année évaluée. Le gel de montaison ressort faiblement mais surtout avant 2006 (rapport de chances 2,7 puis 1,2), la chaleur pas du tout. On garde les seuils de la littérature, score indicatif | DATA | ✅ |
+| **R6** | Les 8 choix de calage (§9 du plan de calage) | Seuil du jour central au MVP ; période 1990-2025 ; poids eau ≥ chaleur **(hypothèse : vient du calage du maïs `_eau`, non rejoué avec RAW)** ; score indicatif ; semis fixe, à écrire dans les limites | DATA | 🟠 |
+| **R7** | Dates de stades jamais comparées à Climadiag | À faire quand le moteur tourne ; Climadiag est un témoin, jamais une source | DATA | 🟠 |
+| **R8** | Contrôle : « un blé en Seine-et-Marne sur 2011-2020 doit sortir `VIABLE` » | **OK** : Melun VIABLE 7/7 (base France du 04/12 soir) | DATA | ✅ |
+| **R9** | Poids et marges par défaut de `param_calcul` (0,30 / 0,70 ; 80 / 50 ; 70 %) non calibrés | À afficher comme provisoires jusqu'à T19 | DATA | 🟠 |
+
+### 5. Moteur : trous de la spécification
+
+Trouvés en écrivant les résultats attendus de T20. Chaque convention est **appliquée par les tests** ; si DATA en choisit une autre, on change les attendus, pas le principe. Détail dans le README du jeu de tests.
+
+| # | Trou | Convention retenue | Test | Statut |
+|---|---|---|---|---|
+| **A1** | Le jour du semis accumule-t-il des degrés-jours ? | Non : le premier jour compté est le lendemain (exemple `TraceCycle` du contrat corrigé) | tous | 🟢 |
+| **A2** | Surplus de degrés-jours à la clôture d'un stade | Perdu, pas de report | évité par construction | 🟢 |
+| **A3** | Bornes des niveaux | -10 % et +25 % inclus dans RISQUE, +50 % inclus dans CRITIQUE | `niveaux` | 🟢 |
+| **A5** | Cycle non bouclé : le contrat n'a pas de valeur d'`issue` | Valeur `NON_BOUCLE` (score 0, compté comme échec dans `proba_reussite`), appliquée par le moteur et l'oracle ; reste à l'écrire dans le contrat (T01) | T08 | 🟢 |
+| **A6** | Valeurs manquantes | Pas d'extrapolation ; `AVEC_RESERVE` est un avertissement | T05, T06 | 🟢 |
+| **A7** | Jour sans `t_min` ou sans `t_max` | Manquant pour **toutes** les variables (contrat §8) ; `t_moy` jamais utilisée seule. Le moteur ne l'appliquait pas : corrigé le 04/12 (data, avec oracle et attendus T05/T06). Aucun jour concerné dans Open-Meteo (0 sur 9,26 M) | `test_a7_*`, T05, T06 | ✅ |
+| **A8** | Fenêtre de semis : deux blocs de même longueur | Celui du meilleur score, sinon le premier ; la longueur prime | `test_a8_*` (data `5464859`) | ✅ |
+| **A9** | Anomalies de `t_moy` | Comptées sur les jours du cycle seulement | T07 | 🟢 |
+| **A10** | Cycles d'automne (semis N-1, campagne N) | Couvert par T12 (blé fictif en `PLAFOND`, cycle à cheval sur le 31/12) | T12 | ✅ |
+| **A11** | Jour absent ou `t_min > t_max` | Aucun degré-jour ; voir §1 | T10, T11 | ✅ |
+
+**Limites connues du jeu de tests** : les résultats attendus sont écrits à la main mais par le même auteur que l'oracle ; ils ne couvrent ni `MIN_MAX` dans un cycle complet, ni `max_consecutifs`, ni plusieurs règles dans un même stade, ni la fonction `evaluer()` (moyenne, `proba_reussite`). Un autre membre doit écrire au moins trois attendus indépendants.
+
+### 6. Clôture du J2
+
+| Tâche | État | Reste à faire |
+|---|---|---|
+| **T01** Figer le contrat | ✅ | Tag `contrat-v1`. Ajouts depuis (agrégat `satisfaction_eau`, sens `min_requis` utilisé) : à noter en v1.1 |
+| **T10 / T11** Référentiel relu | 🔴 | R1 |
+| **T17** Base | 🟠 | **Décision E1 : base en local**, plus AlwaysData. France chargée et vérifiée en local (3,9 Go). Reste : le serveur sur place |
+| **T18** Requêtes SQL | ✅ | `sql/10_requetes_pages.sql` |
+| **T19** Scoring et calibration | 🟠 | R5 (non concluant), R6 |
+| **T20** Jeu de tests du moteur | ✅ | Jeu T20 + moteur vectorisé ; A1 à A11 tous couverts (A7, A8 ajoutés le 04/12) |
+| **T21** RGPD | 🟠 | Comptes faits et testés (`rgpd.md` §11) ; mot de passe selon la CNIL ; tableau à côté de la carte. Manquent : responsable de traitement, hébergeur et journaux (après E1), envoi d'e-mail |
+| **T22 / T30** Maquettes | 🔴 | Écrans E01 à E03 dans Figma |
+| **T23** Document de conception | 🟠 | Assemblé (`docConception_sae301_FA2.md`, par `scripts/assembler_conception.py` : architecture, note, contrat, RGPD, sources ; annexes client API, avancement, points ouverts). PDF possible avec Calibre. Reste : relecture d'équipe (T25), maquettes (T22) |
+| **T24** Journal IA | 🔴 | Chacun le sien, gabarit de l'énoncé §7.2 |
+| **T25** Relecture croisée | 🔴 | Après T23 |
+| **T26** Tag `J2` | 🔴 | En dernier |
+
+**Ménage et organisation**
+- Plusieurs branches de travail ne sont pas poussées (règle : seul le finalisé l'est) ; avant le tag J2, tout doit être fusionné dans `dev`, dans l'ordre `j2-conception` → `j2-schema-sql` → `docker` → `chore/retrait-client-openmeteo`, la branche `feature/j2-import-e2` s'y ajoutant.
+- `F:\sae301\PrepaJ2\SAE301-FLORA2050` est une copie **périmée** (20/11) : à archiver.
+- Dans `sae301-flora-data`, le venv local n'a pas `rasterio` : 2 tests (`test_reserve_utile_*`) échouent hors Docker.
+- Reste du J1 : vérification manuelle des seuils du blé, tag `jalon-1`.

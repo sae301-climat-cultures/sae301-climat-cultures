@@ -33,7 +33,9 @@
 
 Il n'y a aucune finalité commerciale, aucune revente, aucun profilage et aucun transfert hors de l'Union européenne prévus. AlwaysData, hébergeur français, est le **sous-traitant** de l'hébergement : localisation des données à vérifier et à mentionner.
 
-**À compléter avant la mise en ligne (article 28 du RGPD)** : (1) le **responsable de traitement** (l'équipe, l'IUT ?) à nommer ; (2) le **contrat ou les conditions de sous-traitance** d'AlwaysData à référencer (les conditions générales du service, à relire) ; (3) la **durée de conservation des journaux techniques** de l'hébergeur ; (4) la **longueur minimale du mot de passe**, à justifier par la recommandation de la CNIL (à citer après lecture).
+**À compléter avant la mise en ligne (article 28 du RGPD)** : (1) le **responsable de traitement** (l'équipe, l'IUT ?) à nommer ; (2) le **contrat ou les conditions de sous-traitance** d'AlwaysData à référencer (les conditions générales du service, à relire) ; (3) la **durée de conservation des journaux techniques** de l'hébergeur ; (4) ~~la longueur minimale du mot de passe~~ : fixée, voir §5.
+
+**Depuis la décision E1 (04/12/2026, base en local, serveur sur place)** : AlwaysData n'est plus l'hébergeur prévu. Le sous-traitant, le lieu des serveurs, le certificat HTTPS et la durée des journaux sont à reprendre quand le serveur sera choisi ; la page Confidentialité de l'application le dit.
 
 ## 4. Cookies
 
@@ -45,7 +47,7 @@ Il n'y a aucune finalité commerciale, aucune revente, aucun profilage et aucun 
 
 | Mesure | Détail |
 |---|---|
-| Mot de passe | Haché avec **argon2id** (paquet `argon2-cffi`), jamais stocké ni journalisé en clair. Longueur minimale à fixer selon la recommandation de la CNIL sur les mots de passe. |
+| Mot de passe | Haché avec **argon2id** (paquet `argon2-cffi`), jamais stocké ni journalisé en clair. Longueur (fixée le 04/12/2026, `app/comptes.py`) : **12 caractères avec majuscules, minuscules, chiffres et caractères spéciaux, ou 14 caractères avec majuscules, minuscules et chiffres**, soit environ 80 bits d'entropie, d'après la recommandation de la CNIL (délibération 2022-100, <https://www.cnil.fr/fr/mots-de-passe-une-nouvelle-recommandation-pour-maitriser-sa-securite>, lien testé le 04/12). |
 | Messages de connexion | Toujours « e-mail ou mot de passe incorrect », jamais « ce compte n'existe pas », pour ne pas révéler quels e-mails sont inscrits. Même règle pour « mot de passe oublié ». |
 | Tentatives de connexion | Limitées (par exemple 5 essais, puis attente croissante), pour freiner la force brute. |
 | Jeton de réinitialisation | Aléatoire (`secrets.token_urlsafe`), à usage unique, valable 1 heure. **Seule son empreinte est stockée.** |
@@ -146,3 +148,19 @@ CREATE TABLE reinitialisation (
 | Transferts hors UE | Aucun (à confirmer avec l'hébergeur) |
 | Durée | Jusqu'à la suppression du compte, ou 2 ans d'inactivité |
 | Sécurité | §5 |
+
+## 11. Mise en œuvre (04/12/2026)
+
+Branche `dev` du dépôt application (fusion `9eada43`). Fichiers : `sql/05_comptes.sql`, `app/comptes.py`, `app/templates/compte/`, `app/templates/main/confidentialite.html`. Les tests 1 à 10 du §10 sont dans `tests/test_comptes.py`. Ils passent sur un PostgreSQL jetable (`python scripts/tester_avec_pgserver.py`).
+
+| Point | État |
+|---|---|
+| argon2id, message générique, 6e essai refusé (attente qui double), jeton haché d'une heure à usage unique, CSRF, cookie HttpOnly et SameSite=Lax (Secure en production) | fait, testé |
+| Export JSON, changement d'e-mail et de mot de passe, suppression par cascade (les vues partagées restent) | fait, testé |
+| Aucun cookie sans compte (test 9), site entier sans compte (test 10) | fait, testé, et vérifié sur la base France |
+| Échecs de connexion : empreinte SHA-256 de l'e-mail, ni adresse ni IP | fait (`echec_connexion`) |
+| Purge des comptes inactifs depuis 2 ans | `flask --app "app:create_app()" comptes-inactifs`, à planifier |
+| E-mail de réinitialisation et de prévenance avant purge | **non branché** (pas de serveur d'envoi) |
+| Alternative en tableau à la carte (accessibilité) | fait : la page département liste les communes et leurs verdicts dans un tableau |
+| Responsable de traitement, hébergeur, journaux | à compléter (voir §2 et décision E1) |
+
