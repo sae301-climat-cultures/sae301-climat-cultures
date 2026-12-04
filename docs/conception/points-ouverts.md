@@ -59,8 +59,8 @@ quand ils diffèrent.
 | E1 | Hébergement : la base France (4,2 Go) reste **en local** (serveur sur place, C11), pas sur AlwaysData. Déploiement plus tard. | — |
 | E2 | Eau : on branche une règle **là où un seuil est sourcé** ; ailleurs la page prévient que le verdict est moins précis et dit ce qui manque. Tournesol : ETR/ETM > 70 % en phase végétative sans conséquence (Terres Inovia). Blé et maïs : aucun seuil, avertissement « Moins précis ». | data `c18bc9f`, app `feature/j2-comptes` |
 | E3 | Blé resourcé sans AgriClim (B5) : 3 stades, épi 1 cm 950, épiaison 1620, maturité épiaison + 780 ; stade 2 nœuds fusionné (pas de source primaire). | data `331bd62` |
-| E4 | Comptes et favoris (D19) faits selon `rgpd.md` ; les 10 tests du §10 passent sur PostgreSQL. Envoi d'e-mail non branché. | app `feature/j2-comptes` |
-| E5 | Tournesol NON_VIABLE dans le Gers : **à trancher**. Le 28 °C est sourcé mais décrit comme la limite haute de l'optimum, pas un seuil de dégâts ; la tolérance de 2 jours et les marges relatives sont calculées, non sourcées. | — |
+| E4 | Comptes et favoris (D19) faits selon `rgpd.md` ; les 10 tests du §10 passent sur PostgreSQL. Envoi d'e-mail non branché. **Fusion de `feature/j2-comptes` dans `dev` demandée le 04/12 au soir.** | app `dev` |
+| E5 | **Tranché le 04/12 au soir : la règle CHALEUR du tournesol est plafonnée à RISQUE** (jamais CRITIQUE ; marges absolues : OK jusqu'à S − 10 %, RISQUE au-delà). Contexte : tournesol NON_VIABLE dans le Gers. Le 28 °C est sourcé mais décrit comme la limite haute de l'optimum, pas un seuil de dégâts ; la tolérance de 2 jours et les marges relatives sont calculées, non sourcées. | data (`plafonner_risque`), à recalculer puis recharger |
 
 ## 1 ter. Ce qui est fait au 04/12/2026 (fin de journée)
 

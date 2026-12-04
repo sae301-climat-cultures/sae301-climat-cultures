@@ -8,7 +8,7 @@ Ce document dit **ce qui est fait, où, et comment le vérifier**. Les décision
 |---|---|---|---|
 | Conception (contrat figé `contrat-v1`, note, points ouverts, RGPD, ce document) | `sae301-climat-cultures` | `feature/j2-conception` | voir `git log` |
 | Application : schéma SQL, imports E2, 5 pages, `wsgi.py` | `sae301-climat-cultures` | `dev` | `d377065` |
-| Application : comptes et favoris, blé resourcé, eau, avertissement « Moins précis » | `sae301-climat-cultures` | `feature/j2-comptes` (**pas encore fusionnée dans `dev`**) | `c6b008e` |
+| Application : comptes et favoris, blé resourcé, eau, avertissement « Moins précis », chaleur du tournesol plafonnée | `sae301-climat-cultures` | `feature/j2-comptes`, **fusionnée dans `dev`** (décision du 04/12 au soir) | voir `git log dev` |
 | Moteur, précalcul, référentiel, bilan hydrique | `sae301-flora-data` | `feat/pipeline-donnees-reelles` | `c18bc9f` |
 
 Tout est poussé sur **Forgejo** (remote `forgejo`). Rien n'est poussé sur le GitHub `origin`.
@@ -43,7 +43,7 @@ Généré par `python -m flora_data.outils.preparer_referentiel --donnees F:/flo
 |---|---|---|---|
 | Blé tendre d'hiver | 3 : semis → épi 1 cm (950 dj), → épiaison (670), → maturité physiologique (780) | GEL, GEL_LETAL, GEL_MONTAISON, GEL_FLORAISON, ECHAUDAGE, CYCLE_LONG (P90 286 j) | **Resourcé sans AgriClim** (B5, `331bd62`). Sources : ARVALIS 2022 (épi 1 cm 650-1250), INRAE Clermont UMR 1095 (épiaison 1620), ARVALIS (maturité = épiaison + 780). Le stade 2 nœuds est fusionné, faute de source primaire. |
 | Maïs grain | 4 | GEL, CHALEUR_FLORAISON, ARRET_REMPLISSAGE, GEL_AUTOMNE (−2, éliminatoire), CYCLE_LONG (203 j) | — |
-| Tournesol | 3 | GEL, GEL_FLORAISON, CHALEUR, **EAU_VEGETATIVE**, CYCLE_LONG (167 j) | **Règle d'eau** (E2). Seuil : ETR/ETM ≥ 0,7 de la levée à la floraison (Terres Inovia, via Terre-net, 24/06/2026). En dessous : RISQUE (pénalité 0,30, l'ordre de perte cité à 50 %), jamais CRITIQUE. |
+| Tournesol | 3 | GEL, GEL_FLORAISON, CHALEUR (**plafonnée à RISQUE**, E5), **EAU_VEGETATIVE**, CYCLE_LONG (167 j) | **Règle d'eau** (E2). Seuil : ETR/ETM ≥ 0,7 de la levée à la floraison (Terres Inovia, via Terre-net, 24/06/2026). En dessous : RISQUE (pénalité 0,30, l'ordre de perte cité à 50 %), jamais CRITIQUE. |
 
 Hypothèses du bilan hydrique, écrites dans la règle :
 - ETo de Hargreaves, faute de rayonnement, de vent et d'humidité dans les données ;
@@ -90,8 +90,8 @@ Contrôle métier R8 (avant le blé resourcé) : blé à Melun sur 2011-2020 →
 
 | N° | Sujet | Qui décide | État |
 |---|---|---|---|
-| E5 | Tournesol NON_VIABLE dans le Gers à cause de la règle CHALEUR (t_moy > 28 : sourcé, mais limite de l'optimum ; tolérance de 2 j et marges calculées). Options : plafonner la règle à RISQUE (recommandé), baisser le poids de CHALEUR, ou trouver une tolérance publiée. | Lord | à trancher |
-| — | Fusion de `feature/j2-comptes` dans `dev` | Lord | prête, tests verts |
+| E5 | Règle CHALEUR du tournesol plafonnée à RISQUE (décidé le 04/12 au soir). Reste : recalculer la France, recharger, vérifier le verdict à Auch (Gers). | — | en cours |
+| — | Fusion de `feature/j2-comptes` dans `dev` | Lord | décidée le 04/12 au soir |
 | — | Relire les sources nouvelles du 04/12 (blé resourcé, règle d'eau du tournesol) puis remplir `verifie_par` | Lord | à faire (Claude ne remplit jamais `verifie_par`) |
 | — | Seuils d'eau du blé et du maïs | DATA | aucun seuil trouvé ; la page le signale |
 | — | Envoi d'e-mail (réinitialisation, prévenance de purge) | — | non branché |
