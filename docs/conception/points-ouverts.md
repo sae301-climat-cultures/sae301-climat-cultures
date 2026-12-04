@@ -173,7 +173,7 @@ Trouvés en écrivant les résultats attendus de T20. Chaque convention est **ap
 | **T20** Jeu de tests du moteur | ✅ | Jeu T20 + moteur vectorisé ; A1 à A11 tous couverts (A7, A8 ajoutés le 04/12) |
 | **T21** RGPD | 🟠 | Comptes faits et testés (`rgpd.md` §11) ; mot de passe selon la CNIL ; tableau à côté de la carte. Manquent : responsable de traitement, hébergeur et journaux (après E1), envoi d'e-mail |
 | **T22 / T30** Maquettes | 🔴 | Écrans E01 à E03 dans Figma |
-| **T23** Document de conception | 🔴 | Assembler architecture, note, contrat, RGPD, `clientApi.md` |
+| **T23** Document de conception | 🟠 | Assemblé (`docConception_sae301_FA2.md`, par `scripts/assembler_conception.py` : architecture, note, contrat, RGPD, sources ; annexes client API, avancement, points ouverts). PDF possible avec Calibre. Reste : relecture d'équipe (T25), maquettes (T22) |
 | **T24** Journal IA | 🔴 | Chacun le sien, gabarit de l'énoncé §7.2 |
 | **T25** Relecture croisée | 🔴 | Après T23 |
 | **T26** Tag `J2` | 🔴 | En dernier |
