@@ -50,6 +50,16 @@ quand ils diffèrent.
 | D19 | Comptes et favoris selon `rgpd.md` §9, après les pages ; faits partagés (option (a) de l'énoncé) à justifier dans la note. |
 | D20 | Fusion dans `dev` dans l'ordre prévu, poussée sur Forgejo. GitHub de l'équipe seulement sur demande. |
 
+## 1 quater. Décisions du 04/12/2026 au soir (Lord)
+
+| N° | Décision | Où c'est fait |
+|----|----------|---------------|
+| E1 | Hébergement : la base France (4,2 Go) reste **en local** (serveur sur place, C11), pas sur AlwaysData. Déploiement plus tard. | — |
+| E2 | Eau : on branche une règle **là où un seuil est sourcé** ; ailleurs la page prévient que le verdict est moins précis et dit ce qui manque. Tournesol : ETR/ETM > 70 % en phase végétative sans conséquence (Terres Inovia). Blé et maïs : aucun seuil, avertissement « Moins précis ». | data `c18bc9f`, app `feature/j2-comptes` |
+| E3 | Blé resourcé sans AgriClim (B5) : 3 stades, épi 1 cm 950, épiaison 1620, maturité épiaison + 780 ; stade 2 nœuds fusionné (pas de source primaire). | data `331bd62` |
+| E4 | Comptes et favoris (D19) faits selon `rgpd.md` ; les 10 tests du §10 passent sur PostgreSQL. Envoi d'e-mail non branché. | app `feature/j2-comptes` |
+| E5 | Tournesol NON_VIABLE dans le Gers : **à trancher**. Le 28 °C est sourcé mais décrit comme la limite haute de l'optimum, pas un seuil de dégâts ; la tolérance de 2 jours et les marges relatives sont calculées, non sourcées. | — |
+
 ## 1 ter. Ce qui est fait au 04/12/2026 (fin de journée)
 
 | Décision | Fait | Où |
