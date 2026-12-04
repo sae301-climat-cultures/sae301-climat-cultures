@@ -124,3 +124,13 @@ def test_avertissement_eau_manquante(client):
     for url in ("/commune/77288?culture=1&horizon=6", "/culture/1"):
         r = client.get(url)
         assert "Moins précis" in r.text and "manque d&#39;eau" in r.text
+
+
+def test_pas_d_avertissement_si_eau_evaluee(client, monkeypatch):
+    """Tournesol : règle d'eau présente, pas d'encadré « Moins précis » (bug du 04/12 : macro et variable homonymes)."""
+    from app.blueprints.main import routes
+    un = routes.un
+    monkeypatch.setattr(routes, "un", lambda nom, **p: {"eau": True, "froid": True, "chaleur": True}
+                        if nom == "precision_culture" else un(nom, **p))
+    r = client.get("/culture/1")
+    assert "Moins précis" not in r.text and "bilan hydrique simplifié" in r.text

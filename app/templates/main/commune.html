@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "main/_precision.html" import precision %}
+{% from "main/_precision.html" import avertir_precision %}
 {% from "main/_verdict.html" import badge %}
 {% block titre %}{{ c.nom }}{% endblock %}
 {% block contenu %}
@@ -31,7 +31,7 @@
   {% else %}
     <p>Aucun résultat précalculé pour cette commune, cette culture et cette période.</p>
   {% endif %}
-  {{ precision(precision) }}
+  {{ avertir_precision(precision) }}
   {% if detail %}{% if utilisateur %}
   <form class="en-ligne" method="post" action="{{ url_for('compte.ajouter_favori') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
