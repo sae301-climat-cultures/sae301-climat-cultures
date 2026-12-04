@@ -31,7 +31,7 @@
   {% else %}
     <p>Aucun résultat précalculé pour cette commune, cette culture et cette période.</p>
   {% endif %}
-  {{ avertir_precision(precision) }}
+  {{ avertir_precision(precision, lieu) }}
   {% if detail %}{% if utilisateur %}
   <form class="en-ligne" method="post" action="{{ url_for('compte.ajouter_favori') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

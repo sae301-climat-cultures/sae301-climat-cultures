@@ -247,3 +247,13 @@ SELECT coalesce(bool_or(r.famille = 'EAU'), false)     AS eau,
 FROM flora.regle_stade r
 JOIN flora.dim_stade s USING (id_stade)
 WHERE s.id_culture = :culture;
+
+-- name: precision_commune
+-- Limites propres à la commune (C7) : distance au point de grille, et règle d'eau réellement évaluée au point
+-- (faux là où la réserve utile du sol est inconnue, en Corse surtout : la règle n'y est pas évaluée).
+SELECT rc.distance_km,
+       EXISTS (SELECT 1 FROM flora.completude co
+               JOIN flora.regle_stade r USING (id_regle)
+               WHERE co.id_point = rc.id_point AND co.id_culture = :culture AND r.famille = 'EAU') AS eau_evaluee
+FROM flora.rattachement_commune rc
+WHERE rc.code_insee = :commune AND rc.source_donnees = :source;

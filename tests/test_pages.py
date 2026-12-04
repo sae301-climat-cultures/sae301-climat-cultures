@@ -35,6 +35,7 @@ REPONSES = {
                         "n_modeles": 7, "score_min": 80, "score_max": 97}],
     "repartition_departement": [{"verdict": "VIABLE", "n_communes": 1, "part_communes": 0.5}],
     "precision_culture": [{"eau": False, "froid": True, "chaleur": True}],
+    "precision_commune": [{"distance_km": 2.1, "eau_evaluee": False}],
     "culture": [{"id_culture": 1, "nom": "Blé tendre d'hiver (candidat)", "type_cycle": "ANNUELLE",
                  "saison": "HIVER", "type_varietal": "x", "t_base": 0, "t_plafond": 25, "methode_dj": "PLAFOND",
                  "semis_min": 274, "semis_max": 334, "source_ref": "ARVALIS", "source_url": "https://www.arvalis.fr/",
@@ -134,3 +135,14 @@ def test_pas_d_avertissement_si_eau_evaluee(client, monkeypatch):
                         if nom == "precision_culture" else un(nom, **p))
     r = client.get("/culture/1")
     assert "Moins précis" not in r.text and "bilan hydrique simplifié" in r.text
+
+
+def test_eau_non_evaluee_faute_de_reserve_utile(client, monkeypatch):
+    """C7 : culture avec règle d'eau, mais réserve utile inconnue au point (Corse) : la page le dit."""
+    from app.blueprints.main import routes
+    un = routes.un
+    faux = {"precision_culture": {"eau": True, "froid": True, "chaleur": True},
+            "precision_commune": {"distance_km": 9.4, "eau_evaluee": False}}
+    monkeypatch.setattr(routes, "un", lambda nom, **p: faux.get(nom) or un(nom, **p))
+    r = client.get("/commune/77288?culture=1&horizon=6")
+    assert "réserve en eau du sol est inconnue" in r.text and "9.4 km" in r.text

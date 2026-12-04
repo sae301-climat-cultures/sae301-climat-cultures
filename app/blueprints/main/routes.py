@@ -66,6 +66,7 @@ def commune(code_insee):
         stades=lire("deroule_stades", jour_semis=jour, **p) if jour else [],
         modeles=lire("detail_par_modele", **p), climat=lire("resume_climat", commune=code_insee),
         precision=un("precision_culture", culture=culture),
+        lieu=un("precision_commune", commune=code_insee, culture=culture),
         culture_nom=next((x["nom"] for x in cultures if x["id_culture"] == culture), ""))
 
 
