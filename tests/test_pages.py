@@ -146,3 +146,9 @@ def test_eau_non_evaluee_faute_de_reserve_utile(client, monkeypatch):
     monkeypatch.setattr(routes, "un", lambda nom, **p: faux.get(nom) or un(nom, **p))
     r = client.get("/commune/77288?culture=1&horizon=6")
     assert "réserve en eau du sol est inconnue" in r.text and "9.4 km" in r.text
+
+
+def test_reglages_provisoires_annonces(client):
+    """R9 : la page Sources dit que pénalités, marges et seuil de complétude ne sont pas calibrés."""
+    r = client.get("/sources")
+    assert "provisoires" in r.text and "non calibrés" in r.text
