@@ -15,7 +15,7 @@
 | E3 | DEV → DATA | Bilan de complétude des séries | CSV |
 | E4 | DATA → DEV | Référentiel phénologique (cultures, stades, règles) | Tables PostgreSQL |
 | E5 | DATA → DEV | Résultats (faits et vues de restitution) | Tables et vues PostgreSQL |
-| E6 | DATA → DEV | Module de calcul | Paquet Python `flora.calcul` |
+| E6 | DATA → DEV | Module de calcul | Paquet Python `flora.calcul` (aujourd'hui `flora_data.moteur` et `flora_data.precalcul`) |
 
 Le schéma SQL de référence est `sql/01_schema.sql`. En cas de désaccord entre ce document et le script, **le script fait foi** et ce document est corrigé.
 
@@ -142,6 +142,7 @@ Toutes les clés partent de `id_point`. On passe à la commune par `rattachement
 | `fact_semis` | + jour de semis | Courbe « score selon la date de semis » |
 | `fact_stade` | + stade | Déroulé phase par phase |
 | `completude` | point × culture × période × simulation × règle | Avertissements « données insuffisantes » |
+| `fact_resume_climat` | point × période × simulation | Résumé climatique (story 3.3) : jours de gel, jours chauds, cumul de pluie, en moyenne annuelle |
 
 Une **période** est une ligne de `dim_horizon` (colonne `id_horizon`) : 30, 10 ou 5 ans, avec son `type_periode` et son rôle (référence ou horizon). Une **simulation** est une ligne de `dim_modele` : source × modèle × scénario. `fact_stade` n'est garantie que pour les périodes de 30 ans. Pour les autres, le détail par stade passe par le module de calcul (E6). Le détail des colonnes est dans `sql/01_schema.sql`. Valeurs que DEV doit savoir interpréter :
 
@@ -157,7 +158,7 @@ Une **période** est une ligne de `dim_horizon` (colonne `id_horizon`) : 30, 10 
 **Garanties de DATA :**
 - `verdict <> 'NON_EVALUABLE'` ⇒ `score_max`, la fenêtre, `date_semis_max` et `proba_reussite_max` sont renseignés (contrainte CHECK) ;
 - supprimer une ligne de `fact_indicateur` supprime son détail (`ON DELETE CASCADE`) ;
-- un rechargement remplace entièrement les faits d'un couple culture × horizon. Il n'y a jamais de mélange de deux calculs.
+- un rechargement (`sql/20_charger_faits.sql`) remplace entièrement les faits des simulations chargées. Il n'y a jamais de mélange de deux calculs.
 
 ### 7.2 Vues de restitution
 
@@ -222,9 +223,15 @@ def evaluer(serie: pd.DataFrame, culture: Culture, annee_debut: int, annee_fin: 
 
 | Champ | Valeurs |
 |---|---|
-| `issue`, `niveau` | `OK`, `RISQUE`, `CRITIQUE`, `LETAL`, `NON_EVALUABLE` |
+| `issue` | `OK`, `RISQUE`, `CRITIQUE`, `LETAL`, `NON_BOUCLE` (maturité non atteinte avant `duree_limite_cycle` : score 0, compté comme un échec), `NON_EVALUABLE` |
+| `niveau` | `OK`, `RISQUE`, `CRITIQUE`, `LETAL`, `NON_EVALUABLE` |
 | `stade_bloquant` | Nom du stade où le cycle est mort, `null` sinon |
 | `recolte` | Date de fin de cycle, `null` si le cycle n'est pas allé au bout |
+
+**Conventions figées le 04/12/2026** (`points-ouverts.md` §1 bis) :
+- un cycle n'est jamais coupé par `duree_max_cycle`, qui reste indicative. Il s'arrête à maturité, sur un `LETAL`, ou à `duree_limite_cycle` (`NON_BOUCLE`). Un cycle long est pénalisé par la règle `CYCLE_LONG` (agrégat `duree_cycle`) ;
+- un jour sans `t_min` ou sans `t_max`, ou avec `t_min > t_max`, est manquant pour toutes les variables. `t_moy` ne remplace jamais un minimum ou un maximum ;
+- si deux fenêtres de semis ont la même longueur, on retient celle du meilleur score, puis la plus précoce.
 
 **Garanties :** mêmes entrées ⇒ mêmes sorties (aucun aléa) ; une entrée hors format lève une erreur explicite, sans résultat partiel.
 
