@@ -130,6 +130,11 @@ Champs affichés par la fiche culture :
 
 Traçabilité = `source_ref`, `source_url`, `source_type`, `methode_obtention`, `verifie_par`, `date_verif`.
 
+**Proposé pour la v1.1 (04/12/2026, à valider par les deux pôles avant le tag `contrat-v1.1`)** :
+- `agregat` admet une cinquième valeur, **`satisfaction_eau`**. Elle vaut ΣETR / ΣETM du stade, entre 0 et 1, calculé par le bilan hydrique FAO-56 du module de calcul. Comme `duree_cycle`, elle n'a ni `variable`, ni `comparateur`, ni `seuil_jour` : contrainte `ck_regle_agregat` du schéma, déjà en place sur `dev` (décision E2).
+- Une telle règle utilise `sens = min_requis`. C'est la première règle réelle à le faire.
+- Si la réserve utile du point est inconnue, la règle n'est pas évaluée : aucune ligne `completude` pour elle. Les autres règles du cycle le sont. La page le signale (requête `precision_commune`).
+
 ## 7. E5 · Résultats (DATA → DEV)
 
 ### 7.1 Tables de faits
