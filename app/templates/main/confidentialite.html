@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titre %}Confidentialité{% endblock %}
+{% block contenu %}
+<h1>Confidentialité</h1>
+<p><strong>Tout le site fonctionne sans compte.</strong> Le compte sert seulement à retrouver vos favoris.</p>
+<h2>Responsable et contact</h2>
+<p>L'équipe FA2 du projet pédagogique SAÉ 3.01 (BUT Informatique, IUT de Créteil-Vitry). Contact : à compléter avant la mise en ligne.</p>
+<h2>Données conservées</h2>
+<table>
+  <thead><tr><th scope="col">Donnée</th><th scope="col">Pourquoi</th><th scope="col">Durée</th></tr></thead>
+  <tbody>
+    <tr><td>Adresse e-mail</td><td>Vous connecter, réinitialiser le mot de passe</td><td>Tant que le compte existe</td></tr>
+    <tr><td>Empreinte du mot de passe (argon2id)</td><td>Vous authentifier ; le mot de passe lui-même n'est jamais conservé</td><td>Tant que le compte existe</td></tr>
+    <tr><td>Favoris (commune, culture, période, nom)</td><td>Le service demandé</td><td>Tant que le compte existe</td></tr>
+    <tr><td>Dates de création et de dernière connexion</td><td>Supprimer les comptes inactifs</td><td>Compte supprimé après 2 ans sans connexion</td></tr>
+    <tr><td>Lien de réinitialisation</td><td>Mot de passe oublié ; seule son empreinte est gardée</td><td>1 heure</td></tr>
+  </tbody>
+</table>
+<p>Base légale : exécution du service que vous demandez (article 6.1.b du RGPD). Aucune revente, aucun profilage, aucune mesure d'audience.</p>
+<h2>Cookies</h2>
+<p>Un seul cookie, celui de session, déposé quand vous vous connectez ou remplissez un formulaire. Il est strictement nécessaire : pas de bandeau. Aucun traceur tiers.</p>
+<h2>Hébergement</h2>
+<p>AlwaysData (France), sous-traitant de l'hébergement. Lieu exact des serveurs et durée des journaux techniques : à compléter avant la mise en ligne.</p>
+<h2>Vos droits</h2>
+<p>Depuis « Mon compte » : télécharger vos données, changer d'adresse ou de mot de passe, supprimer votre compte (immédiat et définitif). Vous pouvez aussi saisir la <a href="https://www.cnil.fr/fr/plaintes" rel="noopener">CNIL</a>.</p>
+{% endblock %}

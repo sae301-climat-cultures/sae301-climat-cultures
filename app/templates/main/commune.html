@@ -3,6 +3,7 @@
 {% block titre %}{{ c.nom }}{% endblock %}
 {% block contenu %}
 <p class="fil"><a href="{{ url_for('main.departement', dept=c.code_dept, culture=culture, horizon=horizon) }}">Département {{ c.code_dept }}</a> › {{ c.nom }}</p>
+{% include "compte/_messages.html" %}
 <h1>{{ c.nom }} <span class="discret">({{ c.code_insee }})</span></h1>
 {% include "main/_choix.html" %}
 
@@ -29,6 +30,13 @@
   {% else %}
     <p>Aucun résultat précalculé pour cette commune, cette culture et cette période.</p>
   {% endif %}
+  {% if detail %}{% if utilisateur %}
+  <form class="en-ligne" method="post" action="{{ url_for('compte.ajouter_favori') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="commune" value="{{ c.code_insee }}"><input type="hidden" name="culture" value="{{ culture }}"><input type="hidden" name="horizon" value="{{ horizon }}">
+    <button type="submit">☆ Ajouter à mes favoris</button>
+  </form>
+  {% else %}<p class="discret"><a href="{{ url_for('compte.connexion', suite=request.full_path) }}">Connectez-vous</a> pour garder cette vue en favori.</p>{% endif %}{% endif %}
   <p class="discret">Scénario : Open-Meteo, HighResMIP (proche du RCP 8.5). Point de calcul à {{ c.distance_km }} km du centre de la commune.</p>
 </section>
 

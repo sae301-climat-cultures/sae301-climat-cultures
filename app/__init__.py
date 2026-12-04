@@ -1,16 +1,30 @@
+import click
 from flask import Flask
+from flask_wtf.csrf import CSRFProtect
 
 from app.config import DevConfig
+
+csrf = CSRFProtect()
 
 
 def create_app(config_class=DevConfig):
     app = Flask(__name__)
     app.config.from_object(config_class)
+    csrf.init_app(app)                                    # jeton CSRF sur tout formulaire POST (rgpd.md §5)
 
-    from app import db, affichage
+    from app import db, affichage, comptes
     app.teardown_appcontext(db.fermer)
     affichage.enregistrer(app)
+    app.context_processor(lambda: {"utilisateur": comptes.utilisateur_courant()})
 
     from app.blueprints.main import main_bp
     app.register_blueprint(main_bp)
+    app.register_blueprint(comptes.bp)
+
+    @app.cli.command("comptes-inactifs")
+    @click.option("--annees", default=2, show_default=True)
+    def comptes_inactifs(annees):
+        """Supprime les comptes sans connexion depuis N ans (rgpd.md §7)."""
+        click.echo(f"{comptes.supprimer_inactifs(annees)} compte(s) supprimé(s)")
+
     return app

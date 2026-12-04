@@ -89,6 +89,11 @@ def sources():
     return render_template("main/sources.html", source=current_app.config["SOURCE"])
 
 
+@main_bp.route("/confidentialite")
+def confidentialite():
+    return render_template("main/confidentialite.html")
+
+
 @main_bp.route("/api/health")
 def health():
     return jsonify({"status": "ok", "message": "API operationnelle"})
