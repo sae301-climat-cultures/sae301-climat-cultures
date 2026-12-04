@@ -20,6 +20,7 @@ INSERT INTO param_calcul (cle, valeur, description) VALUES
  ('evaluable_min_pct',    '70',   'Part minimale de cycles évaluables à la meilleure date, sinon NON_EVALUABLE'),
  ('stade_calculable_min', '93',   'Complétude minimale (%) pour un stade CALCULABLE (noteConception §6)'),
  ('stade_reserve_min',    '86',   'Complétude minimale (%) pour un stade AVEC_RESERVE'),
+ ('duree_limite_cycle',   '365',  'Jours après le semis au-delà desquels un cycle sans maturité est NON_BOUCLE (pas assez chaud, score 0). Seule limite du cycle : décision A5 du 04/12/2026'),
  ('horizon_vote_min',     '93',   'Complétude minimale (%) d''une simulation sur un horizon pour compter dans le verdict de cet horizon, sinon NON_EVALUABLE (décision D2 : EC_Earth3P_HR sur 2041-2050)');
 
 -- Périodes de lecture (noteConception §2). Les décennies sont insérées en premier (identifiants 1 à 4).

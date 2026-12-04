@@ -117,6 +117,7 @@ CREATE TABLE dim_culture (
     methode_dj        VARCHAR(10)   CHECK (methode_dj IN ('SIMPLE', 'PLAFOND', 'MIN_MAX')),
     semis_min         SMALLINT      NOT NULL CHECK (semis_min BETWEEN 1 AND 365),  -- jour de l'année
     semis_max         SMALLINT      NOT NULL CHECK (semis_max BETWEEN 1 AND 365),  -- < semis_min : passe le 31/12
+    -- indicatif depuis la décision A5 (04/12/2026) : le moteur ne coupe plus le cycle à cette durée
     duree_max_cycle   SMALLINT      NOT NULL CHECK (duree_max_cycle BETWEEN 30 AND 400),
     -- traçabilité
     source_ref        TEXT,
@@ -161,11 +162,12 @@ CREATE TABLE regle_stade (
     id_stade          INTEGER       NOT NULL REFERENCES dim_stade (id_stade) ON DELETE CASCADE,
     code              VARCHAR(30)   NOT NULL,                  -- GEL, ECHAUDAGE, VERNALISATION...
     famille           VARCHAR(10)   NOT NULL CHECK (famille IN ('FROID', 'CHALEUR', 'EAU', 'CYCLE')),  -- profil de score
-    variable          VARCHAR(10)   NOT NULL CHECK (variable IN ('t_min', 't_max', 't_moy', 'precip')),
+    -- NULL seulement pour duree_cycle (jours du semis à la fin du stade : décision A5 du 04/12/2026)
+    variable          VARCHAR(10)   CHECK (variable IN ('t_min', 't_max', 't_moy', 'precip')),
     comparateur       VARCHAR(6)    CHECK (comparateur IN ('<', '<=', '>', '>=', 'ENTRE')),
     seuil_jour        NUMERIC(5,1),
     seuil_jour_2      NUMERIC(5,1),
-    agregat           VARCHAR(16)   NOT NULL CHECK (agregat IN ('nb_jours', 'max_consecutifs', 'cumul')),
+    agregat           VARCHAR(16)   NOT NULL CHECK (agregat IN ('nb_jours', 'max_consecutifs', 'cumul', 'duree_cycle')),
     seuil_stade       NUMERIC(6,1)  NOT NULL CHECK (seuil_stade > 0),   -- 0 interdit : « zéro jour toléré » s'écrit 0,5 (noteConception §5.1)
     sens              VARCHAR(12)   NOT NULL CHECK (sens IN ('max_tolere', 'min_requis')),
     eliminatoire      BOOLEAN       NOT NULL,
@@ -184,9 +186,14 @@ CREATE TABLE regle_stade (
     est_test          BOOLEAN       NOT NULL DEFAULT false,
     UNIQUE (id_stade, code),
     -- cumul : somme de la variable, sans test journalier ; sinon test journalier obligatoire
+    -- duree_cycle : nombre de jours du semis à la fin du stade, sans variable ni test journalier (décision A5)
     CONSTRAINT ck_regle_agregat CHECK (
-        (agregat = 'cumul'  AND comparateur IS NULL     AND seuil_jour IS NULL     AND seuil_jour_2 IS NULL) OR
-        (agregat <> 'cumul' AND comparateur IS NOT NULL AND seuil_jour IS NOT NULL)),
+        (agregat = 'cumul'  AND variable IS NOT NULL AND comparateur IS NULL AND seuil_jour IS NULL
+                            AND seuil_jour_2 IS NULL) OR
+        (agregat = 'duree_cycle' AND variable IS NULL AND comparateur IS NULL AND seuil_jour IS NULL
+                            AND seuil_jour_2 IS NULL) OR
+        (agregat IN ('nb_jours', 'max_consecutifs') AND variable IS NOT NULL AND comparateur IS NOT NULL
+                            AND seuil_jour IS NOT NULL)),
     -- ENTRE exige une borne haute strictement supérieure, et elle seulement.
     -- (IS NOT NULL explicite : un CHECK évalué à NULL est considéré comme satisfait)
     CONSTRAINT ck_regle_entre CHECK (
@@ -313,6 +320,20 @@ CREATE TABLE completude (
     PRIMARY KEY (id_point, id_culture, id_horizon, id_modele, id_regle),
     FOREIGN KEY (id_point, id_culture, id_horizon, id_modele)
         REFERENCES fact_indicateur (id_point, id_culture, id_horizon, id_modele) ON DELETE CASCADE
+);
+
+-- Résumé climatique d'une simulation sur une période (story 3.3, décision C14 du 04/12/2026), rempli par le
+-- précalcul : moyennes annuelles sur les années civiles de la période. Indicateurs DRIAS : jours de gel
+-- (t_min < 0, « TNFD »), jours chauds (t_max > 25, « SD »), cumul de pluie.
+CREATE TABLE fact_resume_climat (
+    id_point             VARCHAR(20)   NOT NULL REFERENCES dim_point_grille (id_point),
+    id_horizon           SMALLINT      NOT NULL REFERENCES dim_horizon (id_horizon),
+    id_modele            SMALLINT      NOT NULL REFERENCES dim_modele (id_modele),
+    jours_gel            NUMERIC(5,1)  NOT NULL CHECK (jours_gel BETWEEN 0 AND 366),
+    jours_chauds         NUMERIC(5,1)  NOT NULL CHECK (jours_chauds BETWEEN 0 AND 366),
+    precip_cumul         NUMERIC(6,1)  NOT NULL CHECK (precip_cumul >= 0),
+    completude           NUMERIC(5,1)  NOT NULL CHECK (completude BETWEEN 0 AND 100),
+    PRIMARY KEY (id_point, id_horizon, id_modele)
 );
 
 -- =============================================================================
