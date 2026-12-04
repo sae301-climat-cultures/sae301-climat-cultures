@@ -8,9 +8,9 @@ SET search_path TO flora;
 
 -- Paramètres par défaut (noteConception §7). À recalibrer sur la période de référence (T19).
 INSERT INTO param_calcul (cle, valeur, description) VALUES
- ('marge_rel_risque',     '0.10', 'Écart relatif à partir duquel une règle passe à RISQUE (noteConception §4)'),
- ('marge_rel_critique',   '0.25', 'Écart relatif au-delà duquel une règle passe à CRITIQUE'),
- ('marge_rel_letal',      '0.50', 'Écart relatif au-delà duquel une règle éliminatoire passe à LETAL'),
+ ('marge_rel_risque',     '0.10', 'Marge sous la limite du stade : en dessous de limite - 10 % la règle est OK, de là jusqu''à limite + marge_rel_critique elle est RISQUE (noteConception §5.1)'),
+ ('marge_rel_critique',   '0.25', 'Écart relatif (+25 %, inclus dans RISQUE) au-delà duquel une règle passe à CRITIQUE'),
+ ('marge_rel_letal',      '0.50', 'Écart relatif (+50 %, inclus dans CRITIQUE) au-delà duquel une règle éliminatoire passe à LETAL'),
  ('penalite_risque',      '0.30', 'Pénalité de base d''une règle au niveau RISQUE (noteConception §5.1)'),
  ('penalite_critique',    '0.70', 'Pénalité de base d''une règle au niveau CRITIQUE ; LETAL = cycle à 0'),
  ('pas_semis',            '7',    'Écart en jours entre deux dates de semis testées'),
@@ -20,11 +20,13 @@ INSERT INTO param_calcul (cle, valeur, description) VALUES
  ('evaluable_min_pct',    '70',   'Part minimale de cycles évaluables à la meilleure date, sinon NON_EVALUABLE'),
  ('stade_calculable_min', '93',   'Complétude minimale (%) pour un stade CALCULABLE (noteConception §6)'),
  ('stade_reserve_min',    '86',   'Complétude minimale (%) pour un stade AVEC_RESERVE'),
- ('methode_dj',           'A_SOURCER', 'SIMPLE ou PLAFOND : doit être celle de la source des dj_passage (noteConception §3)');
+ ('duree_limite_cycle',   '365',  'Jours après le semis au-delà desquels un cycle sans maturité est NON_BOUCLE (pas assez chaud, score 0). Seule limite du cycle : décision A5 du 04/12/2026'),
+ ('horizon_vote_min',     '93',   'Complétude minimale (%) d''une simulation sur un horizon pour compter dans le verdict de cet horizon, sinon NON_EVALUABLE (décision D2 : EC_Earth3P_HR sur 2041-2050)');
 
 -- Périodes de lecture (noteConception §2). Les décennies sont insérées en premier (identifiants 1 à 4).
 -- Limitées à 2050 tant que la source est Open-Meteo ; jusqu'à 2100 avec DRIAS ou NEX-GDDP-CMIP6.
--- À VÉRIFIER (T14) : si Open-Meteo ne sert pas l'année 2050, décaler les dernières périodes d'un an.
+-- Vérifié (T14, 28/11/2026) : Open-Meteo sert 2050 jusqu'au 31/12 pour 6 modèles sur 7 ; EC_Earth3P_HR s'arrête au 01/01/2050
+-- (2041-2050 AVEC_RESERVE, 2046-2050 NON_EVALUABLE). Les périodes ne sont donc pas décalées.
 INSERT INTO dim_horizon (libelle, annee_debut, annee_fin, type_periode, role) VALUES
  ('2011-2020', 2011, 2020, 'DECENNAL',    'REFERENCE'),
  ('2021-2030', 2021, 2030, 'DECENNAL',    'HORIZON'),
@@ -37,12 +39,16 @@ SELECT a || '-' || (a + 4), a, a + 4, 'QUINQUENNAL', CASE WHEN a = 2016 THEN 'RE
 FROM generate_series(2016, 2046, 5) AS a;
 
 -- Les 7 modèles servis par l'API Open-Meteo Climate (documentation de l'API), scénario HighResMIP
--- (proche du RCP8.5). Objectif : les retenir tous ; "retenu" passe à true après la vérification T14.
-INSERT INTO dim_modele (code_api, institut, resolution_km) VALUES
- ('CMCC_CM2_VHR4',  'CMCC (Italie)',                 30),
- ('FGOALS_f3_H',    'CAS (Chine)',                   28),
- ('HiRAM_SIT_HR',   'AS-RCEC (Taïwan)',              25),
- ('MRI_AGCM3_2_S',  'MRI (Japon)',                   20),
- ('EC_Earth3P_HR',  'Consortium EC-Earth (Europe)',  29),
- ('MPI_ESM1_2_XR',  'Max Planck Institute (Allemagne)', 51),
- ('NICAM16_8S',     'JAMSTEC (Japon)',               31);
+-- (proche du RCP8.5). T14 vérifié : les 7 répondent (6 399 points, 0 erreur), donc retenu = true pour les 7.
+-- Réserves signalées à DATA (docs/transmission-data.md de sae301-flora-data) : FGOALS_f3_H (0,19 % de jours incohérents,
+-- traités comme manquants par le moteur) et EC_Earth3P_HR (fin 2050-01-01 : 2041-2050 AVEC_RESERVE à 90,5 %, 2046-2050 NON_EVALUABLE).
+-- DEV propose d'exclure EC_Earth3P_HR de l'horizon 2050 seulement ; un booléen `retenu` ne sait pas l'exprimer par horizon :
+-- point D2 de docs/conception/points-ouverts.md (feature/j2-conception).
+INSERT INTO dim_modele (code_api, institut, resolution_km, retenu) VALUES
+ ('CMCC_CM2_VHR4',  'CMCC (Italie)',                 30, true),
+ ('FGOALS_f3_H',    'CAS (Chine)',                   28, true),
+ ('HiRAM_SIT_HR',   'AS-RCEC (Taïwan)',              25, true),
+ ('MRI_AGCM3_2_S',  'MRI (Japon)',                   20, true),
+ ('EC_Earth3P_HR',  'Consortium EC-Earth (Europe)',  29, true),
+ ('MPI_ESM1_2_XR',  'Max Planck Institute (Allemagne)', 51, true),
+ ('NICAM16_8S',     'JAMSTEC (Japon)',               31, true);

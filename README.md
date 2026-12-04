@@ -18,12 +18,27 @@ Application web qui dit à un non-expert si une culture restera viable dans sa c
 
 ## Base de données
 
+1. Schéma et données de référence : `sql/01_schema.sql`, `sql/02_donnees_reference.sql`,
+   `sql/03_modeles_nex_drias.sql` (simulations NEX-GDDP et DRIAS), `sql/04_referentiel_candidat.sql` (référentiel
+   produit par `sae301-flora-data`).
+2. Rattachement des communes (E2, produit par le dépôt `sae301-flora-data`) :
+   ```
+   pip install -r requirements-donnees.txt
+   DATABASE_URL=postgresql://flora:…@127.0.0.1:5432/flora python scripts/importer_e2.py --reference F:/flora-data/reference
+   ```
+   `--verifier` contrôle les fichiers sans rien écrire. Rejouable, en une seule transaction.
+3. Faits précalculés : `python -m flora_data.precalcul`, puis `python -m flora_data.outils.charger_faits`
+   (dépôt `sae301-flora-data`), qui assemble un script psql autour de `sql/20_charger_faits.sql`.
+
 ```bash
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/01_schema.sql -f sql/02_donnees_reference.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/01_schema.sql -f sql/02_donnees_reference.sql -f sql/03_modeles_nex_drias.sql -f sql/04_referentiel_candidat.sql
 # Sur une base de test uniquement :
 psql "$DATABASE_URL_TEST" -v ON_ERROR_STOP=1 -f sql/01_schema.sql -f sql/02_donnees_reference.sql -f tests/sql/test_contraintes.sql
 psql "$DATABASE_URL_TEST" -v ON_ERROR_STOP=1 -f sql/01_schema.sql -f sql/02_donnees_reference.sql -f tests/sql/test_vues.sql
 ```
+
+Tests de l'import (base de test uniquement) :
+`DATABASE_URL_TEST=postgresql+psycopg://…/base_test pytest tests/test_requetes_sql.py tests/test_import_e2.py`
 
 ## Secrets
 
