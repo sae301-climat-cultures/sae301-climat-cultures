@@ -1,6 +1,6 @@
 # Document de conception · FLORA2050 · SAÉ 3.01 · Groupe FA2 · Jalon J2
 
-> Assemblé le 04/12/2026 depuis le commit `d7b15c3` par `scripts/assembler_conception.py`.
+> Assemblé le 04/12/2026 depuis le commit `f421f59` par `scripts/assembler_conception.py`.
 > Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.
 
 ## Sommaire
@@ -1199,6 +1199,18 @@ Contrôle (modèle CMCC) : à Auch et à Melun (RU ≈ 115 mm), le ratio ne desc
   - purge des comptes inactifs depuis 2 ans : `flask --app "app:create_app()" comptes-inactifs`.
   - **Pas branché** : l'envoi d'e-mail (le lien de réinitialisation est remis à `ENVOI_LIEN`, ou journalisé en mode debug), et l'e-mail de prévenance 30 jours avant la purge.
 
+#### 2.4 Fin de soirée du 04/12 (après la fusion)
+
+| Quoi | Où | Vérifié par |
+|---|---|---|
+| **A7 appliqué comme le contrat le fige** : un jour sans `t_min` ou sans `t_max` est manquant pour toutes les variables. Le moteur et l'oracle gardaient `t_moy` et la pluie. Attendus T05 et T06 recalculés à la main (Floraison 22 jours dont 20 présents, récolte +2 jours ; T06 : 20 sur 24). | data `a00e86c` | 294 tests. **Aucun effet sur la France** : 0 jour concerné sur 9,26 millions tirés au sort, donc pas de recalcul. |
+| A8 (deux fenêtres de même longueur) couvert par des tests | data `5464859` | 3 tests |
+| **C7** : la fiche commune signale une réserve utile inconnue (règle d'eau non évaluée : 131 points sur 6 399, surtout en Corse) et la distance au point de grille au-delà de 7 km | app `5b7956c` | test + base France : Ajaccio prévient, Auch et Gap non |
+| Confidentialité : hébergement local (E1), plus AlwaysData ; `rgpd.md` §11 (mise en œuvre), longueur du mot de passe citée (CNIL) | app `dcb0b09`, conception | lien CNIL testé |
+| Contrat : v1.1 **proposée** (agrégat `satisfaction_eau`, `sens = min_requis`), pas taguée | `contratInterface.md` §6 | à valider par les deux pôles |
+| **T23** : document de conception assemblé, `docConception_sae301_FA2.md`, généré par `scripts/assembler_conception.py` | conception | sommaire et 11 liens internes réécrits ; PDF possible avec Calibre (tableaux vérifiés par extraction du texte) |
+| `points-ouverts.md` : statuts à jour (A7, A8, C7, C9, R8, T01, T17, T20, T21, T23) | conception | — |
+
 ### 3. Comment vérifier
 
 | Quoi | Commande | Résultat au 04/12 |
@@ -1248,6 +1260,9 @@ Bug trouvé ainsi et corrigé sur `dev` (`5ebeead`) : l'encadré « Moins préci
 | — | Envoi d'e-mail (réinitialisation, prévenance de purge) | — | non branché |
 | E1 | Déploiement : base France en local (serveur sur place), plus tard | — | reporté |
 | — | Refaire R8 et regarder la carte France sur la nouvelle base | — | **fait** (voir §3) |
+| — | Valider la v1.1 du contrat (`satisfaction_eau`), puis tag `contrat-v1.1` | DEV + DATA | proposée |
+| T22, T25 | Maquettes Figma ; relecture croisée du document de conception assemblé | équipe | à faire |
+| — | Branche `feature/j2-backlog` (backlog de l'équipe, scripts d'issues GitHub) non fusionnée dans `dev` | équipe | pas touchée |
 
 ---
 
