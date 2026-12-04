@@ -65,6 +65,7 @@ def commune(code_insee):
         courbe=courbe, svg=affichage.courbe_svg(courbe), jour=jour,
         stades=lire("deroule_stades", jour_semis=jour, **p) if jour else [],
         modeles=lire("detail_par_modele", **p), climat=lire("resume_climat", commune=code_insee),
+        precision=un("precision_culture", culture=culture),
         culture_nom=next((x["nom"] for x in cultures if x["id_culture"] == culture), ""))
 
 
@@ -81,12 +82,18 @@ def culture(id_culture):
                           {"regles": []})
         if l["code"]:
             stades[-1]["regles"].append(l)
-    return render_template("main/culture.html", cu=cu, stades=stades)
+    return render_template("main/culture.html", cu=cu, stades=stades,
+                           precision=un("precision_culture", culture=id_culture))
 
 
 @main_bp.route("/sources")
 def sources():
     return render_template("main/sources.html", source=current_app.config["SOURCE"])
+
+
+@main_bp.route("/confidentialite")
+def confidentialite():
+    return render_template("main/confidentialite.html")
 
 
 @main_bp.route("/api/health")
