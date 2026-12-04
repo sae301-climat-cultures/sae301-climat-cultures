@@ -34,6 +34,7 @@ REPONSES = {
     "carte_communes": [{"code_insee": "77288", "nom": "Melun", "verdict": "VIABLE", "n_modeles_accord": 6,
                         "n_modeles": 7, "score_min": 80, "score_max": 97}],
     "repartition_departement": [{"verdict": "VIABLE", "n_communes": 1, "part_communes": 0.5}],
+    "precision_culture": [{"eau": False, "froid": True, "chaleur": True}],
     "culture": [{"id_culture": 1, "nom": "Blé tendre d'hiver (candidat)", "type_cycle": "ANNUELLE",
                  "saison": "HIVER", "type_varietal": "x", "t_base": 0, "t_plafond": 25, "methode_dj": "PLAFOND",
                  "semis_min": 274, "semis_max": 334, "source_ref": "ARVALIS", "source_url": "https://www.arvalis.fr/",
@@ -116,3 +117,10 @@ def test_graduations_sans_doublon():
     pts = [{"jour_semis": j, "score_median": 50, "score_min": 40, "score_max": 60} for j in range(105, 136, 7)]
     textes = [g["texte"] for g in affichage.courbe_svg(pts)["graduations"]]
     assert len(textes) == len(set(textes))
+
+
+def test_avertissement_eau_manquante(client):
+    """Blé : pas de seuil d'eau sourcé, la fiche le dit (décision du 04/12/2026)."""
+    for url in ("/commune/77288?culture=1&horizon=6", "/culture/1"):
+        r = client.get(url)
+        assert "Moins précis" in r.text and "manque d&#39;eau" in r.text

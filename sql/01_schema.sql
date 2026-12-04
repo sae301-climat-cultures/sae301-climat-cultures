@@ -167,7 +167,7 @@ CREATE TABLE regle_stade (
     comparateur       VARCHAR(6)    CHECK (comparateur IN ('<', '<=', '>', '>=', 'ENTRE')),
     seuil_jour        NUMERIC(5,1),
     seuil_jour_2      NUMERIC(5,1),
-    agregat           VARCHAR(16)   NOT NULL CHECK (agregat IN ('nb_jours', 'max_consecutifs', 'cumul', 'duree_cycle')),
+    agregat           VARCHAR(20)   NOT NULL CHECK (agregat IN ('nb_jours', 'max_consecutifs', 'cumul', 'duree_cycle', 'satisfaction_eau')),
     seuil_stade       NUMERIC(6,1)  NOT NULL CHECK (seuil_stade > 0),   -- 0 interdit : « zéro jour toléré » s'écrit 0,5 (noteConception §5.1)
     sens              VARCHAR(12)   NOT NULL CHECK (sens IN ('max_tolere', 'min_requis')),
     eliminatoire      BOOLEAN       NOT NULL,
@@ -189,6 +189,9 @@ CREATE TABLE regle_stade (
     -- duree_cycle : nombre de jours du semis à la fin du stade, sans variable ni test journalier (décision A5)
     CONSTRAINT ck_regle_agregat CHECK (
         (agregat = 'cumul'  AND variable IS NOT NULL AND comparateur IS NULL AND seuil_jour IS NULL
+                            AND seuil_jour_2 IS NULL) OR
+        -- satisfaction_eau : ETR/ETM du stade (0 à 1) par le bilan hydrique FAO-56 (décision B8 du 04/12/2026)
+        (agregat = 'satisfaction_eau' AND variable IS NULL AND comparateur IS NULL AND seuil_jour IS NULL
                             AND seuil_jour_2 IS NULL) OR
         (agregat = 'duree_cycle' AND variable IS NULL AND comparateur IS NULL AND seuil_jour IS NULL
                             AND seuil_jour_2 IS NULL) OR

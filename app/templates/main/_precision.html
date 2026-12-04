@@ -1,0 +1,14 @@
+{# Ce que le verdict ne regarde pas, faute de seuil sourcé. #}
+{% macro precision(p) %}
+{% if p %}
+  {% set manque = [] %}
+  {% if not p.eau %}{% set _ = manque.append("le manque d'eau (sécheresse)") %}{% endif %}
+  {% if not p.froid %}{% set _ = manque.append("le gel") %}{% endif %}
+  {% if not p.chaleur %}{% set _ = manque.append("les fortes chaleurs") %}{% endif %}
+  {% if manque %}
+  <p class="avertissement" role="note"><strong>Moins précis :</strong> ce verdict ne tient pas compte de {{ manque|join(', ') }}, faute de seuil publié pour cette culture. Une commune peut donc paraître plus favorable qu'elle ne l'est.</p>
+  {% elif p.eau %}
+  <p class="discret">Eau : bilan hydrique simplifié (FAO-56 ; évapotranspiration estimée par les seules températures, réserve utile moyenne du sol de la maille, réservoir plein au semis).</p>
+  {% endif %}
+{% endif %}
+{% endmacro %}

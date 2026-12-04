@@ -1,7 +1,9 @@
 {% extends "base.html" %}
+{% from "main/_precision.html" import precision %}
 {% block titre %}{{ cu.nom }}{% endblock %}
 {% block contenu %}
 <h1>{{ cu.nom }}</h1>
+{{ precision(precision) }}
 {% if cu.est_test %}<p class="alerte" role="note"><strong>Référentiel en relecture.</strong> Les valeurs ci-dessous viennent des sources citées, mais l'équipe ne les a pas encore toutes relues : elles ne sont pas présentées comme sourcées.</p>{% endif %}
 <ul class="faits">
   <li>Semis {{ 'd\'automne' if cu.saison == 'HIVER' else 'de printemps' }}, {{ fenetre(cu.semis_min, cu.semis_max) }} ; variété : {{ cu.type_varietal }}.</li>

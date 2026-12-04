@@ -237,3 +237,13 @@ SELECT id_culture, nom, type_cycle, saison, type_varietal, t_base, t_plafond, me
        source_ref, source_url, source_type, verifie_par, date_verif, est_test
 FROM flora.dim_culture
 WHERE id_culture = :culture;
+
+-- name: precision_culture
+-- Familles de risque que le référentiel évalue pour la culture. Une famille absente (l'eau pour le blé et le
+-- maïs : aucun seuil sourcé) rend le verdict moins précis ; la page le dit (décision du 04/12/2026).
+SELECT coalesce(bool_or(r.famille = 'EAU'), false)     AS eau,
+       coalesce(bool_or(r.famille = 'FROID'), false)   AS froid,
+       coalesce(bool_or(r.famille = 'CHALEUR'), false) AS chaleur
+FROM flora.regle_stade r
+JOIN flora.dim_stade s USING (id_stade)
+WHERE s.id_culture = :culture;

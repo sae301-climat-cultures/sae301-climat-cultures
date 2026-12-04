@@ -39,3 +39,4 @@ details { margin: 24px 0; } summary { cursor: pointer; font-weight: 600; }
 button.lien { background: none; border: none; color: var(--accent); text-decoration: underline; padding: 0; }
 button.secondaire { background: #fff; color: var(--accent); } button.danger { background: var(--non-viable); border-color: var(--non-viable); }
 .message { padding: 8px 12px; border-radius: 6px; } .message.erreur { background: #fdecea; color: var(--non-viable); } .message.info { background: #e8f3ea; }
+.avertissement { background: #fff4e0; border-left: 4px solid #c77700; padding: 8px 12px; border-radius: 4px; }
