@@ -113,9 +113,9 @@ Contrôle R8 : blé à Melun sur 2011-2020 → **VIABLE, 7 modèles sur 7**, mei
 |---|---|---|---|---|
 | **C3** | Où stocker le résumé climatique (story 3.3) : aucune table ne le prévoit | Table `fact_resume_climat (id_point, id_horizon, id_modele, jours_gel, jours_chaleur, precip_cumul)`, remplie par le précalcul | DEV + DATA | 🟢 |
 | **C6** | Open-Meteo : pour 2 625 points sur 6 399, deux communes du même point diffèrent de plus de 0,5 °C (jusqu'à 8,8 °C), car la maille dépend de l'altitude demandée | MVP : une série par point, affichée comme limite connue (le 77 a peu de relief) | DEV + DATA | 🟠 |
-| **C7** | 450 communes à plus de 7 km de leur point ; 360 communes de Corse sans réserve utile | Hors MVP ; plus tard afficher la distance et « bilan hydrique non disponible » | DATA | 🟠 |
-| **C8** | Serveur sur AlwaysData : `requirements.txt` contient gunicorn, le J1 prévoyait uWSGI | À vérifier au premier déploiement, noter dans `architecture.md` | DEV | 🟠 |
-| **C9** | Volumes en base : **mesurés le 04/12, voir §1 ter** (4,2 Go pour la France). Ancienne estimation : pour le 77 environ 16 000 lignes `fact_indicateur`, 113 000 `fact_semis`, 70 000 `fact_stade`, 73 000 `completude` ; la France environ 72 fois plus (1 à 2 Go) | Charger le 77, mesurer, relever le quota | DEV | 🟠 |
+| **C7** | 450 communes à plus de 7 km de leur point ; 360 communes de Corse sans réserve utile | **Fait le 04/12** (app `5b7956c`) : la fiche commune affiche la distance au-delà de 7 km et prévient quand la règle d'eau n'a pas pu être évaluée (131 points sur 6 399) | DATA | ✅ |
+| **C8** | Serveur WSGI : `requirements.txt` contient gunicorn, le J1 prévoyait uWSGI | Reporté avec le déploiement (E1 : serveur local, à choisir) | DEV | 🟠 |
+| **C9** | Volumes en base | Mesurés : 3,9 Go pour la France (§1 ter et `avancement-j2.md`) ; décision E1 : base en local | DEV | ✅ |
 
 ## 3. Données climatiques, licences, sources
 
@@ -139,7 +139,7 @@ Chiffres vérifiés : 7 modèles Open-Meteo × 6 399 points = 44 793 séries ; 9
 | **R5** | Calage du blé (1991-2025, 71 départements, 2 485 couples département × année) | **Non concluant** : AUC de 0,45 à 0,62 en laissant une année de côté (0,53 à 0,73 en laissant un bloc de départements), les 18 intervalles à 95 % contiennent 0,5 ; maïs, même méthode : 0,73 à 0,79. Deux corrections après audit : fichier Schauberger **RAW** au lieu de `FILTERED` (qui avait retiré les pires années, 2016 en tête) et tendance sans l'année évaluée. Le gel de montaison ressort faiblement mais surtout avant 2006 (rapport de chances 2,7 puis 1,2), la chaleur pas du tout. On garde les seuils de la littérature, score indicatif | DATA | ✅ |
 | **R6** | Les 8 choix de calage (§9 du plan de calage) | Seuil du jour central au MVP ; période 1990-2025 ; poids eau ≥ chaleur **(hypothèse : vient du calage du maïs `_eau`, non rejoué avec RAW)** ; score indicatif ; semis fixe, à écrire dans les limites | DATA | 🟠 |
 | **R7** | Dates de stades jamais comparées à Climadiag | À faire quand le moteur tourne ; Climadiag est un témoin, jamais une source | DATA | 🟠 |
-| **R8** | Contrôle : « un blé en Seine-et-Marne sur 2011-2020 doit sortir `VIABLE` » | Dépend du moteur et de R5 | DATA | 🟠 |
+| **R8** | Contrôle : « un blé en Seine-et-Marne sur 2011-2020 doit sortir `VIABLE` » | **OK** : Melun VIABLE 7/7 (base France du 04/12 soir) | DATA | ✅ |
 | **R9** | Poids et marges par défaut de `param_calcul` (0,30 / 0,70 ; 80 / 50 ; 70 %) non calibrés | À afficher comme provisoires jusqu'à T19 | DATA | 🟠 |
 
 ## 5. Moteur : trous de la spécification
@@ -153,8 +153,8 @@ Trouvés en écrivant les résultats attendus de T20. Chaque convention est **ap
 | **A3** | Bornes des niveaux | -10 % et +25 % inclus dans RISQUE, +50 % inclus dans CRITIQUE | `niveaux` | 🟢 |
 | **A5** | Cycle non bouclé : le contrat n'a pas de valeur d'`issue` | Valeur `NON_BOUCLE` (score 0, compté comme échec dans `proba_reussite`), appliquée par le moteur et l'oracle ; reste à l'écrire dans le contrat (T01) | T08 | 🟢 |
 | **A6** | Valeurs manquantes | Pas d'extrapolation ; `AVEC_RESERVE` est un avertissement | T05, T06 | 🟢 |
-| **A7** | `t_moy` hors bornes quand `t_min` ou `t_max` manque | `t_moy` gardée telle quelle | non testé | 🟠 |
-| **A8** | Fenêtre de semis : deux blocs de même longueur | Celui du meilleur score, sinon le premier | non testé | 🟠 |
+| **A7** | Jour sans `t_min` ou sans `t_max` | Manquant pour **toutes** les variables (contrat §8) ; `t_moy` jamais utilisée seule. Le moteur ne l'appliquait pas : corrigé le 04/12 (data, avec oracle et attendus T05/T06). Aucun jour concerné dans Open-Meteo (0 sur 9,26 M) | `test_a7_*`, T05, T06 | ✅ |
+| **A8** | Fenêtre de semis : deux blocs de même longueur | Celui du meilleur score, sinon le premier ; la longueur prime | `test_a8_*` (data `5464859`) | ✅ |
 | **A9** | Anomalies de `t_moy` | Comptées sur les jours du cycle seulement | T07 | 🟢 |
 | **A10** | Cycles d'automne (semis N-1, campagne N) | Couvert par T12 (blé fictif en `PLAFOND`, cycle à cheval sur le 31/12) | T12 | ✅ |
 | **A11** | Jour absent ou `t_min > t_max` | Aucun degré-jour ; voir §1 | T10, T11 | ✅ |
@@ -165,13 +165,13 @@ Trouvés en écrivant les résultats attendus de T20. Chaque convention est **ap
 
 | Tâche | État | Reste à faire |
 |---|---|---|
-| **T01** Figer le contrat | 🔴 | Valider, puis tag |
+| **T01** Figer le contrat | ✅ | Tag `contrat-v1`. Ajouts depuis (agrégat `satisfaction_eau`, sens `min_requis` utilisé) : à noter en v1.1 |
 | **T10 / T11** Référentiel relu | 🔴 | R1 |
-| **T17** Base sur AlwaysData | 🟠 | Pas de preuve de déploiement. Scripts 01 à 04 et tests de contraintes **exécutés sur PostgreSQL 16.2** (audit du 03/12) ; à rejouer sur AlwaysData |
+| **T17** Base | 🟠 | **Décision E1 : base en local**, plus AlwaysData. France chargée et vérifiée en local (3,9 Go). Reste : le serveur sur place |
 | **T18** Requêtes SQL | ✅ | `sql/10_requetes_pages.sql` |
 | **T19** Scoring et calibration | 🟠 | R5 (non concluant), R6 |
-| **T20** Jeu de tests du moteur | ✅ | 79 tests du jeu + 5 du référentiel = 84 ; A5 à A10 à trancher |
-| **T21** RGPD | 🟠 | À valider en équipe. Manquent : contrat de sous-traitance (art. 28) avec AlwaysData, identité du responsable de traitement, durée de conservation des journaux, longueur du mot de passe (recommandation CNIL à citer), alternative en tableau à la carte (accessibilité) |
+| **T20** Jeu de tests du moteur | ✅ | Jeu T20 + moteur vectorisé ; A1 à A11 tous couverts (A7, A8 ajoutés le 04/12) |
+| **T21** RGPD | 🟠 | Comptes faits et testés (`rgpd.md` §11) ; mot de passe selon la CNIL ; tableau à côté de la carte. Manquent : responsable de traitement, hébergeur et journaux (après E1), envoi d'e-mail |
 | **T22 / T30** Maquettes | 🔴 | Écrans E01 à E03 dans Figma |
 | **T23** Document de conception | 🔴 | Assembler architecture, note, contrat, RGPD, `clientApi.md` |
 | **T24** Journal IA | 🔴 | Chacun le sien, gabarit de l'énoncé §7.2 |
