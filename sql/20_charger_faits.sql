@@ -13,6 +13,7 @@
 -- supprimés. Une ligne dont une clé est inconnue fait échouer le chargement (jointures contrôlées en fin de script).
 -- =============================================================================
 SET search_path TO flora;
+\timing on
 
 -- ---------------------------------------------------------------- PARTIE 1 : tables de transit
 DROP TABLE IF EXISTS stg_indicateur, stg_semis, stg_stade, stg_completude, stg_resume, map_modele, map_regle;
@@ -41,6 +42,9 @@ CREATE TEMP TABLE stg_resume (
 -- @@COPY@@
 
 -- ---------------------------------------------------------------- PARTIE 2 : traduction et insertion
+-- statistiques des tables de transit : sans elles, le planificateur suppose quelques lignes et joint mal
+ANALYZE stg_indicateur; ANALYZE stg_semis; ANALYZE stg_stade; ANALYZE stg_completude; ANALYZE stg_resume;
+
 BEGIN;
 
 -- Correspondances (une seule source et un seul scénario par chargement : voir :source et :scenario)
@@ -82,6 +86,8 @@ JOIN dim_horizon h ON h.libelle = s.horizon
 JOIN map_modele m ON m.modele = s.modele
 LEFT JOIN dim_stade st ON st.id_culture = c.id_culture AND st.ordre = s.stade_bloquant
 LEFT JOIN map_regle r ON r.culture = s.culture AND r.stade = s.stade_regle_bloquante AND r.regle = s.regle_bloquante;
+
+ANALYZE fact_indicateur;      -- les clés étrangères des tables suivantes la lisent
 
 INSERT INTO fact_semis (id_point, id_culture, id_horizon, id_modele, jour_semis, score, proba_reussite, n_ok,
        n_risque, n_critique, n_letal, n_non_evaluable, id_stade_bloquant, id_regle_bloquante, recolte_moyenne)
