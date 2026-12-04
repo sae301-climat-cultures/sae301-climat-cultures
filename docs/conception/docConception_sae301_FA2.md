@@ -1,6 +1,6 @@
 # Document de conception · FLORA2050 · SAÉ 3.01 · Groupe FA2 · Jalon J2
 
-> Assemblé le 04/12/2026 depuis le commit `6061100` par `scripts/assembler_conception.py`.
+> Assemblé le 04/12/2026 depuis le commit `c344933` par `scripts/assembler_conception.py`.
 > Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.
 
 ## Sommaire
@@ -1407,7 +1407,7 @@ Chiffres vérifiés : 7 modèles Open-Meteo × 6 399 points = 44 793 séries ; 9
 
 | # | Question | Réponse ou proposition | Qui | Statut |
 |---|---|---|---|---|
-| **R1** | Référentiel relu par une personne | **Relu par Lord** : maïs et tournesol (03-04/12), règles du blé (03-04/12), puis le 04/12 au soir le blé resourcé (culture et 3 stades : INRAE Clermont, ARVALIS épi 1 cm, ARVALIS maturité ; primaire) et la règle d'eau du tournesol (Terres Inovia via Terre-net ; secondaire). Restent sans relecteur (vérifié dans `regles_candidates.csv`) : GEL et GEL_FLORAISON du tournesol (NDSU), GEL_AUTOMNE du maïs (Purdue, Iowa State), et les 3 règles CYCLE_LONG (calculées, sans source). `est_test` reste à `true` partout : le passer à `false` est une décision d'équipe | DATA | 🟠 |
+| **R1** | Référentiel relu par une personne | **Relu par Lord** : maïs et tournesol (03-04/12), règles du blé (03-04/12), puis le 04/12 au soir le blé resourcé (culture et 3 stades : INRAE Clermont, ARVALIS épi 1 cm, ARVALIS maturité ; primaire) et la règle d'eau du tournesol (Terres Inovia via Terre-net ; secondaire). GEL_FLORAISON du tournesol relu par Lord le 04/12 au soir (NDSU, primaire). Restent sans relecteur (vérifié dans `regles_candidates.csv`) : GEL du tournesol au stade 2 (source principale STICS ; NDSU seulement cité en note), GEL_AUTOMNE du maïs (Purdue, Iowa State), et les 3 règles CYCLE_LONG (calculées, sans source). `est_test` reste à `true` partout : le passer à `false` est une décision d'équipe | DATA | 🟠 |
 | **R2** | `seuil_stade` « calculé, non sourcé » sur les 11 règles | Méthode du calage du maïs (`plan-calage-seuils-par-stade.md` §6-§7). Pour le blé, voir R5 | DATA | 🟠 |
 | **R3** | Valeurs à corriger (`verification-referentiel-cultures.md` §1) : maïs 36 °C à la floraison, blé -4 °C seulement à partir de l'épi 1 cm (la page ARVALIS donne « -4 à -5 °C » sans préciser « sous abri »), colza, tournesol | Blé et maïs corrigés dans `04_referentiel_candidat.sql` ; colza absent ; tournesol à trancher par stade ; la mention « sous abri » reste à vérifier | DATA | 🟠 |
 | **R5** | Calage du blé (1991-2025, 71 départements, 2 485 couples département × année) | **Non concluant** : AUC de 0,45 à 0,62 en laissant une année de côté (0,53 à 0,73 en laissant un bloc de départements), les 18 intervalles à 95 % contiennent 0,5 ; maïs, même méthode : 0,73 à 0,79. Deux corrections après audit : fichier Schauberger **RAW** au lieu de `FILTERED` (qui avait retiré les pires années, 2016 en tête) et tendance sans l'année évaluée. Le gel de montaison ressort faiblement mais surtout avant 2006 (rapport de chances 2,7 puis 1,2), la chaleur pas du tout. On garde les seuils de la littérature, score indicatif | DATA | ✅ |
