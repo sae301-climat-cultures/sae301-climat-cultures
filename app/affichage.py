@@ -70,9 +70,20 @@ def courbe_svg(points: list[dict], largeur=640, hauteur=220, marge=36) -> dict:
                     "median": round(float(p["score_median"])),
                     "min": round(float(p["score_min"])), "max": round(float(p["score_max"]))} for p in pts],
         "seuils": [{"y": round(y(s), 1), "s": s} for s in (50, 80)],
-        "graduations": [{"x": round(x(p["jour_semis"]), 1), "texte": periode_annee(p["jour_semis"])}
-                        for p in pts[::max(1, len(pts) // 5)]],
+        "graduations": _graduations(pts, x),
     }
+
+
+def _graduations(pts, x) -> list[dict]:
+    """Une graduation par période de l'année (début, mi-, fin de mois), sans répéter la même."""
+    out, vu = [], set()
+    for p in pts:
+        t = periode_annee(p["jour_semis"])
+        if t not in vu:
+            vu.add(t)
+            out.append({"x": round(x(p["jour_semis"]), 1), "texte": t})
+    pas = max(1, -(-len(out) // 6))          # au plus 6 libellés
+    return out[::pas]
 
 
 def carte_svg(communes: list[dict], verdicts: dict[str, dict], largeur=560, hauteur=520, marge=12) -> dict:

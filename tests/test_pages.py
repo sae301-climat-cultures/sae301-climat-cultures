@@ -110,3 +110,9 @@ def test_requetes_appelees_existent():
     code = Path(routes.__file__).read_text(encoding="utf-8")
     noms = set(re.findall(r'(?:lire|un)\("(\w+)"', code))
     assert noms and noms <= set(requetes()) and noms <= set(REPONSES)
+
+
+def test_graduations_sans_doublon():
+    pts = [{"jour_semis": j, "score_median": 50, "score_min": 40, "score_max": 60} for j in range(105, 136, 7)]
+    textes = [g["texte"] for g in affichage.courbe_svg(pts)["graduations"]]
+    assert len(textes) == len(set(textes))
