@@ -8,7 +8,7 @@ Ce document dit **ce qui est fait, où, et comment le vérifier**. Les décision
 |---|---|---|---|
 | Conception (contrat figé `contrat-v1`, note, points ouverts, RGPD, ce document) | `sae301-climat-cultures` | `feature/j2-conception` | voir `git log` |
 | Application : schéma SQL, imports E2, 5 pages, `wsgi.py` | `sae301-climat-cultures` | `dev` | `d377065` |
-| Application : comptes et favoris, blé resourcé, eau, avertissement « Moins précis », chaleur du tournesol plafonnée | `sae301-climat-cultures` | `feature/j2-comptes`, **fusionnée dans `dev`** (décision du 04/12 au soir) | voir `git log dev` |
+| Application : comptes et favoris, blé resourcé, eau, avertissement « Moins précis », chaleur du tournesol plafonnée | `sae301-climat-cultures` | `feature/j2-comptes`, **fusionnée dans `dev`** (décision du 04/12 au soir) | `9eada43` (merge) |
 | Moteur, précalcul, référentiel, bilan hydrique | `sae301-flora-data` | `feat/pipeline-donnees-reelles` | `c18bc9f` |
 
 Tout est poussé sur **Forgejo** (remote `forgejo`). Rien n'est poussé sur le GitHub `origin`.
@@ -91,7 +91,7 @@ Contrôle métier R8 (avant le blé resourcé) : blé à Melun sur 2011-2020 →
 | N° | Sujet | Qui décide | État |
 |---|---|---|---|
 | E5 | Règle CHALEUR du tournesol plafonnée à RISQUE (décidé le 04/12 au soir). Reste : recalculer la France, recharger, vérifier le verdict à Auch (Gers). | — | en cours |
-| — | Fusion de `feature/j2-comptes` dans `dev` | Lord | décidée le 04/12 au soir |
+| — | Fusion de `feature/j2-comptes` dans `dev` | Lord | **faite** (`9eada43`, poussée sur Forgejo) |
 | — | Relire les sources nouvelles du 04/12 (blé resourcé, règle d'eau du tournesol) puis remplir `verifie_par` | Lord | à faire (Claude ne remplit jamais `verifie_par`) |
 | — | Seuils d'eau du blé et du maïs | DATA | aucun seuil trouvé ; la page le signale |
 | — | Envoi d'e-mail (réinitialisation, prévenance de purge) | — | non branché |
