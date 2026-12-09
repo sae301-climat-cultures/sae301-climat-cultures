@@ -11,7 +11,7 @@ Ce document dit **ce qui est fait, où, et comment le vérifier**. Les décision
 | Conception (contrat figé `contrat-v1`, note, points ouverts, RGPD, ce document) | `sae301-climat-cultures` | `feature/j2-conception`, **fusionnée dans `dev`** | `e99615c` (dernier merge) |
 | Application : schéma SQL, imports E2, 5 pages, `wsgi.py`, Docker | `sae301-climat-cultures` | `dev` (`feature/j2-schema-sql`, `feature/j2-import-e2`, `feature/j2-pages`, `feature/docker`, `chore/retrait-client-openmeteo` fusionnées, D20) | `e99615c` |
 | Application : comptes et favoris, blé resourcé, eau, avertissement « Moins précis », chaleur du tournesol plafonnée | `sae301-climat-cultures` | `feature/j2-comptes`, **fusionnée dans `dev`** (décision du 04/12 au soir) | `9eada43` (merge) |
-| Moteur, précalcul, référentiel, bilan hydrique | `sae301-flora-data` | `feat/pipeline-donnees-reelles` (39 commits d'avance sur `main`, pas encore fusionnée) | `5aaf255` |
+| Moteur, précalcul, référentiel, bilan hydrique | `sae301-flora-data` | `feat/pipeline-donnees-reelles`, **fusionnée dans `main`** le 09/12 | `5aaf255` |
 
 Tout est poussé sur **Forgejo** (remote `forgejo`). Rien n'est poussé sur le GitHub `origin`, resté au 20/11. Seule branche de l'application non fusionnée dans `dev` : `feature/j2-backlog`.
 
@@ -138,7 +138,7 @@ Bug trouvé ainsi et corrigé sur `dev` (`5ebeead`) : l'encadré « Moins préci
 | E1 | Déploiement : base France en local (serveur sur place) | — | **reporté** (réponse du 04/12 au soir) |
 | — | Seuils d'eau du blé et du maïs | DATA | aucun seuil trouvé ; la page le signale |
 | — | Envoi d'e-mail (réinitialisation, prévenance de purge) | — | non branché |
-| — | Fusion de `feat/pipeline-donnees-reelles` dans `main` (dépôt data) | Lord | à faire |
+| — | Fusion de `feat/pipeline-donnees-reelles` dans `main` (dépôt data) | Lord | **faite** le 09/12 (`65304a4`, poussée sur Forgejo) |
 | T22, T25 | Maquettes Figma ; relecture croisée du document de conception assemblé | équipe | à faire |
 | — | Branche `feature/j2-backlog` (backlog de l'équipe, scripts d'issues GitHub) non fusionnée dans `dev` | équipe | pas touchée |
 | — | Pousser `dev` sur le GitHub de l'équipe (D20 : seulement sur demande) | Lord | pas demandé |
