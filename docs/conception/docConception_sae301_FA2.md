@@ -1,6 +1,6 @@
 # Document de conception · FLORA2050 · SAÉ 3.01 · Groupe FA2 · Jalon J2
 
-> Assemblé le 04/12/2026 depuis le commit `c344933` par `scripts/assembler_conception.py`.
+> Assemblé le 09/12/2026 depuis le commit `e99615c` par `scripts/assembler_conception.py`.
 > Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.
 
 ## Sommaire
@@ -1125,18 +1125,20 @@ Un test manuel, avec quota, valide ensuite : la fin réelle de la plage (2050), 
 
 *Source : `docs/conception/avancement-j2.md`*
 
+Relecture du 09/12 : commits, branches et compteurs de tests remis à jour ; aucun changement de code depuis le 04/12 sur Forgejo.
+
 Ce document dit **ce qui est fait, où, et comment le vérifier**. Les décisions et les questions encore ouvertes sont dans [`points-ouverts.md`](#partie-8) (§1 bis, §1 ter, §1 quater). Ici, on ne répète pas les décisions : on montre où elles sont appliquées.
 
 ### 1. Où vit quoi
 
 | Quoi | Dépôt | Branche | Dernier commit |
 |---|---|---|---|
-| Conception (contrat figé `contrat-v1`, note, points ouverts, RGPD, ce document) | `sae301-climat-cultures` | `feature/j2-conception` | voir `git log` |
-| Application : schéma SQL, imports E2, 5 pages, `wsgi.py` | `sae301-climat-cultures` | `dev` | `d377065` |
+| Conception (contrat figé `contrat-v1`, note, points ouverts, RGPD, ce document) | `sae301-climat-cultures` | `feature/j2-conception`, **fusionnée dans `dev`** | `e99615c` (dernier merge) |
+| Application : schéma SQL, imports E2, 5 pages, `wsgi.py`, Docker | `sae301-climat-cultures` | `dev` (`feature/j2-schema-sql`, `feature/j2-import-e2`, `feature/j2-pages`, `feature/docker`, `chore/retrait-client-openmeteo` fusionnées, D20) | `e99615c` |
 | Application : comptes et favoris, blé resourcé, eau, avertissement « Moins précis », chaleur du tournesol plafonnée | `sae301-climat-cultures` | `feature/j2-comptes`, **fusionnée dans `dev`** (décision du 04/12 au soir) | `9eada43` (merge) |
-| Moteur, précalcul, référentiel, bilan hydrique | `sae301-flora-data` | `feat/pipeline-donnees-reelles` | `c18bc9f` |
+| Moteur, précalcul, référentiel, bilan hydrique | `sae301-flora-data` | `feat/pipeline-donnees-reelles` (39 commits d'avance sur `main`, pas encore fusionnée) | `5aaf255` |
 
-Tout est poussé sur **Forgejo** (remote `forgejo`). Rien n'est poussé sur le GitHub `origin`.
+Tout est poussé sur **Forgejo** (remote `forgejo`). Rien n'est poussé sur le GitHub `origin`, resté au 20/11. Seule branche de l'application non fusionnée dans `dev` : `feature/j2-backlog`.
 
 ### 2. Ce qui est fait
 
@@ -1179,7 +1181,7 @@ Hypothèses du bilan hydrique, écrites dans la règle :
 
 Contrôle (modèle CMCC) : à Auch et à Melun (RU ≈ 115 mm), le ratio ne descend jamais sous 0,77, ni en 1991-2020 ni en 2031-2050. La règle pèse surtout sur les sols superficiels, comme sur les cartes de Terres Inovia.
 
-#### 2.3 Application (`feature/j2-comptes`)
+#### 2.3 Application (`dev`, après fusion de `feature/j2-comptes`)
 
 - **5 pages** (D18) : accueil et recherche, département (carte), commune, culture, sources. Elles lisent `mv_verdict_commune`. Temps de réponse : fiche commune 0,2 à 0,3 s, carte de département 0,5 s.
 - **Avertissement « Moins précis »** (E2) : requête `precision_culture`, gabarit `main/_precision.html`.
@@ -1213,11 +1215,11 @@ Contrôle (modèle CMCC) : à Auch et à Melun (RU ≈ 115 mm), le ratio ne desc
 
 ### 3. Comment vérifier
 
-| Quoi | Commande | Résultat au 04/12 |
+| Quoi | Commande | Résultat |
 |---|---|---|
-| Tests du dépôt data | `cd sae301-flora-data && .venv/Scripts/python.exe -m pytest -q flora_data/tests` | 289 passés, 1 ignoré |
-| Tests de l'application (pages, requêtes, **10 tests RGPD §10**) | `python scripts/tester_avec_pgserver.py` (branche `feature/j2-comptes`, venv avec `pgserver`) : PostgreSQL jetable, aucune base existante touchée | 44 passés |
-| SQL (schéma, contraintes, vues) sur PostgreSQL jetable | `FLORA_BRANCHE=feature/j2-comptes python F:/sae301/tester_sql.py` | TOUT PASSE |
+| Tests du dépôt data | `cd sae301-flora-data && .venv/Scripts/python.exe -m pytest -q flora_data/tests` | **294 passés, 1 ignoré** (rejoué le 09/12 sur `5aaf255`) |
+| Tests de l'application (pages, requêtes, **10 tests RGPD §10**) | `python scripts/tester_avec_pgserver.py` (branche `dev`, venv avec `pgserver`) : PostgreSQL jetable, aucune base existante touchée | 44 passés le 04/12 (pas rejoué le 09/12) |
+| SQL (schéma, contraintes, vues) sur PostgreSQL jetable | `FLORA_BRANCHE=dev python F:/sae301/tester_sql.py` | TOUT PASSE le 04/12 |
 | Base locale France | `F:\sae301\.venv-sql\Scripts\python.exe F:\sae301\base_locale.py creer` (avec `FLORA_APP` = dossier de la branche) | rechargée le 04/12 vers 18 h 30 depuis `dev` : 3,9 Go, `fact_stade` 17,5 M lignes |
 | Pages en local | `flask --app "app:create_app()" run --port 8100` avec `DATABASE_URL` = sortie de `base_locale.py url` | — |
 
@@ -1256,15 +1258,15 @@ Bug trouvé ainsi et corrigé sur `dev` (`5ebeead`) : l'encadré « Moins préci
 | E5 | Règle CHALEUR du tournesol plafonnée à RISQUE (décidé le 04/12 au soir) | — | **fait** : Auch passe à A_RISQUE en 2021-2050 |
 | — | Fusion de `feature/j2-comptes` dans `dev` | Lord | **faite** (`9eada43`, poussée sur Forgejo) |
 | — | Relire les sources nouvelles du 04/12 (blé resourcé, règle d'eau du tournesol) puis remplir `verifie_par` | Lord | **fait** : relues par Lord le 04/12 (data `e882a9b`, app `dev`, base locale mise à jour) |
-| — | Contrat v1.1 | DEV + DATA | **pas encore validé** (réponse du 04/12 au soir) : reste proposé, sans tag |
-| E1 | Déploiement | — | **toujours plus tard** (réponse du 04/12 au soir) |
+| — | Refaire R8 et regarder la carte France sur la nouvelle base | — | **fait** (voir §3) |
+| — | Valider la v1.1 du contrat (`satisfaction_eau`, `sens = min_requis`), puis tag `contrat-v1.1` | DEV + DATA | **pas encore validée** : proposée, sans tag (seul `contrat-v1` existe) |
+| E1 | Déploiement : base France en local (serveur sur place) | — | **reporté** (réponse du 04/12 au soir) |
 | — | Seuils d'eau du blé et du maïs | DATA | aucun seuil trouvé ; la page le signale |
 | — | Envoi d'e-mail (réinitialisation, prévenance de purge) | — | non branché |
-| E1 | Déploiement : base France en local (serveur sur place), plus tard | — | reporté |
-| — | Refaire R8 et regarder la carte France sur la nouvelle base | — | **fait** (voir §3) |
-| — | Valider la v1.1 du contrat (`satisfaction_eau`), puis tag `contrat-v1.1` | DEV + DATA | proposée |
+| — | Fusion de `feat/pipeline-donnees-reelles` dans `main` (dépôt data) | Lord | à faire |
 | T22, T25 | Maquettes Figma ; relecture croisée du document de conception assemblé | équipe | à faire |
 | — | Branche `feature/j2-backlog` (backlog de l'équipe, scripts d'issues GitHub) non fusionnée dans `dev` | équipe | pas touchée |
+| — | Pousser `dev` sur le GitHub de l'équipe (D20 : seulement sur demande) | Lord | pas demandé |
 
 ---
 
