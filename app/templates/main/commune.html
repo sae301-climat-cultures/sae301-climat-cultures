@@ -39,7 +39,7 @@
     <button type="submit">☆ Ajouter à mes favoris</button>
   </form>
   {% else %}<p class="discret"><a href="{{ url_for('compte.connexion', suite=request.full_path) }}">Connectez-vous</a> pour garder cette vue en favori.</p>{% endif %}{% endif %}
-  <p class="discret">Scénario : Open-Meteo, HighResMIP (proche du RCP 8.5). Point de calcul à {{ c.distance_km }} km du centre de la commune.</p>
+  <p class="discret">Scénario : <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> (CMIP6), HighResMIP (proche du RCP 8.5). Point de calcul à {{ c.distance_km }} km du centre de la commune.</p>
 </section>
 
 {% if evolution|length > 1 %}

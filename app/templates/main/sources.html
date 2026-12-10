@@ -5,10 +5,14 @@
 <table>
   <thead><tr><th scope="col">Donnée</th><th scope="col">Producteur</th><th scope="col">Licence</th><th scope="col">Mention</th></tr></thead>
   <tbody>
-    <tr><td>Projections climatiques (7 modèles HighResMIP, réduites à 10 km)</td><td><a href="https://open-meteo.com/en/docs/climate-api" rel="noopener">Open-Meteo</a>, à partir de CMIP6</td><td>CC BY 4.0, usage non commercial</td><td>Données climatiques : Open-Meteo.com, à partir du programme CMIP6</td></tr>
-    <tr><td>Contours et centres des communes</td><td>IGN, Admin Express</td><td>Licence Ouverte 2.0</td><td>Source : IGN – Admin Express</td></tr>
-    <tr><td>Rendements départementaux (calage)</td><td>Schauberger et al. (2022), doi 10.5880/PIK.2021.001</td><td>CC BY 4.0</td><td>Schauberger et al., 2022</td></tr>
-    <tr><td>Stades et seuils des cultures</td><td colspan="3">Chaque valeur cite sa source sur la fiche de la culture (ARVALIS, INRAE, Terres Inovia, universités, modèle STICS).</td></tr>
+    <tr><td>Projections climatiques (7 modèles HighResMIP, réduites à 10 km)</td><td><a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>, à partir du programme CMIP6</td><td><a href="https://creativecommons.org/licenses/by/4.0/deed.fr" rel="noopener">CC BY 4.0</a> ; API gratuite pour un usage non commercial</td><td>Données climatiques : Open-Meteo.com, à partir du programme CMIP6 ; modifiées (cycles simulés, verdicts calculés par FLORA2050)</td></tr>
+    <tr><td>Noms, codes et centres des communes</td><td>IGN (Admin Express) et INSEE, via <a href="https://geo.api.gouv.fr/" rel="noopener">geo.api.gouv.fr</a></td><td>Licence Ouverte 2.0</td><td>Source : IGN – Admin Express, INSEE</td></tr>
+    <tr><td>Contours des communes (pour la réserve en eau par commune)</td><td>Jeu « Contours administratifs », data.gouv.fr, d'après IGN Admin Express et OpenStreetMap</td><td><a href="https://opendatacommons.org/licenses/odbl/" rel="noopener">ODbL</a></td><td>Contours administratifs (data.gouv.fr), d'après IGN Admin Express ; © les contributeurs d'OpenStreetMap</td></tr>
+    <tr><td>Réserve en eau utile des sols</td><td>Román Dobarco et al., INRAE, <a href="https://doi.org/10.15454/9IRARJ" rel="noopener">doi 10.15454/9IRARJ</a></td><td>Voir l'entrepôt Recherche Data Gouv</td><td>Réserve utile : Román Dobarco et al., INRAE</td></tr>
+    <tr><td>Stades et seuils des cultures</td><td colspan="3">Chaque valeur cite sa source sur la fiche de la culture (ARVALIS, INRAE, Terres Inovia, universités). Paramètres issus du modèle <a href="https://stics.inrae.fr/" rel="noopener">STICS</a> (INRAE, logiciel sous licence CeCILL-C).</td></tr>
+    <tr><td>Rendements départementaux, jusqu'en 2018 (calage, non affiché)</td><td>Schauberger et al. (2022), <a href="https://doi.org/10.5880/PIK.2021.001" rel="noopener">doi 10.5880/PIK.2021.001</a></td><td>CC BY 4.0</td><td>Schauberger et al., 2022</td></tr>
+    <tr><td>Rendements départementaux, depuis 2010 (calage, non affiché)</td><td>Agreste, Statistique agricole annuelle</td><td>Licence Ouverte (Etalab)</td><td>Source : Agreste, SAA</td></tr>
+    <tr><td>Climat observé (calage, non affiché)</td><td>Météo-France, SIM quotidienne (Safran-Isba)</td><td>Licence Ouverte 2.0</td><td>Source : Météo-France</td></tr>
   </tbody>
 </table>
 <h2>À lire avant d'utiliser un résultat</h2>
@@ -18,6 +22,6 @@
   <li>Chaque verdict est voté par plusieurs modèles ; la fourchette entre modèles est toujours affichée.</li>
   <li>Le score est <strong>indicatif</strong> : son calage sur les rendements observés n'est pas concluant pour le blé.</li>
   <li>Les réglages du calcul sont <strong>provisoires</strong>, choisis par l'équipe et non calibrés : pénalité de 30 % pour un risque et de 70 % pour un risque critique, marges de 10 %, 25 % et 50 % autour de la limite de chaque stade, et 93 % de données au minimum pour qu'un modèle compte dans le verdict. Toutes les familles de risque ont le même poids.</li>
-  <li>Le bilan en eau n'est pas encore pris en compte : seules les contraintes de température et la durée du cycle le sont.</li>
+  <li>Le manque d'eau n'est évalué que pour le tournesol, par un bilan hydrique simplifié (FAO-56) ; pour le blé et le maïs, aucun seuil n'est sourcé et la page de la culture le signale.</li>
 </ul>
 {% endblock %}

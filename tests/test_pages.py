@@ -184,3 +184,16 @@ def test_badge_fiabilite_suit_la_periode(client, monkeypatch):
     monkeypatch.setitem(REPONSES, "liste_horizons", HORIZONS + [decennie])
     t = client.get("/departement/77?culture=1&horizon=7").text
     assert "Fiabilité : Indicatif" in t and "Robuste" not in t
+
+
+def test_lien_open_meteo_a_cote_des_donnees(client):
+    # licence Open-Meteo : un lien vers open-meteo.com à côté de chaque endroit où les données s'affichent
+    for url in ["/commune/77288", "/departement/77", "/sources"]:
+        t = client.get(url).text
+        assert 'href="https://open-meteo.com/"' in t and "CC BY 4.0" in t
+
+
+def test_sources_citent_les_contours_odbl_et_la_reserve_utile(client):
+    t = client.get("/sources").text
+    assert "ODbL" in t and "10.15454/9IRARJ" in t and "CeCILL-C" in t
+    assert "n'est pas encore pris en compte" not in t
