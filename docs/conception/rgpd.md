@@ -35,7 +35,7 @@ Il n'y a aucune finalité commerciale, aucune revente, aucun profilage et aucun 
 
 **À compléter avant la mise en ligne (article 28 du RGPD)** : (1) le **responsable de traitement** (l'équipe, l'IUT ?) à nommer ; (2) le **contrat ou les conditions de sous-traitance** d'AlwaysData à référencer (les conditions générales du service, à relire) ; (3) la **durée de conservation des journaux techniques** de l'hébergeur ; (4) ~~la longueur minimale du mot de passe~~ : fixée, voir §5.
 
-**Depuis la décision E1 (04/12/2026, base en local, serveur sur place)** : AlwaysData n'est plus l'hébergeur prévu. Le sous-traitant, le lieu des serveurs, le certificat HTTPS et la durée des journaux sont à reprendre quand le serveur sera choisi ; la page Confidentialité de l'application le dit.
+**Décision E1 rectifiée le 10/12/2026** : AlwaysData reste l'hébergeur de l'application et de la base (comptes, favoris, faits précalculés, seuils). Seule l'API FLORA-Data tourne en local, et elle ne traite aucune donnée personnelle. La page Confidentialité de l'application le dit.
 
 ## 4. Cookies
 
@@ -151,7 +151,7 @@ CREATE TABLE reinitialisation (
 
 ## 11. Mise en œuvre (04/12/2026)
 
-Branche `dev` du dépôt application (fusion `9eada43`). Fichiers : `sql/05_comptes.sql`, `app/comptes.py`, `app/templates/compte/`, `app/templates/main/confidentialite.html`. Les tests 1 à 10 du §10 sont dans `tests/test_comptes.py`. Ils passent sur un PostgreSQL jetable (`python scripts/tester_avec_pgserver.py`).
+Branche `dev` du dépôt application (fusion `696aaf1`). Fichiers : `sql/05_comptes.sql`, `app/comptes.py`, `app/templates/compte/`, `app/templates/main/confidentialite.html`. Les tests 1 à 10 du §10 sont dans `tests/test_comptes.py`. Ils passent sur un PostgreSQL jetable (`python scripts/tester_avec_pgserver.py`).
 
 | Point | État |
 |---|---|
@@ -162,5 +162,5 @@ Branche `dev` du dépôt application (fusion `9eada43`). Fichiers : `sql/05_comp
 | Purge des comptes inactifs depuis 2 ans | `flask --app "app:create_app()" comptes-inactifs`, à planifier |
 | E-mail de réinitialisation et de prévenance avant purge | **non branché** (pas de serveur d'envoi) |
 | Alternative en tableau à la carte (accessibilité) | fait : la page département liste les communes et leurs verdicts dans un tableau |
-| Responsable de traitement, hébergeur, journaux | à compléter (voir §2 et décision E1) |
+| Responsable de traitement, journaux de l'hébergeur | à compléter (voir §3) ; hébergeur : AlwaysData (E1 rectifiée le 10/12) |
 

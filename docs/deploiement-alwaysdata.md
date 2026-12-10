@@ -28,9 +28,9 @@ Site « Python WSGI » natif, sans Docker. Le fichier `docker-compose.yml` reste
 Le calcul tourne sur un poste de l'équipe (`python -m flora_data.precalcul`, dépôt `sae301-flora-data`). Les CSV
 sont ensuite chargés avec `python -m flora_data.outils.charger_faits`, puis `psql "$DATABASE_URL" -f charger.sql`.
 
-Le volume de la France doit être mesuré sur la base locale (`points-ouverts.md`, C9). S'il dépasse le quota
-AlwaysData, la décision C11 s'applique : base sur un serveur de l'équipe, et l'application pointe dessus par
-`DATABASE_URL`.
+La base est sur AlwaysData (décision E1 rectifiée le 10/12/2026) : faits précalculés et référentiel des seuils.
+Seule l'API FLORA-Data reste en local. Le volume de la France (4,2 Go mesurés en local, C9) est à comparer au
+quota réel de l'abonnement.
 
 ## Mise à jour
 

@@ -8,10 +8,10 @@ Ce document dit **ce qui est fait, où, et comment le vérifier**. Les décision
 
 | Quoi | Dépôt | Branche | Dernier commit |
 |---|---|---|---|
-| Conception (contrat figé `contrat-v1`, note, points ouverts, RGPD, ce document) | `sae301-climat-cultures` | `feature/j2-conception`, **fusionnée dans `dev`** | `e99615c` (dernier merge) |
-| Application : schéma SQL, imports E2, 5 pages, `wsgi.py`, Docker | `sae301-climat-cultures` | `dev` (`feature/j2-schema-sql`, `feature/j2-import-e2`, `feature/j2-pages`, `feature/docker`, `chore/retrait-client-openmeteo` fusionnées, D20) | `e99615c` |
-| Application : comptes et favoris, blé resourcé, eau, avertissement « Moins précis », chaleur du tournesol plafonnée | `sae301-climat-cultures` | `feature/j2-comptes`, **fusionnée dans `dev`** (décision du 04/12 au soir) | `9eada43` (merge) |
-| Moteur, précalcul, référentiel, bilan hydrique | `sae301-flora-data` | `feat/pipeline-donnees-reelles`, **fusionnée dans `main`** le 09/12 | `5aaf255` |
+| Conception (contrat figé `contrat-v1`, note, points ouverts, RGPD, ce document) | `sae301-climat-cultures` | `feature/j2-conception`, **fusionnée dans `dev`** | `a90360e` (dernier merge) |
+| Application : schéma SQL, imports E2, 5 pages, `wsgi.py`, Docker | `sae301-climat-cultures` | `dev` (`feature/j2-schema-sql`, `feature/j2-import-e2`, `feature/j2-pages`, `feature/docker`, `chore/retrait-client-openmeteo` fusionnées, D20) | `a90360e` |
+| Application : comptes et favoris, blé resourcé, eau, avertissement « Moins précis », chaleur du tournesol plafonnée | `sae301-climat-cultures` | `feature/j2-comptes`, **fusionnée dans `dev`** (décision du 04/12 au soir) | `696aaf1` (merge) |
+| Moteur, précalcul, référentiel, bilan hydrique | `sae301-flora-data` | `feat/pipeline-donnees-reelles`, **fusionnée dans `main`** le 09/12 | `075b911` |
 
 Tout est poussé sur **Forgejo** (remote `forgejo`). Rien n'est poussé sur le GitHub `origin`, resté au 20/11. Seule branche de l'application non fusionnée dans `dev` : `feature/j2-backlog`.
 
@@ -21,13 +21,13 @@ Tout est poussé sur **Forgejo** (remote `forgejo`). Rien n'est poussé sur le G
 
 - **Moteur phénologique** (`flora_data/moteur.py`) :
   - vectorisé, il simule tous les semis d'une série d'un coup ;
-  - identique à l'oracle T20 (`ca5e2a4`) ;
+  - identique à l'oracle T20 (`c2c0a08`) ;
   - issues : OK / RISQUE / CRITIQUE / LETAL / NON_BOUCLE / NON_EVALUABLE ;
   - score = 100 × Π(1 − poids × pénalité).
 - **Agrégats** :
   - `nb_jours`, `max_consecutifs`, `cumul` ;
   - `duree_cycle` (règle `CYCLE_LONG`, décision A5) ;
-  - **`satisfaction_eau`** (nouveau, `c18bc9f`) : ETR/ETM par stade, calculé par le bilan hydrique FAO-56 de `flora_data/bilan_hydrique.py`. Si la réserve utile du point est inconnue, la règle n'est pas évaluée et le reste du cycle l'est.
+  - **`satisfaction_eau`** (nouveau, `32fee71`) : ETR/ETM par stade, calculé par le bilan hydrique FAO-56 de `flora_data/bilan_hydrique.py`. Si la réserve utile du point est inconnue, la règle n'est pas évaluée et le reste du cycle l'est.
 - **Précalcul France** (`flora_data/precalcul.py`) :
   - couverture : 7 modèles Open-Meteo HighResMIP, 6 399 points, 6 périodes, semis tous les 7 jours ;
   - durée : environ 2 min par modèle sur la machine de dev (14 min au total le 04/12, 0 erreur) ;
@@ -43,7 +43,7 @@ Généré par `python -m flora_data.outils.preparer_referentiel --donnees F:/flo
 
 | Culture | Stades | Règles | Nouveau le 04/12 |
 |---|---|---|---|
-| Blé tendre d'hiver | 3 : semis → épi 1 cm (950 dj), → épiaison (670), → maturité physiologique (780) | GEL, GEL_LETAL, GEL_MONTAISON, GEL_FLORAISON, ECHAUDAGE, CYCLE_LONG (P90 286 j) | **Resourcé sans AgriClim** (B5, `331bd62`). Sources : ARVALIS 2022 (épi 1 cm 650-1250), INRAE Clermont UMR 1095 (épiaison 1620), ARVALIS (maturité = épiaison + 780). Le stade 2 nœuds est fusionné, faute de source primaire. |
+| Blé tendre d'hiver | 3 : semis → épi 1 cm (950 dj), → épiaison (670), → maturité physiologique (780) | GEL, GEL_LETAL, GEL_MONTAISON, GEL_FLORAISON, ECHAUDAGE, CYCLE_LONG (P90 286 j) | **Resourcé sans AgriClim** (B5, `0d639c8`). Sources : ARVALIS 2022 (épi 1 cm 650-1250), INRAE Clermont UMR 1095 (épiaison 1620), ARVALIS (maturité = épiaison + 780). Le stade 2 nœuds est fusionné, faute de source primaire. |
 | Maïs grain | 4 | GEL, CHALEUR_FLORAISON, ARRET_REMPLISSAGE, GEL_AUTOMNE (−2, éliminatoire), CYCLE_LONG (203 j) | — |
 | Tournesol | 3 | GEL, GEL_FLORAISON, CHALEUR (**plafonnée à RISQUE**, E5), **EAU_VEGETATIVE**, CYCLE_LONG (167 j) | **Règle d'eau** (E2). Seuil : ETR/ETM ≥ 0,7 de la levée à la floraison (Terres Inovia, via Terre-net, 24/06/2026). En dessous : RISQUE (pénalité 0,30, l'ordre de perte cité à 50 %), jamais CRITIQUE. |
 
@@ -80,10 +80,10 @@ Contrôle (modèle CMCC) : à Auch et à Melun (RU ≈ 115 mm), le ratio ne desc
 
 | Quoi | Où | Vérifié par |
 |---|---|---|
-| **A7 appliqué comme le contrat le fige** : un jour sans `t_min` ou sans `t_max` est manquant pour toutes les variables. Le moteur et l'oracle gardaient `t_moy` et la pluie. Attendus T05 et T06 recalculés à la main (Floraison 22 jours dont 20 présents, récolte +2 jours ; T06 : 20 sur 24). | data `a00e86c` | 294 tests. **Aucun effet sur la France** : 0 jour concerné sur 9,26 millions tirés au sort, donc pas de recalcul. |
-| A8 (deux fenêtres de même longueur) couvert par des tests | data `5464859` | 3 tests |
-| **C7** : la fiche commune signale une réserve utile inconnue (règle d'eau non évaluée : 131 points sur 6 399, surtout en Corse) et la distance au point de grille au-delà de 7 km | app `5b7956c` | test + base France : Ajaccio prévient, Auch et Gap non |
-| Confidentialité : hébergement local (E1), plus AlwaysData ; `rgpd.md` §11 (mise en œuvre), longueur du mot de passe citée (CNIL) | app `dcb0b09`, conception | lien CNIL testé |
+| **A7 appliqué comme le contrat le fige** : un jour sans `t_min` ou sans `t_max` est manquant pour toutes les variables. Le moteur et l'oracle gardaient `t_moy` et la pluie. Attendus T05 et T06 recalculés à la main (Floraison 22 jours dont 20 présents, récolte +2 jours ; T06 : 20 sur 24). | data `41e2d72` | 294 tests. **Aucun effet sur la France** : 0 jour concerné sur 9,26 millions tirés au sort, donc pas de recalcul. |
+| A8 (deux fenêtres de même longueur) couvert par des tests | data `8758922` | 3 tests |
+| **C7** : la fiche commune signale une réserve utile inconnue (règle d'eau non évaluée : 131 points sur 6 399, surtout en Corse) et la distance au point de grille au-delà de 7 km | app `454bfc6` | test + base France : Ajaccio prévient, Auch et Gap non |
+| Confidentialité : hébergement local (E1, **rectifiée le 10/12** : AlwaysData, seule l'API FLORA-Data en local) ; `rgpd.md` §11 (mise en œuvre), longueur du mot de passe citée (CNIL) | app `30d3ce7`, conception | lien CNIL testé |
 | Contrat : v1.1 **proposée** (agrégat `satisfaction_eau`, `sens = min_requis`), pas taguée | `contratInterface.md` §6 | à valider par les deux pôles |
 | **T23** : document de conception assemblé, `docConception_sae301_FA2.md`, généré par `scripts/assembler_conception.py` | conception | sommaire et 11 liens internes réécrits ; PDF possible avec Calibre (tableaux vérifiés par extraction du texte) |
 | `points-ouverts.md` : statuts à jour (A7, A8, C7, C9, R8, T01, T17, T20, T21, T23) | conception | — |
@@ -92,7 +92,7 @@ Contrôle (modèle CMCC) : à Auch et à Melun (RU ≈ 115 mm), le ratio ne desc
 
 | Quoi | Commande | Résultat |
 |---|---|---|
-| Tests du dépôt data | `cd sae301-flora-data && .venv/Scripts/python.exe -m pytest -q flora_data/tests` | **294 passés, 1 ignoré** (rejoué le 09/12 sur `5aaf255`) |
+| Tests du dépôt data | `cd sae301-flora-data && .venv/Scripts/python.exe -m pytest -q flora_data/tests` | **294 passés, 1 ignoré** (rejoué le 09/12 sur `075b911`) |
 | Tests de l'application (pages, requêtes, **10 tests RGPD §10**) | `python scripts/tester_avec_pgserver.py` (branche `dev`, venv avec `pgserver`) : PostgreSQL jetable, aucune base existante touchée | 44 passés le 04/12 (pas rejoué le 09/12) |
 | SQL (schéma, contraintes, vues) sur PostgreSQL jetable | `FLORA_BRANCHE=dev python F:/sae301/tester_sql.py` | TOUT PASSE le 04/12 |
 | Base locale France | `F:\sae301\.venv-sql\Scripts\python.exe F:\sae301\base_locale.py creer` (avec `FLORA_APP` = dossier de la branche) | rechargée le 04/12 vers 18 h 30 depuis `dev` : 3,9 Go, `fact_stade` 17,5 M lignes |
@@ -124,21 +124,21 @@ Parcours réel sur la base France (script hors dépôt) :
 - fiche commune en 0,1 s, carte du Gers en 0,5 s ;
 - inscription, ajout d'un favori, export JSON, puis suppression du compte : tout fonctionne.
 
-Bug trouvé ainsi et corrigé sur `dev` (`5ebeead`) : l'encadré « Moins précis » s'affichait pour toutes les cultures, parce que la macro et la variable portaient le même nom. Un test vérifie maintenant aussi le cas contraire.
+Bug trouvé ainsi et corrigé sur `dev` (`b397d83`) : l'encadré « Moins précis » s'affichait pour toutes les cultures, parce que la macro et la variable portaient le même nom. Un test vérifie maintenant aussi le cas contraire.
 
 ## 4. Ce qui reste
 
 | N° | Sujet | Qui décide | État |
 |---|---|---|---|
 | E5 | Règle CHALEUR du tournesol plafonnée à RISQUE (décidé le 04/12 au soir) | — | **fait** : Auch passe à A_RISQUE en 2021-2050 |
-| — | Fusion de `feature/j2-comptes` dans `dev` | Lord | **faite** (`9eada43`, poussée sur Forgejo) |
-| — | Relire les sources nouvelles du 04/12 (blé resourcé, règle d'eau du tournesol) puis remplir `verifie_par` | Lord | **fait** : relues par Lord le 04/12 (data `e882a9b`, app `dev`, base locale mise à jour) |
+| — | Fusion de `feature/j2-comptes` dans `dev` | Lord | **faite** (`696aaf1`, poussée sur Forgejo) |
+| — | Relire les sources nouvelles du 04/12 (blé resourcé, règle d'eau du tournesol) puis remplir `verifie_par` | Lord | **fait** : relues par Lord le 04/12 (data `9566ef1`, app `dev`, base locale mise à jour) |
 | — | Refaire R8 et regarder la carte France sur la nouvelle base | — | **fait** (voir §3) |
 | — | Valider la v1.1 du contrat (`satisfaction_eau`, `sens = min_requis`), puis tag `contrat-v1.1` | DEV + DATA | **pas encore validée** : proposée, sans tag (seul `contrat-v1` existe) |
-| E1 | Déploiement : base France en local (serveur sur place) | — | **reporté** (réponse du 04/12 au soir) |
+| E1 | Hébergement : application et base (précalcul, seuils) sur AlwaysData ; seule l'API FLORA-Data en local (rectifié le 10/12) | — | déploiement à faire |
 | — | Seuils d'eau du blé et du maïs | DATA | aucun seuil trouvé ; la page le signale |
 | — | Envoi d'e-mail (réinitialisation, prévenance de purge) | — | non branché |
-| — | Fusion de `feat/pipeline-donnees-reelles` dans `main` (dépôt data) | Lord | **faite** le 09/12 (`65304a4`, poussée sur Forgejo) |
+| — | Fusion de `feat/pipeline-donnees-reelles` dans `main` (dépôt data) | Lord | **faite** le 09/12 (`00817b9`, poussée sur Forgejo) |
 | T22, T25 | Maquettes Figma ; relecture croisée du document de conception assemblé | équipe | à faire |
 | — | Branche `feature/j2-backlog` (backlog de l'équipe, scripts d'issues GitHub) non fusionnée dans `dev` | équipe | pas touchée |
 | — | Pousser `dev` sur le GitHub de l'équipe (D20 : seulement sur demande) | Lord | pas demandé |

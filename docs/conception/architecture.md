@@ -112,10 +112,7 @@ Règles :
 - **les réponses à la demande sont mises en cache** : même requête, même réponse, sans recalcul ;
 - **sécurité** : paramètres validés contre la liste des points, des simulations et des cultures connus, limite de débit par client, pas de chemin de fichier construit à partir d'une saisie, accès en lecture seule aux séries.
 
-**Hébergement : décision C5 du 03/12/2026.** AlwaysData en offre gratuite (256 Mo de RAM, 100 Mo de disque) ne peut pas porter les séries de la France ; l'application et les faits précalculés vont sur AlwaysData (hypothèse de travail : 2 Go, quota réel à relever), le reste reste en local. Options étudiées : Les options :
-1. un serveur de l'IUT ou une VM ;
-2. une offre d'hébergement plus grande ;
-3. pour la SAÉ, le service tourne sur un poste de l'équipe pendant les démonstrations, et l'application en ligne se limite aux périodes précalculées.
+**Hébergement : décision C5 du 03/12/2026.** AlwaysData en offre gratuite (256 Mo de RAM, 100 Mo de disque) ne peut pas porter les séries de la France ; l'application et la base (faits précalculés, référentiel des seuils) vont sur AlwaysData (hypothèse de travail : 2 Go, quota réel à relever). Ce qui reste en local, c'est uniquement l'API FLORA-Data (séries climatiques accumulées, moteur et calcul du précalcul), pour les données qu'on ne trouve pas en ligne (décision E1 rectifiée le 10/12/2026).
 
 Dans tous les cas, l'application reste utilisable sans le service : les périodes de 30, 10 et 5 ans sont en base.
 
