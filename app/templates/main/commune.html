@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "main/_precision.html" import avertir_precision %}
-{% from "main/_verdict.html" import badge %}
+{% from "main/_verdict.html" import badge, badge_fiabilite %}
 {% block titre %}{{ c.nom }}{% endblock %}
 {% block contenu %}
 <p class="fil"><a href="{{ url_for('main.departement', dept=c.code_dept, culture=culture, horizon=horizon) }}">Département {{ c.code_dept }}</a> › {{ c.nom }}</p>
@@ -20,7 +20,7 @@
 <section aria-labelledby="t-verdict" class="couche1">
   <h2 id="t-verdict">{{ culture_nom }}{% if detail %} · {{ detail.periode }}{% endif %}</h2>
   {% if detail %}
-    <p class="grand">{{ badge(detail.verdict) }}</p>
+    <p class="grand">{{ badge(detail.verdict) }} {{ badge_fiabilite(horizons|selectattr('id_horizon', 'equalto', horizon)|first, detail.saisons_simulees, detail.n_modeles_accord, detail.n_modeles) }}</p>
     <ul class="faits">
       <li><strong>{{ detail.n_modeles_accord }} modèles sur {{ detail.n_modeles }}</strong> donnent ce verdict.</li>
       <li>Meilleur score : <strong>{{ fourchette(detail.score_min, detail.score_max, ' / 100') }}</strong> selon le modèle.</li>
