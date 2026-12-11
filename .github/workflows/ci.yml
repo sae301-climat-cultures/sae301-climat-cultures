@@ -9,6 +9,10 @@ on:
   pull_request:
   workflow_call:
 
+defaults:
+  run:
+    shell: bash   # bash -eo pipefail : une commande suivie de « | tee » ne cache plus son échec
+
 jobs:
   tests:
     runs-on: ubuntu-latest
