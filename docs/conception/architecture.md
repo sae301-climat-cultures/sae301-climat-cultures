@@ -132,7 +132,7 @@ Le détail par stade n'est stocké que pour 30 ans : pour toutes les périodes, 
 On garde la structure déjà en place dans le dépôt (factory Flask et blueprints). **Le moteur n'est plus dans ce dépôt** : il vit dans `sae301-flora-data` avec ses tests (décision C4) ; l'application ne lit que les faits précalculés. Les adaptateurs de données sont aussi dans FLORA-Data (§3.4).
 
 ```
-app.py                      # Point d'entrée (DevConfig / ProdConfig selon FLASK_ENV)
+wsgi.py                     # Point d'entrée WSGI (ProdConfig : AlwaysData, Docker). En dev : flask --app "app:create_app()" run
 app/                        # Application Flask (DEV)
 ├── __init__.py             # create_app()
 ├── config.py               # Configuration depuis les variables d'environnement (.env)

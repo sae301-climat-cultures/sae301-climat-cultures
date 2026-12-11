@@ -169,7 +169,7 @@ Trouvés en écrivant les résultats attendus de T20. Chaque convention est **ap
 
 | Tâche | État | Reste à faire |
 |---|---|---|
-| **T01** Figer le contrat | ✅ | Tag `contrat-v1`. Ajouts depuis (agrégat `satisfaction_eau`, sens `min_requis` utilisé) : à noter en v1.1 |
+| **T01** Figer le contrat | ✅ | Tag `contrat-v1` (04/12), puis **`contrat-v2.2`** (11/12) : agrégat `satisfaction_eau`, sens `min_requis`, gel inclusif (≤), échantillon E1 de référence testé en CI |
 | **T10 / T11** Référentiel relu | 🔴 | R1 |
 | **T17** Base | 🟠 | Base sur **AlwaysData** (E1 rectifiée le 10/12) : faits précalculés et seuils. France chargée et vérifiée en local (3,9 Go). Seule l'API FLORA-Data reste en local |
 | **T18** Requêtes SQL | ✅ | `sql/10_requetes_pages.sql` |
