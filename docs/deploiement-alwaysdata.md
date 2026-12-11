@@ -61,19 +61,28 @@ fichier `sql/0*.sql` **une seule fois**, dans l'ordre, et le note dans `public.f
 Sans ces réglages, le déploiement s'arrête à la première étape en nommant ce qui manque.
 Les migrations sont lancées depuis GitHub : la base AlwaysData doit accepter les connexions extérieures (c'est le cas par défaut).
 
-## Faits précalculés (hors CI/CD)
+## Données : communes et faits précalculés (workflow « Charger les données »)
 
-Le précalcul tourne sur un poste de l'équipe, car les séries (FLORA-Data, ~180 Go) restent en local :
+Les séries (FLORA-Data, ~180 Go) et le précalcul restent sur le poste de l'équipe ; seule une **archive** part sur
+GitHub, et c'est GitHub qui charge la base avec le secret `DATABASE_URL` (personne ne saisit de mot de passe).
 
-```
-python -m flora_data.precalcul                       # dépôt sae301-flora-data
-python -m flora_data.outils.charger_faits --sql sql/20_charger_faits.sql --faits <export>/precalcul/OPEN_METEO/HIGHRESMIP --sortie charger.sql
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f charger.sql   # DATABASE_URL de la base AlwaysData
-python scripts/importer_e2.py --reference <dossier reference> --sources OPEN_METEO
-```
+1. Sur le poste qui a le précalcul (`python -m flora_data.precalcul`, dépôt `sae301-flora-data`), extraire la zone :
+   l'offre Free d'AlwaysData a **1 Go en tout** (fichiers + base) ; la France complète fait 3,9 Go.
+   ```
+   python Outils/extraire_zone.py --depts 75 77 78 91 92 93 94 95 32 --sortie <dossier>
+   ```
+   Le dossier contient `reference/OPEN_METEO/` (E2) et `precalcul/<table>/<modele>.csv`. Le compresser en `donnees.zip`
+   (les deux dossiers à la racine de l'archive).
+2. Publier une release dont le tag commence par `donnees-`, sur la branche `dev`, avec `donnees.zip` en pièce jointe :
+   ```
+   gh release create donnees-<zone>-<date> donnees.zip --target dev --draft --title "…"
+   gh release edit donnees-<zone>-<date> --draft=false
+   ```
+   (brouillon d'abord : la publication déclenche le chargement, l'archive doit déjà être jointe).
+3. Le workflow `charger-donnees.yml` lance `scripts/charger_donnees.py` : migrations, communes (E2), faits
+   (`sql/20_charger_faits.sql`, rejouable). Le résumé du run donne la taille de la base et le nombre de verdicts.
 
-Le volume de la France (4,2 Go mesurés en local, C9) est à comparer au quota de l'abonnement : en cas de dépassement,
-charger d'abord une région (par exemple le 77).
+Île-de-France + Gers (11/12/2026) : 1 724 communes, 257 points, 171 Mo en base.
 
 ## En cas de problème
 
