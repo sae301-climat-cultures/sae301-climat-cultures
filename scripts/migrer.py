@@ -60,6 +60,13 @@ def main():
             sys.exit(2)
 
         a_faire = [p for p in migrations() if p.name not in faites]
+        schema_existant = base.execute("SELECT 1 FROM information_schema.schemata WHERE schema_name = 'flora'").fetchone()
+        if not faites and schema_existant and not args.marquer_tout:
+            n = base.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'flora'").fetchone()[0]
+            print(f"ERREUR : le schéma flora existe déjà ({n} table(s)) sans historique de migrations.")
+            print("01_schema.sql l'effacerait. Vérifier son contenu, puis --marquer-tout s'il est à jour,")
+            print("ou le supprimer à la main (DROP SCHEMA flora CASCADE) s'il peut l'être.")
+            sys.exit(3)
         for p in migrations():
             print(f"  {'à appliquer' if p in a_faire else 'déjà faite '}  {p.name}")
         if args.verifier or not a_faire:
