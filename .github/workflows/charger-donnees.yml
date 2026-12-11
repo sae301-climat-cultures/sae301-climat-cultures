@@ -15,6 +15,10 @@ on:
       archive:
         description: "Nom du fichier .zip joint à la release"
         default: donnees.zip
+      reinitialiser:
+        description: "EFFACER le schéma flora (et l'historique des migrations) avant de charger"
+        type: boolean
+        default: false
 
 concurrency:
   group: deploiement-alwaysdata
@@ -48,6 +52,14 @@ jobs:
           gh release download "$RELEASE" --pattern "$ARCHIVE" --dir /tmp/donnees
           unzip -q "/tmp/donnees/$ARCHIVE" -d /tmp/donnees/zone
           du -sh /tmp/donnees/zone/*
+      - name: Réinitialisation (effacement du schéma flora)
+        if: inputs.reinitialiser
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "SELECT 'avant : ' || count(*) || ' table(s) flora' FROM information_schema.tables WHERE table_schema = 'flora'" \
+            -c "DROP SCHEMA IF EXISTS flora CASCADE" -c "DROP TABLE IF EXISTS public.flora_migration"
+          echo "Schéma flora effacé (réinitialisation demandée par ${{ github.actor }})." >> "$GITHUB_STEP_SUMMARY"
       - name: Chargement
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
