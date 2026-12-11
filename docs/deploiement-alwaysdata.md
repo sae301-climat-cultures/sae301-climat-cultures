@@ -32,7 +32,7 @@ fichier `sql/0*.sql` **une seule fois**, dans l'ordre, et le note dans `public.f
 ### Sur AlwaysData
 
 1. **Base** : *Bases de données > PostgreSQL > Ajouter*. Noter hôte (`postgresql-<compte>.alwaysdata.net`), base, utilisateur, mot de passe.
-2. **Python** : *Environnement > Python*, version **3.12** (celle du CI).
+2. **Python** : la version par défaut du compte (3.13 le 11/12/2026), la même que le CI.
 3. **SSH** : *Accès distant > SSH*, activer la connexion par clé pour l'utilisateur du compte, et ajouter la **clé publique** de déploiement
    (générée par `ssh-keygen -t ed25519 -f flora_deploy -N ""` ; la clé privée va dans GitHub, jamais dans le dépôt).
 4. **Site** (déjà créé : `sae301-climat.alwaysdata.net`, id 1081486) : *Web > Sites*, type Python WSGI :
