@@ -1,11 +1,11 @@
 # Déploiement continu sur AlwaysData (site « Python WSGI », décision D17 ; base sur AlwaysData, décision E1).
-# Déclenché à chaque push sur dev (donc à chaque pull request fusionnée) ou à la main (onglet Actions).
+# Déclenché à chaque push sur main (pull request dev → main fusionnée, relue par 2 personnes) ou à la main (onglet Actions).
 # Réglages à faire une fois : docs/deploiement-alwaysdata.md.
 name: Déployer sur AlwaysData
 
 on:
   push:
-    branches: [dev]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:

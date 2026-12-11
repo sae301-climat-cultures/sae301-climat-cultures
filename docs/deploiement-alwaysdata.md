@@ -10,8 +10,8 @@ Deux workflows GitHub Actions, dans `.github/workflows/` :
 
 | Workflow | Quand | Ce qu'il fait |
 |---|---|---|
-| `ci.yml` | chaque push (hors `dev`) et chaque pull request | PostgreSQL 16 **vide** → `scripts/migrer.py` (01 à 05) → rejeu sans effet → `pytest tests` |
-| `deployer.yml` | chaque push sur `dev` (pull request fusionnée), ou à la main (*Actions > Déployer sur AlwaysData > Run workflow*) | les mêmes tests, puis : migrations de la base AlwaysData, envoi du code par `rsync`, `pip install`, redémarrage du site par l'API AlwaysData, contrôle de `/api/health`, `/` et `/sources` |
+| `ci.yml` | chaque push (hors `main`) et chaque pull request | PostgreSQL 16 **vide** → `scripts/migrer.py` (01 à 05) → rejeu sans effet → `pytest tests` |
+| `deployer.yml` | chaque push sur `main` (pull request `dev` → `main` fusionnée), ou à la main (*Actions > Déployer sur AlwaysData > Run workflow*) | les mêmes tests, puis : migrations de la base AlwaysData, envoi du code par `rsync`, `pip install`, redémarrage du site par l'API AlwaysData, contrôle de `/api/health`, `/` et `/sources` |
 
 Le **résumé du run** (page du workflow dans l'onglet Actions) sert de preuve de déploiement : commit, date,
 migrations appliquées et code HTTP de chaque page.
@@ -73,9 +73,9 @@ GitHub, et c'est GitHub qui charge la base avec le secret `DATABASE_URL` (person
    ```
    Le dossier contient `reference/OPEN_METEO/` (E2) et `precalcul/<table>/<modele>.csv`. Le compresser en `donnees.zip`
    (les deux dossiers à la racine de l'archive).
-2. Publier une release dont le tag commence par `donnees-`, sur la branche `dev`, avec `donnees.zip` en pièce jointe :
+2. Publier une release dont le tag commence par `donnees-`, sur la branche `main`, avec `donnees.zip` en pièce jointe :
    ```
-   gh release create donnees-<zone>-<date> donnees.zip --target dev --draft --title "…"
+   gh release create donnees-<zone>-<date> donnees.zip --target main --draft --title "…"
    gh release edit donnees-<zone>-<date> --draft=false
    ```
    (brouillon d'abord : la publication déclenche le chargement, l'archive doit déjà être jointe).
