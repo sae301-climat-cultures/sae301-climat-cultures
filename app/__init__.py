@@ -10,6 +10,9 @@ csrf = CSRFProtect()
 def create_app(config_class=DevConfig):
     app = Flask(__name__)
     app.config.from_object(config_class)
+    if not app.config.get("DEBUG") and not app.config.get("TESTING") and app.config["SECRET_KEY"] == "cle-secrete-dev":
+        from app.config import cle_production
+        app.config["SECRET_KEY"] = cle_production()       # jamais la clé de dev en production
     csrf.init_app(app)                                    # jeton CSRF sur tout formulaire POST (rgpd.md §5)
 
     from app import db, affichage, comptes

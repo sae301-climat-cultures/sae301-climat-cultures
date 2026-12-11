@@ -14,24 +14,24 @@ Application web qui dit à un non-expert si une culture restera viable dans sa c
 | `backlog/` | Backlog priorisé (`backlog.md`) et sa source (`backlog.csv`, une issue GitHub par ligne) |
 | `sql/` | Création du schéma en étoile et données de référence (PostgreSQL) |
 | `tests/` | Tests (contraintes SQL, puis moteur et client API) |
-| `scripts/` | Création des issues GitHub à partir du backlog |
+| `scripts/` | `migrer.py` (schéma), `importer_e2.py` (communes), `tester_avec_pgserver.py` (tests sur un PostgreSQL jetable), `assembler_conception.py` |
+| `.github/workflows/` | CI (tests sur base vide) et déploiement continu sur AlwaysData |
 
 ## Base de données
 
-1. Schéma et données de référence : `sql/01_schema.sql`, `sql/02_donnees_reference.sql`,
-   `sql/03_modeles_nex_drias.sql` (simulations NEX-GDDP et DRIAS), `sql/04_referentiel_candidat.sql` (référentiel
-   produit par `sae301-flora-data`).
+1. Schéma et données de référence : `DATABASE_URL=… python scripts/migrer.py` applique une seule fois, dans l'ordre,
+   `sql/01_schema.sql`, `02_donnees_reference.sql`, `03_modeles_nex_drias.sql` (simulations NEX-GDDP et DRIAS),
+   `04_referentiel_candidat.sql` (référentiel produit par `sae301-flora-data`) et `05_comptes.sql`.
 2. Rattachement des communes (E2, produit par le dépôt `sae301-flora-data`) :
    ```
    pip install -r requirements-donnees.txt
-   DATABASE_URL=postgresql://flora:…@127.0.0.1:5432/flora python scripts/importer_e2.py --reference F:/flora-data/reference
+   DATABASE_URL=postgresql://flora:…@127.0.0.1:5432/flora python scripts/importer_e2.py --reference <FLORA-Data>/reference
    ```
    `--verifier` contrôle les fichiers sans rien écrire. Rejouable, en une seule transaction.
 3. Faits précalculés : `python -m flora_data.precalcul`, puis `python -m flora_data.outils.charger_faits`
    (dépôt `sae301-flora-data`), qui assemble un script psql autour de `sql/20_charger_faits.sql`.
 
 ```bash
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/01_schema.sql -f sql/02_donnees_reference.sql -f sql/03_modeles_nex_drias.sql -f sql/04_referentiel_candidat.sql
 # Sur une base de test uniquement :
 psql "$DATABASE_URL_TEST" -v ON_ERROR_STOP=1 -f sql/01_schema.sql -f sql/02_donnees_reference.sql -f tests/sql/test_contraintes.sql
 psql "$DATABASE_URL_TEST" -v ON_ERROR_STOP=1 -f sql/01_schema.sql -f sql/02_donnees_reference.sql -f tests/sql/test_vues.sql
@@ -39,6 +39,12 @@ psql "$DATABASE_URL_TEST" -v ON_ERROR_STOP=1 -f sql/01_schema.sql -f sql/02_donn
 
 Tests de l'import (base de test uniquement) :
 `DATABASE_URL_TEST=postgresql+psycopg://…/base_test pytest tests/test_requetes_sql.py tests/test_import_e2.py`
+
+## Lancer, tester, déployer
+
+- En local : `flask --app "app:create_app()" run --port 8100` (variables lues dans `.env`).
+- Tests : `python scripts/tester_avec_pgserver.py` (PostgreSQL jetable), ou `DATABASE_URL_TEST=… pytest tests`.
+- Déploiement : automatique sur AlwaysData à chaque fusion dans `dev`, voir [`docs/deploiement-alwaysdata.md`](docs/deploiement-alwaysdata.md).
 
 ## Secrets
 

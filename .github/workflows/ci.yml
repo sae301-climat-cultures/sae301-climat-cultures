@@ -1,0 +1,42 @@
+# Intégration continue : à chaque push et à chaque pull request.
+# 1. Le schéma est créé sur une base PostgreSQL VIDE par scripts/migrer.py (exécuté, pas seulement écrit).
+# 2. Les tests de l'application tournent sur cette base (pages, requêtes SQL, comptes, import E2).
+name: CI
+
+on:
+  push:
+    branches-ignore: [dev]   # dev est testé par le workflow de déploiement, avant l'envoi
+  pull_request:
+  workflow_call:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: flora
+          POSTGRES_PASSWORD: flora
+          POSTGRES_DB: flora
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U flora" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PYTHONUTF8: "1"
+      DATABASE_URL: postgresql://flora:flora@localhost:5432/flora
+      DATABASE_URL_TEST: postgresql+psycopg://flora:flora@localhost:5432/flora
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Dépendances
+        run: pip install -r requirements.txt pytest
+      - name: Schéma sur une base vide (01 à 05)
+        run: python scripts/migrer.py
+      - name: Rejeu sans effet
+        run: python scripts/migrer.py | tee migrer.log && grep -q "Rien à appliquer" migrer.log
+      - name: Tests
+        run: python -m pytest -q tests
