@@ -9,7 +9,7 @@ Application web qui dit à un non-expert si une culture restera viable dans sa c
 | Dossier | Contenu |
 |---|---|
 | `docs/J1/` | Rendu du jalon J1, tel que rendu (tag `J1`) |
-| `docs/conception/` | Contrat d'interface, note de conception (moteur, lecture multi-échelle, scoring, sources), architecture, client API |
+| `docs/conception/` | Contrat d'interface, note de conception (moteur, lecture multi-échelle, scoring, sources), architecture, client API ; rôle de chaque table et organisation du code : [`base-et-structure.md`](docs/conception/base-et-structure.md) |
 | `docs/data/` | Dictionnaire des données (`dictionnaire_donnees.xlsx`) |
 | `backlog/` | Backlog priorisé (`backlog.md`) et sa source (`backlog.csv`, une issue GitHub par ligne) |
 | `sql/` | Création du schéma en étoile et données de référence (PostgreSQL) |
@@ -44,7 +44,7 @@ Tests de l'import (base de test uniquement) :
 
 - En local : `flask --app "app:create_app()" run --port 8100` (variables lues dans `.env`).
 - Tests : `python scripts/tester_avec_pgserver.py` (PostgreSQL jetable), ou `DATABASE_URL_TEST=… pytest tests`.
-- Déploiement : automatique sur AlwaysData à chaque fusion dans `dev`, voir [`docs/deploiement-alwaysdata.md`](docs/deploiement-alwaysdata.md).
+- Déploiement : automatique sur AlwaysData à chaque fusion dans `main` (`dev` : tests seulement), voir [`docs/deploiement-alwaysdata.md`](docs/deploiement-alwaysdata.md).
 
 ## Secrets
 
