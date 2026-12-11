@@ -44,7 +44,7 @@ Tests de l'import (base de test uniquement) :
 
 - En local : `flask --app "app:create_app()" run --port 8100` (variables lues dans `.env`).
 - Tests : `python scripts/tester_avec_pgserver.py` (PostgreSQL jetable), ou `DATABASE_URL_TEST=… pytest tests`.
-- Déploiement : automatique sur AlwaysData à chaque fusion dans `dev`, voir [`docs/deploiement-alwaysdata.md`](docs/deploiement-alwaysdata.md).
+- Déploiement : automatique sur AlwaysData à chaque fusion dans `main` (`dev` : tests seulement), voir [`docs/deploiement-alwaysdata.md`](docs/deploiement-alwaysdata.md).
 
 ## Secrets
 
