@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connexion · FLORA2050</title>
+  <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="maquette.css">
+</head>
+<body class="maquette">
+<div class="bandeau-maquette"><a href="index.html">Maquettes IHM</a> · <strong>E06 · Connexion</strong><span><a href="E05-sources.html">← E05</a> <a href="E06b-inscription.html">E06b →</a></span></div>
+  <a class="evitement" href="#contenu">Aller au contenu</a>
+  <header class="entete">
+    <a class="marque" href="E01-accueil.html">FLORA<span>2050</span></a>
+    <nav aria-label="Navigation principale">
+      <a href="E01-accueil.html">Rechercher une commune</a>
+      <a href="E05-sources.html">Sources et licences</a>
+      <a href="E06-connexion.html">Se connecter</a>
+    </nav>
+  </header>
+  <main id="contenu">
+    
+<h1>Connexion</h1>
+
+  
+
+<span class="repere" aria-hidden="true">1</span><form class="formulaire" method="post">
+  
+  <input type="hidden" name="suite" value="/compte/">
+  <label>Adresse e-mail <input type="email" name="email" required autocomplete="email"></label>
+  <label>Mot de passe <input type="password" name="mdp" required autocomplete="current-password"></label>
+  <button type="submit">Se connecter</button>
+</form>
+<p><a href="E06c-oubli.html">Mot de passe oublié</a> · <a href="E06b-inscription.html">Créer un compte</a></p>
+
+  </main>
+  <footer class="pied">
+    <p><strong>Projection, pas prévision.</strong> Chaque saison est simulée par un modèle de climat : elle est
+      plausible, elle n'annonce pas l'année réelle.</p>
+    <p>Données climatiques : <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>, à partir du programme CMIP6, modifiées (cycles simulés et verdicts calculés par FLORA2050) · <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" rel="noopener">CC BY 4.0</a> · scénario HighResMIP, proche
+      du RCP 8.5 · <a href="E05-sources.html">toutes les sources</a> · <a href="E08-confidentialite.html">Confidentialité</a></p>
+    <p>SAÉ 3.01 · BUT Informatique · IUT de Créteil-Vitry · groupe FA2</p>
+  </footer>
+<aside class="notes-maquette" aria-label="Notes de maquette"><h2>E06 · Connexion</h2><ol><li><span class="repere">1</span> <strong>Connexion</strong><br>E-mail et mot de passe. Même message pour un e-mail inconnu et un mauvais mot de passe ; 6ᵉ essai raté refusé. Jeton CSRF. Lien vers l'inscription et le mot de passe oublié.</li></ol></aside>
+</body>
+</html>

@@ -1,0 +1,153 @@
+# Plan de tests d'ensemble — FLORA2050
+
+> SAÉ 3.01 · Groupe FA2 · J2 · 11/12/2026
+> Rassemble tous les tests du projet : ce que chacun vérifie, où il se trouve, et s'il tourne seul (CI) ou à la main.
+
+## 1. Stratégie
+
+| Niveau | Ce qu'on vérifie | Outil | Quand |
+|---|---|---|---|
+| Données d'entrée (E1, E2) | Le format du contrat d'interface et les cas limites | pytest, sans base | À chaque PR (CI) |
+| Calcul (pôle DATA) | Moteur phénologique, seuils, bilan hydrique, qualité des séries | pytest, dépôt `sae301-flora-data` | Avant chaque fusion du dépôt data |
+| Base de données | Schéma, contraintes, vues, requêtes des pages | pytest + scripts SQL | CI (pytest) ; scripts SQL à la main |
+| Pages | Chaque écran répond et affiche ce qu'il doit | pytest (client Flask) | À chaque PR (CI) |
+| RGPD et sécurité | Comptes, mots de passe, jetons, CSRF, cookies, export, suppression | pytest | À chaque PR (CI) |
+| Déploiement | Le site en ligne répond après chaque mise en production | GitHub Actions (`deployer.yml`) | À chaque fusion dans `main` |
+| Recette | Parcours d'un utilisateur, accessibilité | À la main, grille §8 | Avant chaque jalon |
+
+**Règle** : une PR vers `dev` ne peut être fusionnée que si la CI est verte. La CI (`ci.yml`) crée un PostgreSQL vide, applique toutes les migrations (`scripts/migrer.py`), vérifie qu'une deuxième passe n'a « rien à appliquer », puis lance `pytest tests`.
+
+Les valeurs agronomiques des jeux de test sont **fictives** (`est_test = true`) : un test vérifie un calcul, pas la vérité agronomique.
+
+## 2. Données d'entrée : contrat E1 et cas limites
+
+Fichier : `tests/test_echantillon_e1.py`. Jeux : `docs/contrat/echantillon_E1/` (Melun 2049, 4 modèles) et `docs/contrat/echantillon_E1/cas_limites/` (résultats attendus dans `attendus.md`).
+
+| # | Cas | Attendu | Auto |
+|---|---|---|---|
+| E1-1 | Chaque série de l'échantillon | En-tête, séparateur `;`, nom de fichier conforme au contrat v2.2, une ligne par jour | ✅ |
+| E1-2 | Jours de gel de Melun 2049 | Gel (t_min ≤ 0) / gel fort (≤ −2) : 8/0, 34/17, 38/21, 21/6 selon le modèle | ✅ |
+| E1-3 | Valeur manquante (`t_min` ou `t_max` vide) | Le jour est manquant (§8) et ne compte jamais comme gel : 2/1 | ✅ |
+| E1-4 | Jour pile au seuil (0.00, −0.00, 0.01) | Gel inclusif : 0.00 et −0.00 comptent, 0.01 non : 6/3 | ✅ |
+| E1-5 | Valeurs aberrantes (kelvins, t_min > t_max) | Le jour incohérent est écarté : 3/1 | ✅ |
+| E1-6 | Année sans gel, bissextile (2048, 366 jours) | 0/0, 29 février compris | ✅ |
+| E1-7 | `attendus.md` et fichiers sur disque | Les deux listes sont identiques | ✅ |
+
+Fichier : `tests/test_import_e2.py` (import des faits précalculés E2).
+
+| # | Cas | Attendu | Auto |
+|---|---|---|---|
+| E2-1 | Fichier conforme | Lu sans erreur | ✅ |
+| E2-2 | Point absent de la grille | Refusé | ✅ |
+| E2-3 | Deux sources mélangées dans un fichier | Refusé | ✅ |
+| E2-4 | Code INSEE de Corse (2A, 2B) / invalide | Accepté / refusé | ✅ |
+| E2-5 | Vérification sans base | Possible (mode `--verifier`) | ✅ |
+| E2-6 | Chargement rejoué deux fois | Même résultat, pas de doublon | ✅ |
+| E2-7 | Même `id_point` dans deux sources | Refusé | ✅ |
+| E2-8 | Modèles NEX et DRIAS | Rattachés à la bonne source | ✅ |
+
+## 3. Calcul (dépôt `sae301-flora-data`)
+
+Dossier : `flora_data/tests/` (298 tests, 1 ignoré, au 11/12/2026). Lancement : `python -m pytest -q`.
+
+| Fichier | Vérifie |
+|---|---|
+| `test_moteur.py`, `jeu_test_moteur/` | Moteur phénologique : stades, degrés-jours, verdict par culture sur un jeu à résultats connus |
+| `test_seuil_jour.py`, `test_jours_toleres.py` | Seuils inclusifs, nombre de jours tolérés avant de dégrader le verdict |
+| `test_bilan_hydrique.py` | Bilan hydrique et réserve utile |
+| `test_qualite.py` | Règles du §8 : jours manquants, incohérents, séries trop courtes |
+| `test_referentiel.py`, `test_preparer_referentiel.py`, `test_references.py` | Référentiel des seuils : format, codes, sources |
+| `test_calage.py`, `test_calibration.py` | Calage des modèles sur la période de référence |
+| `test_open_meteo.py`, `test_openmeteo_client.py` | Client de l'API Open-Meteo : réponses, erreurs, nouvelles tentatives, cache |
+| `test_drias.py` | Lecture des séries DRIAS |
+| `test_precalcul.py`, `test_flora_data.py` | Production des faits E2 de bout en bout |
+
+## 4. Base de données
+
+| # | Cas | Où | Auto |
+|---|---|---|---|
+| B-1 | Migrations sur base vide, puis deuxième passe « rien à appliquer » | `ci.yml` | ✅ |
+| B-2 | Toutes les requêtes des pages s'exécutent | `tests/test_requetes_sql.py` | ✅ |
+| B-3 | Carte, détail d'une commune, évolution, courbe de semis, déroulé des stades, répartition départementale | `tests/test_requetes_sql.py` | ✅ |
+| B-4 | Fiche culture signale les lignes de test | `tests/test_requetes_sql.py` | ✅ |
+| B-5 | Recherche d'une commune : `%` et `_` ne sont pas des jokers | `tests/test_requetes_sql.py` | ✅ |
+| B-6 | Source inconnue : aucun résultat | `tests/test_requetes_sql.py` | ✅ |
+| B-7 | Contraintes du schéma : lignes valides acceptées, invalides refusées, cascade | `tests/sql/test_contraintes.sql` | ✋ psql, base de test |
+| B-8 | Synthèse entre modèles (médiane basse, NON_EVALUABLE ne vote pas, modèle non retenu ignoré, sources non mélangées) et vue matérialisée identique à la vue | `tests/sql/test_vues.sql` | ✋ psql, base de test |
+
+Commande pour B-7 et B-8 (base de **test** uniquement, le schéma est recréé) :
+
+```
+psql "$DATABASE_URL_TEST" -v ON_ERROR_STOP=1 -f sql/01_schema.sql -f sql/02_donnees_reference.sql -f tests/sql/test_contraintes.sql
+psql "$DATABASE_URL_TEST" -v ON_ERROR_STOP=1 -f sql/01_schema.sql -f sql/02_donnees_reference.sql -f tests/sql/test_vues.sql
+```
+
+**À faire** : ajouter ces deux scripts à la CI, après les migrations.
+
+## 5. Pages
+
+Fichier : `tests/test_pages.py` (client de test Flask sur la base de CI).
+
+| # | Page | Attendu | Auto |
+|---|---|---|---|
+| P-1 | `/api/health` | 200 | ✅ |
+| P-2 | `/` et `/api/communes?q=` | Accueil, recherche d'une commune | ✅ |
+| P-3 | `/commune/<insee>` | Verdict, fourchette entre modèles, badge de fiabilité qui suit la période, lien Open-Meteo à côté des données | ✅ |
+| P-4 | `/departement/<dept>` | Répartition des communes par verdict | ✅ |
+| P-5 | `/culture/<id>` | Fiche de la culture, réglages provisoires annoncés | ✅ |
+| P-6 | `/sources` | Sources citées, contours sous ODbL, réserve utile | ✅ |
+| P-7 | Eau non évaluée | Avertissement affiché ; absent si l'eau est évaluée ; motif « pas de réserve utile » | ✅ |
+| P-8 | Badge de fiabilité | Robuste ≥ 30 ans, Indicatif 10-29, Fragile 2-9, Illustration 1 an | ✅ |
+| P-9 | Libellés de période | Jour 1 = « début janvier », 15 = « mi-janvier », 288 = « mi-octobre » | ✅ |
+| P-10 | Graduations des courbes | Sans doublon | ✅ |
+| P-11 | Chaque requête appelée par une page existe dans `10_requetes_pages.sql` | ✅ |
+| P-12 | Code INSEE, département ou culture inconnus ; culture ou période inconnue dans l'URL | 404 ; pour les paramètres, « aucun résultat » (vérifié en ligne le 11/12 : 404, 404, 404, 200, 200) | ✋ recette |
+
+## 6. RGPD et sécurité
+
+Fichier : `tests/test_comptes.py`. Les cas sont ceux de `rgpd.md` §10.
+
+| # | Cas | Attendu | Auto |
+|---|---|---|---|
+| R-1 | Inscription | Empreinte argon2id ; mot de passe absent de la base et des journaux | ✅ |
+| R-2 | Mot de passe trop faible | Refusé | ✅ |
+| R-3 | E-mail inconnu à la connexion | Même message et même code qu'un mauvais mot de passe | ✅ |
+| R-4 | 6ᵉ tentative ratée | Refusée avant la vérification | ✅ |
+| R-5 | Export de mes données | JSON avec e-mail, dates, favoris ; ni empreinte ni jeton | ✅ |
+| R-6 | Suppression du compte | Plus de ligne dans `utilisateur`, `favori`, `reinitialisation` ; la vue partagée reste | ✅ |
+| R-7 | Jeton de réinitialisation réutilisé / de plus d'une heure | Refusé | ✅ |
+| R-8 | Formulaire sans jeton CSRF | 400 | ✅ |
+| R-9 | Première visite sans connexion | Aucun cookie | ✅ |
+| R-10 | Inscription avec une adresse déjà prise | Refusée sans dire si l'adresse existe | ✅ |
+| R-11 | Comptes inactifs | Purgés selon `rgpd.md` §7 | ✅ |
+| R-12 | Navigation complète sans compte | Toutes les pages du MVP fonctionnent | ✋ recette |
+| R-13 | Secrets | Aucun secret dans le dépôt ; `DATABASE_URL` et les clés passent par les secrets GitHub | ✋ revue de PR |
+
+## 7. Déploiement
+
+`deployer.yml`, à chaque fusion dans `main` : tests (`ci.yml`), mise à jour du code sur AlwaysData, migrations, redémarrage du site, puis contrôle que `/api/health`, `/` et `/sources` répondent en 200. Un échec fait échouer le run, visible sur la PR.
+
+`charger-donnees.yml` (release `donnees-*`) : migrations, import E2, chargement des faits ; tout code de sortie non nul fait échouer le run (`shell: bash`, pipefail).
+
+## 8. Recette manuelle (avant chaque jalon)
+
+| # | Parcours | Attendu |
+|---|---|---|
+| M-1 | Accueil → recherche « Melun » → fiche commune → changer culture et horizon | Le verdict et la fourchette changent ; l'URL garde les choix |
+| M-2 | Fiche commune → département → une autre commune | Navigation sans impasse, bouton retour du navigateur cohérent |
+| M-3 | Créer un compte → ajouter un favori → se déconnecter → se reconnecter | Le favori est retrouvé |
+| M-4 | Exporter puis supprimer son compte | Fichier téléchargé, compte supprimé, plus de connexion possible |
+| M-5 | Tout le parcours M-1 au clavier seul | Tous les éléments atteignables, focus visible |
+| M-6 | Lecteur d'écran (NVDA) sur la fiche commune | Verdict, badge et fourchette annoncés en texte |
+| M-7 | Contrastes (outil WAVE ou Lighthouse) | Aucun contraste insuffisant (WCAG AA) |
+| M-8 | Écran de téléphone (360 px) | Pas de défilement horizontal, carte utilisable |
+
+Résultat de chaque recette : date, testeur, cas OK / KO, lien vers l'issue ouverte pour chaque KO.
+
+## 9. Lancer les tests
+
+```
+pip install -r requirements.txt pytest
+python scripts/tester_avec_pgserver.py        # PostgreSQL jetable + migrations + pytest, comme la CI
+python -m pytest -q tests/test_echantillon_e1.py   # format E1 seul, sans base
+```

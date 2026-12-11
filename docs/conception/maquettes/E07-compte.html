@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mon compte · FLORA2050</title>
+  <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="maquette.css">
+</head>
+<body class="maquette">
+<div class="bandeau-maquette"><a href="index.html">Maquettes IHM</a> · <strong>E07 · Mon compte</strong><span><a href="E06c-oubli.html">← E06c</a> <a href="E08-confidentialite.html">E08 →</a></span></div>
+  <a class="evitement" href="#contenu">Aller au contenu</a>
+  <header class="entete">
+    <a class="marque" href="E01-accueil.html">FLORA<span>2050</span></a>
+    <nav aria-label="Navigation principale">
+      <a href="E01-accueil.html">Rechercher une commune</a>
+      <a href="E05-sources.html">Sources et licences</a>
+      <a href="E07-compte.html">Mon compte</a>
+    </nav>
+  </header>
+  <main id="contenu">
+<h1>Mon compte</h1>
+<p class="discret">exemple@exemple.fr</p>
+<section aria-labelledby="t-fav">
+  <span class="repere" aria-hidden="true">1</span><h2 id="t-fav">Mes favoris</h2>
+  <table>
+    <thead><tr><th scope="col">Favori</th><th scope="col">Verdict à l'ajout</th><th scope="col">Ajouté le</th><th scope="col"></th></tr></thead>
+    <tbody>
+      <tr><td><a href="E03-commune.html">Melun · Blé tendre d'hiver · 2021-2050</a></td><td><span class="verdict viable"><span aria-hidden="true">✔</span> Viable</span></td><td>11/12/2026</td><td><button class="secondaire" type="button">Retirer</button></td></tr>
+      <tr><td><a href="E03-commune.html">Melun · Maïs grain · 2041-2070</a></td><td><span class="verdict risque"><span aria-hidden="true">⚠</span> À risque</span></td><td>11/12/2026</td><td><button class="secondaire" type="button">Retirer</button></td></tr>
+    </tbody>
+  </table>
+</section>
+<section aria-labelledby="t-donnees">
+  <span class="repere" aria-hidden="true">2</span><h2 id="t-donnees">Mes données</h2>
+  <p><a href="#">Télécharger mes données (JSON)</a> : e-mail, dates et favoris.</p>
+  <details><summary>Changer d'adresse e-mail</summary><form class="formulaire"><label>Nouvelle adresse <input type="email"></label><label>Mot de passe actuel <input type="password"></label><button type="button">Changer l'adresse</button></form></details>
+  <details><summary>Changer de mot de passe</summary><form class="formulaire"><label>Mot de passe actuel <input type="password"></label><label>Nouveau mot de passe <input type="password" minlength="12"></label><label>Confirmer <input type="password"></label><button type="button">Changer le mot de passe</button></form></details>
+  <details open><summary>Supprimer mon compte</summary><form class="formulaire"><p>Suppression immédiate et définitive du compte et des favoris.</p><label>Mot de passe <input type="password"></label><button class="danger" type="button">Supprimer définitivement</button></form></details>
+</section>
+</main>
+  <footer class="pied">
+    <p><strong>Projection, pas prévision.</strong> Chaque saison est simulée par un modèle de climat : elle est
+      plausible, elle n'annonce pas l'année réelle.</p>
+    <p>Données climatiques : <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>, à partir du programme CMIP6, modifiées (cycles simulés et verdicts calculés par FLORA2050) · <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" rel="noopener">CC BY 4.0</a> · scénario HighResMIP, proche
+      du RCP 8.5 · <a href="E05-sources.html">toutes les sources</a> · <a href="E08-confidentialite.html">Confidentialité</a></p>
+    <p>SAÉ 3.01 · BUT Informatique · IUT de Créteil-Vitry · groupe FA2</p>
+  </footer>
+<aside class="notes-maquette" aria-label="Notes de maquette"><h2>E07 · Mon compte</h2><ol><li><span class="repere">1</span> <strong>Mes favoris</strong><br>Chaque favori rouvre la fiche commune avec sa culture et sa période ; verdict au moment de l'ajout ; bouton Retirer.</li><li><span class="repere">2</span> <strong>Mes données (RGPD)</strong><br>Export JSON (droit d'accès et de portabilité), changement d'e-mail et de mot de passe, suppression immédiate du compte (droit à l'effacement). Actions sensibles repliées et protégées par le mot de passe actuel.</li></ol></aside>
+</body>
+</html>
