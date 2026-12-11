@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accueil · FLORA2050</title>
+  <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="maquette.css">
+</head>
+<body class="maquette">
+<div class="bandeau-maquette"><a href="index.html">Maquettes IHM</a> · <strong>E01b · Résultats de recherche</strong><span><a href="E01-accueil.html">← E01</a> <a href="E02-departement.html">E02 →</a></span></div>
+  <a class="evitement" href="#contenu">Aller au contenu</a>
+  <header class="entete">
+    <a class="marque" href="E01-accueil.html">FLORA<span>2050</span></a>
+    <nav aria-label="Navigation principale">
+      <a href="E01-accueil.html">Rechercher une commune</a>
+      <a href="E05-sources.html">Sources et licences</a>
+      <a href="E06-connexion.html">Se connecter</a>
+    </nav>
+  </header>
+  <main id="contenu">
+    
+<section class="intro">
+  <h1>Ma culture sera-t-elle encore viable dans ma commune d'ici 2050&nbsp;?</h1>
+  <p>FLORA2050 simule le cycle de la plante, stade par stade, sur sept projections climatiques. Pour chaque commune,
+    il dit si la culture reste viable, <strong>quand la semer</strong> et <strong>ce qui la bloque</strong>.</p>
+  <form class="recherche" method="get" action="E01-accueil.html" role="search">
+    <label for="q">Commune ou code INSEE</label>
+    <input id="q" name="q" value="Mel" minlength="2" required autocomplete="off" placeholder="ex. Melun, 77288">
+    <button type="submit">Rechercher</button>
+  </form>
+  
+    
+      <span class="repere" aria-hidden="true">1</span><ul class="resultats">
+        <li><a href="E03-commune.html">Melun</a> <span class="discret">(77 · 77288)</span>
+          · <a href="E02-departement.html">carte du département</a></li><li><a href="E03-commune.html">Melz-sur-Seine</a> <span class="discret">(77 · 77289)</span>
+          · <a href="E02-departement.html">carte du département</a></li>
+      </ul>
+    
+  
+</section>
+<section>
+  <h2>Cultures étudiées</h2>
+  <ul class="cartes-culture">
+    <li><a href="E04-culture.html">Blé tendre d&#39;hiver (candidat)</a>
+      <span class="discret">semis d&#39;automne</span>
+      <span class="etiquette">référentiel en relecture</span></li><li><a href="E04-culture.html">Maïs grain (candidat)</a>
+      <span class="discret">semis de printemps</span>
+      <span class="etiquette">référentiel en relecture</span></li><li><a href="E04-culture.html">Tournesol (candidat)</a>
+      <span class="discret">semis de printemps</span>
+      <span class="etiquette">référentiel en relecture</span></li>
+  </ul>
+</section>
+
+  </main>
+  <footer class="pied">
+    <p><strong>Projection, pas prévision.</strong> Chaque saison est simulée par un modèle de climat : elle est
+      plausible, elle n'annonce pas l'année réelle.</p>
+    <p>Données climatiques : <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>, à partir du programme CMIP6, modifiées (cycles simulés et verdicts calculés par FLORA2050) · <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" rel="noopener">CC BY 4.0</a> · scénario HighResMIP, proche
+      du RCP 8.5 · <a href="E05-sources.html">toutes les sources</a> · <a href="E08-confidentialite.html">Confidentialité</a></p>
+    <p>SAÉ 3.01 · BUT Informatique · IUT de Créteil-Vitry · groupe FA2</p>
+  </footer>
+<aside class="notes-maquette" aria-label="Notes de maquette"><h2>E01b · Résultats de recherche</h2><ol><li><span class="repere">1</span> <strong>Résultats</strong><br>Nom, département et code INSEE ; deux sorties par ligne : la fiche commune ou la carte du département. Aucun résultat : message annoncé aux lecteurs d'écran (<code>role="status"</code>).</li></ol></aside>
+</body>
+</html>
