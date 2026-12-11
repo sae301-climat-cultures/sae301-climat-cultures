@@ -1,0 +1,4 @@
+id_point;source;modele;scenario;date;t_min;t_max;t_moy;precip
+TEST;SYNTHETIQUE;SYNTH;manquant;2025-01-10;-1.00;3.00;1.00;0.00
+TEST;SYNTHETIQUE;SYNTH;manquant;2025-01-11;;4.00;-1.00;10.00
+TEST;SYNTHETIQUE;SYNTH;manquant;2025-01-12;-3.00;2.00;-0.50;1.50
