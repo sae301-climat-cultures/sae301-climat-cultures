@@ -1,0 +1,109 @@
+# Déploiement continu sur AlwaysData (site « Python WSGI », décision D17 ; base sur AlwaysData, décision E1).
+# Déclenché à chaque push sur dev (donc à chaque pull request fusionnée) ou à la main (onglet Actions).
+# Réglages à faire une fois : docs/deploiement-alwaysdata.md.
+name: Déployer sur AlwaysData
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+concurrency:
+  group: deploiement-alwaysdata
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash   # bash -eo pipefail : une commande suivie de « | tee » ne cache plus son échec
+
+jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+
+  deployer:
+    needs: tests
+    runs-on: ubuntu-latest
+    environment:
+      name: alwaysdata
+      url: ${{ vars.ALWAYSDATA_URL }}
+    env:
+      COMPTE: ${{ vars.ALWAYSDATA_COMPTE }}
+      SITE_ID: ${{ vars.ALWAYSDATA_SITE_ID }}
+      SITE_URL: ${{ vars.ALWAYSDATA_URL }}
+      DOSSIER: ${{ vars.ALWAYSDATA_DOSSIER || 'www/sae301-climat-cultures' }}   # répertoire de travail du site
+      VENV: ${{ vars.ALWAYSDATA_VENV || 'venv' }}                               # virtualenv du site
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Réglages présents
+        env:
+          CLE: ${{ secrets.ALWAYSDATA_SSH_KEY }}
+          JETON: ${{ secrets.ALWAYSDATA_API_TOKEN }}
+          BASE: ${{ secrets.DATABASE_URL }}
+        run: |
+          manque=""
+          for v in COMPTE SITE_ID SITE_URL CLE JETON BASE; do [ -n "${!v}" ] || manque="$manque $v"; done
+          if [ -n "$manque" ]; then
+            echo "::error::Réglage(s) manquant(s) :$manque (voir docs/deploiement-alwaysdata.md)"; exit 1
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Migrations de la base AlwaysData
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          pip install "psycopg[binary]==3.3.9"
+          python scripts/migrer.py --remplacer-si-vide | tee migrations.log
+
+      - name: Clé SSH
+        env:
+          CLE: ${{ secrets.ALWAYSDATA_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$CLE" > ~/.ssh/alwaysdata && chmod 600 ~/.ssh/alwaysdata
+          ssh-keyscan -H "ssh-$COMPTE.alwaysdata.net" >> ~/.ssh/known_hosts
+
+      - name: Envoi du code
+        run: |
+          rsync -az --delete -e "ssh -i ~/.ssh/alwaysdata" \
+            --filter="P $VENV/" --filter='P instance/' --exclude="$VENV/" --exclude='instance/' --exclude='.venv/' --exclude='.git/' --exclude='.github/' \
+            --exclude='tests/' --exclude='docs/' --exclude='__pycache__/' --exclude='.env' \
+            ./ "$COMPTE@ssh-$COMPTE.alwaysdata.net:$DOSSIER/"
+
+      - name: Dépendances sur AlwaysData
+        run: |
+          ssh -i ~/.ssh/alwaysdata "$COMPTE@ssh-$COMPTE.alwaysdata.net" \
+            "cd $DOSSIER && { test -x $VENV/bin/python || python3 -m venv $VENV; } && $VENV/bin/pip install -q -r requirements.txt"
+
+      - name: Redémarrage du site
+        env:
+          JETON: ${{ secrets.ALWAYSDATA_API_TOKEN }}
+        run: |
+          curl -fsS -X POST --basic --user "$JETON account=$COMPTE:" \
+            "https://api.alwaysdata.com/v1/site/$SITE_ID/restart/"
+
+      - name: Vérification en ligne
+        run: |
+          for page in /api/health / /sources; do
+            for essai in 1 2 3 4 5 6; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL$page") && [ "$code" = 200 ] && break
+              sleep 10
+            done
+            echo "$page : HTTP $code"; echo "$page|$code" >> pages.log
+            [ "$code" = 200 ] || { echo "::error::$SITE_URL$page répond $code"; exit 1; }
+          done
+
+      - name: Preuve de déploiement
+        if: always()
+        run: |
+          {
+            echo "## Déploiement AlwaysData"
+            echo "- Commit : \`${GITHUB_SHA::7}\` (branche \`$GITHUB_REF_NAME\`), le $(date -u '+%d/%m/%Y à %H:%M') UTC"
+            echo "- Site : $SITE_URL"
+            echo "### Migrations"; echo '```'; cat migrations.log 2>/dev/null; echo '```'
+            echo "### Pages"; echo "| Page | HTTP |"; echo "|---|---|"
+            awk -F'|' '{print "| " $1 " | " $2 " |"}' pages.log 2>/dev/null
+          } >> "$GITHUB_STEP_SUMMARY"
