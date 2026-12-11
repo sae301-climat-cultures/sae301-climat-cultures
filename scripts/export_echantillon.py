@@ -1,7 +1,17 @@
-#!/usr/bin/venv python3
+#!/usr/bin/env python3
 """
-Aplatit les données JSON de prévisions météorologiques Open-Meteo pour Melun
-en un fichier CSV contenant une ligne par commune, modèle météorologique et jour.
+Exporte la série Open-Meteo de Melun 2049 (rendu J1) au format E1 du contrat d'interface v2.2 (§3) :
+un fichier `serie_{id_point}_{modele}_{scenario}.csv` par point × modèle × scénario, séparateur `;`,
+décimale `.`, valeur absente = champ vide.
+
+C'est l'échantillon de référence du contrat : le pôle DATA doit pouvoir y écrire son calcul de jours
+de gel sans poser de question au pôle DEV (retour du 13/11, §2 ①). Le test
+`tests/test_echantillon_e1.py` vérifie que les fichiers produits suivent bien le contrat.
+
+    python scripts/export_echantillon.py
+    python scripts/export_echantillon.py --entree <serie.json> --sortie <dossier> --id-point P_<lat>_<lon>
+
+Première version (CSV aplati, une ligne par commune) : Arvin Gobalasamy, 09/12/2026.
 """
 
 # Imports nécessaires
@@ -9,154 +19,122 @@ import argparse
 import csv
 import json
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
-# Constantes nécessaires
-COLONNES = ["id_commune", "modele", "date", "t_min", "t_max", "t_moy", "precip"]
+# Constantes nécessaires (contrat v2.2, §2 et §3)
+COLONNES = ["id_point", "source", "modele", "scenario", "date", "t_min", "t_max", "t_moy", "precip"]
 NUMERIQUES = ["t_min", "t_max", "t_moy", "precip"]
+SOURCE = "OPEN_METEO"
+SCENARIO = "HIGHRESMIP"          # le seul scénario servi par Open-Meteo (proche du RCP 8.5)
 ENTREE_DEFAUT = "docs/J1/dev/api/serieMelun2049_sae301_FA2.json"
-SORTIE_DEFAUT = "docs/J1/dev/api/echantillon_melun.csv"
+ID_POINT_DEFAUT = "P_48.50_2.70"   # Melun (77288) dans le fichier E2 Open-Meteo de FLORA-Data
+SORTIE_DEFAUT = "docs/contrat/echantillon_E1"
 
 
-# -- Fonction utilitaires ------------------------------------------------------------------------- 
+# -- Fonctions utilitaires ------------------------------------------------------------------------
 def lire_arguments():
-    """
-    Récupère les arguments fournis en ligne de commande.
-
-    Sorties :
-        argparse.Namespace : Arguments contenant les chemins du fichier JSON
-                            d'entrée et du fichier CSV de sortie.
-    """
-    parseur = argparse.ArgumentParser(description="Exporte le JSON de séries en CSV applatit.")
+    """Récupère les chemins du JSON d'entrée et du dossier de sortie."""
+    parseur = argparse.ArgumentParser(description="Exporte le JSON de séries au format E1 du contrat.")
     parseur.add_argument("--entree", type=Path, default=Path(ENTREE_DEFAUT))
     parseur.add_argument("--sortie", type=Path, default=Path(SORTIE_DEFAUT))
-
+    parseur.add_argument("--id-point", default=ID_POINT_DEFAUT, help="point de grille E2 de la commune")
     return parseur.parse_args()
 
 
+def id_point(meta, impose=None):
+    """
+    Identifiant `P_{lat}_{lon}` du contrat (§2) : coordonnées **renvoyées par la source**, 2 décimales pour
+    Open-Meteo. Le JSON du J1 ne garde que les coordonnées de l'appel (48.54, 2.66) ; le point réellement
+    servi pour Melun est celui du fichier E2 de FLORA-Data (`reference/OPEN_METEO/commune_point.csv`,
+    77288 -> P_48.50_2.70, à 5,73 km). On le passe donc par `--id-point`.
+    """
+    if impose:
+        return impose
+    c = meta["commune"]
+    print("ATTENTION : --id-point absent, coordonnées de l'appel utilisées (pas celles de la grille)")
+    return f"P_{float(c['lat']):.2f}_{float(c['lon']):.2f}"
+
+
 def valeur_csv(valeur):
+    """Champ vide si la valeur est absente, sinon le nombre avec 2 décimales (NUMERIC(5,2) / (6,2))."""
+    return "" if valeur is None or valeur == "" else f"{float(valeur):.2f}"
+
+
+def aplatir(donnees, impose=None):
     """
-    Convertit les valeurs absentes ou nulles en chaînes vides pour le CSV.
+    Regroupe les lignes par modèle : {modele: [lignes E1 triées par date]}.
 
     Entrées :
-        valeur : Valeur à convertir.
-
-    Sorties :
-        str ou valeur d'origine : Chaîne vide si la valeur est None ou vide,
-                                sinon la valeur initiale.
+        donnees (dict) : JSON du J1 (meta + modeles.{modele}.serie).
     """
-    # Si la valeur est None, absente ou chaîne vide -> champ vide ; sinon la valeur telle quelle.
-    return "" if valeur is None or valeur == "" else valeur
-
-
-def aplatir(donnees):
-    """
-    Aplatit les données JSON en une liste de lignes CSV triées par modèle et date.
-
-    Entrées :
-        donnees (dict) : Données météorologiques structurées au format JSON.
-
-    Sorties :
-        list : Liste des lignes contenant l'identifiant de commune, le modèle,
-            la date et les valeurs météorologiques.
-    """
-    id_meta = str(donnees["meta"]["commune"]["id_commune"])
-    lignes = []
-
+    point = id_point(donnees["meta"], impose)
+    par_modele = {}
     for modele, bloc in donnees["modeles"].items():
-        for ligne in bloc["serie"]:
-            id_commune = str(ligne.get("id_commune") or id_meta)
-            lignes.append(
-                [id_commune, modele, ligne["date"]]
-                + [valeur_csv(ligne.get(c)) for c in NUMERIQUES]
-            )
+        lignes = [[point, SOURCE, modele, SCENARIO, l["date"]] + [valeur_csv(l.get(c)) for c in NUMERIQUES]
+                  for l in bloc["serie"]]
+        par_modele[modele] = sorted(lignes, key=lambda l: l[4])
+    return point, par_modele
 
-    # On trie par modèle puis par date
-    lignes.sort(key=lambda l: (l[1], l[2]))
-    return lignes
 
 def ecrire_csv(chemin, lignes):
-    """
-    Écrit les données aplaties dans un fichier CSV avec les colonnes définies.
-
-    Entrées :
-        chemin (Path) : Chemin du fichier CSV à créer.
-        lignes (list) : Liste des lignes de données à écrire.
-    """
+    """Écrit un fichier E1 : UTF-8 sans BOM, en-tête, séparateur `;`."""
     chemin.parent.mkdir(parents=True, exist_ok=True)
     with chemin.open("w", encoding="utf-8", newline="") as f:
-        ecrire = csv.writer(f, delimiter=",", lineterminator="\n")
+        ecrire = csv.writer(f, delimiter=";", lineterminator="\n")
         ecrire.writerow(COLONNES)
         ecrire.writerows(lignes)
 
 
 def controler(chemin):
     """
-    Contrôle le CSV produit en recherchant les valeurs vides, les incohérences
-    de températures et les doublons de clés.
-
-    Entrées :
-        chemin (Path) : Chemin du fichier CSV à contrôler.
+    Relit le fichier écrit (et non la mémoire) et vérifie les garanties de DEV du contrat (§3) :
+    une ligne par jour, sans doublon, triée, série continue. Les incohérences sont seulement comptées :
+    DEV les signale (E3), il ne les corrige pas.
 
     Sorties :
-        tuple : Contient le nombre de lignes par modèle, le nombre de valeurs
-                vides, le nombre d'incohérences de températures et la liste
-                des clés en doublon.
-
-    Exceptions :
-        FileNotFoundError : Si le fichier CSV n'existe pas.
+        tuple : (nombre de lignes, valeurs vides, jours incohérents, liste des erreurs de garantie)
     """
-    # Relit le CSV écrit (et non la mémoire) pour contrôler le fichier réellement produit
-    par_modele, vides, cles, doublons = {}, 0, set(), []
-    incoherences = 0
+    erreurs, vides, incoherences, precedente = [], 0, 0, None
     with chemin.open(encoding="utf-8", newline="") as f:
-        for l in csv.DictReader(f):
-            cle = (l["id_commune"], l["modele"], l["date"])
-            if cle in cles:
-                doublons.append(cle)
-            cles.add(cle)
-
-            par_modele[l["modele"]] = par_modele.get(l["modele"], 0) + 1
+        lecteur = csv.DictReader(f, delimiter=";")
+        if lecteur.fieldnames != COLONNES:
+            return 0, 0, 0, [f"en-tête {lecteur.fieldnames}"]
+        n = 0
+        for n, l in enumerate(lecteur, 1):
+            jour = date.fromisoformat(l["date"])
+            if precedente and jour != precedente + timedelta(days=1):
+                erreurs.append(f"{l['date']} : attendu {precedente + timedelta(days=1)} (doublon, désordre ou trou)")
+            precedente = jour
             vides += sum(1 for c in NUMERIQUES if l[c] == "")
-
-            if l["t_min"] and l["t_moy"] and l["t_max"]:
-                tmin, tmoy, tmax = float(l["t_min"]),float(l["t_moy"]), float(l["t_max"])
-                if tmoy > tmax or tmin > tmoy:
+            if l["t_min"] and l["t_max"] and l["t_moy"]:
+                tmin, tmax, tmoy = float(l["t_min"]), float(l["t_max"]), float(l["t_moy"])
+                if tmin > tmax or not tmin <= tmoy <= tmax:
                     incoherences += 1
-
-        return par_modele, vides, incoherences, doublons
+    return n, vides, incoherences, erreurs
 
 
 # -- Fonction principale --------------------------------------------------------------------------
 def main():
-    """
-    Exécute le traitement complet : lecture du JSON, aplatissement des données,
-    écriture du CSV, contrôle du fichier et affichage du bilan.
-
-    Exceptions :
-        FileNotFoundError : Si le fichier JSON d'entrée ou le fichier CSV
-                            à contrôler est introuvable.
-        json.JSONDecodeError : Si le fichier JSON est invalide.
-        SystemExit : Si des doublons sont détectés dans le CSV.
-    """
     args = lire_arguments()
     with args.entree.open(encoding="utf-8") as f:
         donnees = json.load(f)
 
-    lignes = aplatir(donnees)
-    ecrire_csv(args.sortie, lignes)
-    par_modele, vides, incoherences, doublons = controler(args.sortie)
-
-    print(f"Fichier écrit : {args.sortie} ({len(lignes)} lignes).")
+    point, par_modele = aplatir(donnees, args.id_point)
+    for ancien in args.sortie.glob("serie_*.csv"):
+        ancien.unlink()
+    erreur = False
     for modele in sorted(par_modele):
-        print(f"  {modele} : {par_modele[modele]} lignes")
-
-    print(f"Valeurs vides : {vides}")
-    print(f"Jours incohérents (t_min > t_max OU t_min > t_moy) : {incoherences}.")
-
-    if doublons:
-        sys.exit(f"ERREUR : {len(doublons)} doublon(s) sur (id_commune, modele, date), ex. {doublons[0]}")
-    print("Clé (id_commune, modele, date) unique : OK")
+        chemin = args.sortie / f"serie_{point}_{modele}_{SCENARIO}.csv"
+        ecrire_csv(chemin, par_modele[modele])
+        n, vides, incoherences, erreurs = controler(chemin)
+        print(f"{chemin.name} : {n} jours, {vides} valeur(s) vide(s), {incoherences} jour(s) incohérent(s)")
+        for e in erreurs[:5]:
+            print(f"  ERREUR {e}")
+        erreur |= bool(erreurs)
+    if erreur:
+        sys.exit("ERREUR : au moins un fichier ne respecte pas les garanties du contrat (§3)")
+    print("Garanties du contrat (§3) : OK")
 
 
 # Boucle principale
