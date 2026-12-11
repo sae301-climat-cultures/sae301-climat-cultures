@@ -106,6 +106,8 @@ Plus il fait chaud, plus les stades arrivent tôt. Les règles sont donc testée
 - *le jour* : un jour est critique si `t_max > 25 °C` ;
 - *le stade* : on compte les jours critiques du stade et on compare à la limite `seuil_stade = 4`.
 
+**Journée exactement au seuil (décision du 11/12/2026, contrat v2.2 §6).** Le gel est **inclusif** : un jour gèle si `t_min ≤ seuil_jour` (comparateur `<=`). À −2,0 °C pour un seuil de −2 °C, le jour compte. On retient la lecture la plus prudente, et les sources donnent le seuil comme la température à partir de laquelle le dégât apparaît. Pour la chaleur, le comparateur est celui de chaque source (`>` en général). Tests : `flora_data/tests/test_seuil_jour.py`.
+
 Les agrégats possibles sont `nb_jours`, `max_consecutifs` (plus longue suite de jours critiques) et `cumul` (somme sur le stade). Le comparateur `ENTRE` compte les jours dans une plage, par exemple les jours vernalisants.
 
 **Méthode des degrés-jours** : on utilise **celle de la source** des `dj_passage`. On ne mélange pas des degrés-jours STICS avec une formule WOFOST. Trois méthodes, car les sources du référentiel n'utilisent pas la même :

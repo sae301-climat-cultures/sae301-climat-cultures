@@ -1,6 +1,6 @@
 # Document de conception · FLORA2050 · SAÉ 3.01 · Groupe FA2 · Jalon J2
 
-> Assemblé le 10/12/2026 depuis le commit `caeb8b8` par `scripts/assembler_conception.py`.
+> Assemblé le 11/12/2026 depuis le commit `acc0faa` par `scripts/assembler_conception.py`.
 > Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.
 
 ## Sommaire
@@ -331,6 +331,8 @@ Plus il fait chaud, plus les stades arrivent tôt. Les règles sont donc testée
 - *le jour* : un jour est critique si `t_max > 25 °C` ;
 - *le stade* : on compte les jours critiques du stade et on compare à la limite `seuil_stade = 4`.
 
+**Journée exactement au seuil (décision du 11/12/2026, contrat v2.2 §6).** Le gel est **inclusif** : un jour gèle si `t_min ≤ seuil_jour` (comparateur `<=`). À −2,0 °C pour un seuil de −2 °C, le jour compte. On retient la lecture la plus prudente, et les sources donnent le seuil comme la température à partir de laquelle le dégât apparaît. Pour la chaleur, le comparateur est celui de chaque source (`>` en général). Tests : `flora_data/tests/test_seuil_jour.py`.
+
 Les agrégats possibles sont `nb_jours`, `max_consecutifs` (plus longue suite de jours critiques) et `cumul` (somme sur le stade). Le comparateur `ENTRE` compte les jours dans une plage, par exemple les jours vernalisants.
 
 **Méthode des degrés-jours** : on utilise **celle de la source** des `dj_passage`. On ne mélange pas des degrés-jours STICS avec une formule WOFOST. Trois méthodes, car les sources du référentiel n'utilisent pas la même :
@@ -541,6 +543,14 @@ Restent l'écart entre une maille et une parcelle (bas-fonds, combes), et les nu
 > SAÉ 3.01 « Climat & Cultures » · FLORA2050 · Groupe FA2
 > Ce document fixe **ce que chaque pôle livre à l'autre** : contenu, format, clés, garanties. Il ne décrit pas la méthode de calcul (voir `noteConception.md`).
 > Toute modification est validée par les deux pôles et donne une nouvelle version, figée par un tag Git.
+>
+> **Version 2.2 du 11/12/2026** · tag Git `contrat-v2.2` · échantillon de référence : `docs/contrat/echantillon_E1/`
+
+| Version | Date | Changements | Tag |
+|---|---|---|---|
+| **2.2** | 11/12/2026 | Agrégat `satisfaction_eau` et `sens = min_requis` (proposés le 04/12, §6) ; **gel inclusif** : un jour gèle si `t_min ≤ seuil` (§6) ; **échantillon E1 de référence** et test automatique (§3) ; exemples corrigés avec le vrai point de Melun (`P_48.50_2.70`) | `contrat-v2.2` |
+| figée | 04/12/2026 | `NON_BOUCLE`, jours manquants, égalité de fenêtres, `fact_resume_climat`, rechargement par simulation | `contrat-v1` |
+| proposition v2 | 20/11/2026 | Première rédaction commune DEV / DATA | — |
 
 ---
 
@@ -568,7 +578,7 @@ Le schéma SQL de référence est `sql/01_schema.sql`. En cas de désaccord entr
 | Unités | °C, mm, jours, degrés-jours (°C·j). Toujours celles de ce document, jamais converties en route |
 | Code commune | Code INSEE, `VARCHAR(5)`, jamais un entier (zéros en tête, `2A`, `2B`) |
 | Modèle | Code exact de la source de données, par exemple `MRI_AGCM3_2_S` |
-| Identifiant de point | `P_{lat}_{lon}`, coordonnées **renvoyées par la source**, avec autant de décimales que la grille l'exige : 2 pour Open-Meteo (`P_48.54_2.66`), 3 pour NEX-GDDP et DRIAS (`P_48.375_2.625`). Un point appartient à une seule source |
+| Identifiant de point | `P_{lat}_{lon}`, coordonnées **renvoyées par la source**, avec autant de décimales que la grille l'exige : 2 pour Open-Meteo (`P_48.50_2.70`), 3 pour NEX-GDDP et DRIAS (`P_48.375_2.625`). Un point appartient à une seule source |
 
 ### 3. E1 · Séries climatiques (DEV → DATA)
 
@@ -588,10 +598,18 @@ Fichier `serie_{id_point}_{modele}_{scenario}.csv`, un fichier par point × mod�
 
 ```csv
 id_point;source;modele;scenario;date;t_min;t_max;t_moy;precip
-P_48.54_2.66;OPEN_METEO;MRI_AGCM3_2_S;HIGHRESMIP;2049-01-01;-1.20;4.80;1.70;0.00
-P_48.54_2.66;OPEN_METEO;MRI_AGCM3_2_S;HIGHRESMIP;2049-01-02;0.40;6.10;3.20;2.30
-P_48.54_2.66;OPEN_METEO;MRI_AGCM3_2_S;HIGHRESMIP;2049-01-03;;5.90;2.80;1.10
+P_48.50_2.70;OPEN_METEO;MRI_AGCM3_2_S;HIGHRESMIP;2049-01-01;2.10;7.10;4.70;1.34
+P_48.50_2.70;OPEN_METEO;MRI_AGCM3_2_S;HIGHRESMIP;2049-01-02;5.00;9.40;7.50;2.05
+P_48.50_2.70;OPEN_METEO;MRI_AGCM3_2_S;HIGHRESMIP;2049-01-03;5.30;8.80;6.90;7.40
 ```
+
+Les trois premières lignes de l'échantillon de référence. Une valeur absente s'écrit `…;2049-01-03;;5.90;…` (champ vide, §2).
+
+**Échantillon de référence (v2.2).** `docs/contrat/echantillon_E1/` : Melun (77288, point `P_48.50_2.70` du fichier E2), 2049,
+4 modèles Open-Meteo, un fichier par modèle. Produit par `scripts/export_echantillon.py` à partir de la série du J1.
+`tests/test_echantillon_e1.py` lit les colonnes de ce paragraphe 3, vérifie chaque fichier (en-tête, séparateur,
+nombres, une ligne par jour, série continue) et y calcule des jours de gel comme le ferait DATA : si l'échantillon
+et le contrat divergent, la CI échoue.
 
 **Plage livrée.** Si la plus ancienne période commence à la campagne `a` et la plus récente finit à la campagne `b`, la série couvre du `a-1-07-01` au `b-12-31`. Le 1er juillet de l'année précédente permet de couvrir les semis d'automne. Avec les périodes actuelles, cela donne du 1990-07-01 au 2050-12-31.
 
@@ -668,10 +686,20 @@ Champs affichés par la fiche culture :
 
 Traçabilité = `source_ref`, `source_url`, `source_type`, `methode_obtention`, `verifie_par`, `date_verif`.
 
-**Proposé pour la v1.1 (04/12/2026, à valider par les deux pôles avant le tag `contrat-v1.1`)** :
+**Agrégat d'eau (proposé le 04/12/2026, validé en v2.2)** :
 - `agregat` admet une cinquième valeur, **`satisfaction_eau`**. Elle vaut ΣETR / ΣETM du stade, entre 0 et 1, calculé par le bilan hydrique FAO-56 du module de calcul. Comme `duree_cycle`, elle n'a ni `variable`, ni `comparateur`, ni `seuil_jour` : contrainte `ck_regle_agregat` du schéma, déjà en place sur `dev` (décision E2).
 - Une telle règle utilise `sens = min_requis`. C'est la première règle réelle à le faire.
 - Si la réserve utile du point est inconnue, la règle n'est pas évaluée : aucune ligne `completude` pour elle. Les autres règles du cycle le sont. La page le signale (requête `precision_commune`).
+
+**Journée exactement au seuil (décision du 11/12/2026, v2.2).** Le test du jour est **inclusif pour le gel** :
+un jour gèle si `t_min ≤ seuil_jour`, comparateur `<=` dans `regle_stade`. Une journée à −2,0 °C pour un seuil
+de −2 °C compte comme jour de gel. Raisons : on retient la lecture la plus prudente (règle de l'amorçage), et les
+sources donnent le seuil comme la température **à partir de laquelle** le dégât apparaît. Les valeurs sont comparées
+en millièmes entiers (un −2,0 issu d'un calcul flottant compte aussi) ; une valeur manquante ne compte jamais.
+Vérifié par `flora_data/tests/test_seuil_jour.py` (dépôt data) : journée pile au seuil, juste au-dessus, juste
+en dessous, valeur manquante, année sans gel, et toutes les règles `FROID` du référentiel en `<=`.
+Pour la chaleur, le comparateur reste celui de la source, écrit règle par règle (`>` en général, `>=` pour
+`CHALEUR_FLORAISON` du maïs, seuil 36 °C d'ARVALIS).
 
 ### 7. E5 · Résultats (DATA → DEV)
 
@@ -774,7 +802,8 @@ def evaluer(serie: pd.DataFrame, culture: Culture, annee_debut: int, annee_fin: 
 **Conventions figées le 04/12/2026** (`points-ouverts.md` §1 bis) :
 - un cycle n'est jamais coupé par `duree_max_cycle`, qui reste indicative. Il s'arrête à maturité, sur un `LETAL`, ou à `duree_limite_cycle` (`NON_BOUCLE`). Un cycle long est pénalisé par la règle `CYCLE_LONG` (agrégat `duree_cycle`) ;
 - un jour sans `t_min` ou sans `t_max`, ou avec `t_min > t_max`, est manquant pour toutes les variables. `t_moy` ne remplace jamais un minimum ou un maximum ;
-- si deux fenêtres de semis ont la même longueur, on retient celle du meilleur score, puis la plus précoce.
+- si deux fenêtres de semis ont la même longueur, on retient celle du meilleur score, puis la plus précoce ;
+- (v2.2) le gel est inclusif : `t_min ≤ seuil_jour` (§6).
 
 **Garanties :** mêmes entrées ⇒ mêmes sorties (aucun aléa) ; une entrée hors format lève une erreur explicite, sans résultat partiel.
 
@@ -1206,7 +1235,7 @@ Contrôle (modèle CMCC) : à Auch et à Melun (RU ≈ 115 mm), le ratio ne desc
 | A8 (deux fenêtres de même longueur) couvert par des tests | data `8758922` | 3 tests |
 | **C7** : la fiche commune signale une réserve utile inconnue (règle d'eau non évaluée : 131 points sur 6 399, surtout en Corse) et la distance au point de grille au-delà de 7 km | app `454bfc6` | test + base France : Ajaccio prévient, Auch et Gap non |
 | Confidentialité : hébergement local (E1, **rectifiée le 10/12** : AlwaysData, seule l'API FLORA-Data en local) ; `rgpd.md` §11 (mise en œuvre), longueur du mot de passe citée (CNIL) | app `30d3ce7`, conception | lien CNIL testé |
-| Contrat : v1.1 **proposée** (agrégat `satisfaction_eau`, `sens = min_requis`), pas taguée | `contratInterface.md` §6 | à valider par les deux pôles |
+| Contrat : **v2.2 validée et taguée le 11/12** (agrégat `satisfaction_eau`, `sens = min_requis`, gel inclusif ≤, échantillon E1 de référence) | `contratInterface.md`, tag `contrat-v2.2` | `tests/test_echantillon_e1.py` |
 | **T23** : document de conception assemblé, `docConception_sae301_FA2.md`, généré par `scripts/assembler_conception.py` | conception | sommaire et 11 liens internes réécrits ; PDF possible avec Calibre (tableaux vérifiés par extraction du texte) |
 | `points-ouverts.md` : statuts à jour (A7, A8, C7, C9, R8, T01, T17, T20, T21, T23) | conception | — |
 
@@ -1256,7 +1285,7 @@ Bug trouvé ainsi et corrigé sur `dev` (`b397d83`) : l'encadré « Moins préci
 | — | Fusion de `feature/j2-comptes` dans `dev` | Lord | **faite** (`696aaf1`, poussée sur Forgejo) |
 | — | Relire les sources nouvelles du 04/12 (blé resourcé, règle d'eau du tournesol) puis remplir `verifie_par` | Lord | **fait** : relues par Lord le 04/12 (data `9566ef1`, app `dev`, base locale mise à jour) |
 | — | Refaire R8 et regarder la carte France sur la nouvelle base | — | **fait** (voir §3) |
-| — | Valider la v1.1 du contrat (`satisfaction_eau`, `sens = min_requis`), puis tag `contrat-v1.1` | DEV + DATA | **pas encore validée** : proposée, sans tag (seul `contrat-v1` existe) |
+| — | Contrat v2.2 (ex-v1.1 proposée le 04/12, plus gel inclusif et échantillon E1), tag `contrat-v2.2` | DEV + DATA | **fait** le 11/12/2026 |
 | E1 | Hébergement : application et base (précalcul, seuils) sur AlwaysData ; seule l'API FLORA-Data en local (rectifié le 10/12) | — | déploiement à faire |
 | — | Seuils d'eau du blé et du maïs | DATA | aucun seuil trouvé ; la page le signale |
 | — | Envoi d'e-mail (réinitialisation, prévenance de purge) | — | non branché |
@@ -1442,7 +1471,7 @@ Trouvés en écrivant les résultats attendus de T20. Chaque convention est **ap
 
 | Tâche | État | Reste à faire |
 |---|---|---|
-| **T01** Figer le contrat | ✅ | Tag `contrat-v1`. Ajouts depuis (agrégat `satisfaction_eau`, sens `min_requis` utilisé) : à noter en v1.1 |
+| **T01** Figer le contrat | ✅ | Tag `contrat-v1` (04/12), puis **`contrat-v2.2`** (11/12) : agrégat `satisfaction_eau`, sens `min_requis`, gel inclusif (≤), échantillon E1 de référence testé en CI |
 | **T10 / T11** Référentiel relu | 🔴 | R1 |
 | **T17** Base | 🟠 | Base sur **AlwaysData** (E1 rectifiée le 10/12) : faits précalculés et seuils. France chargée et vérifiée en local (3,9 Go). Seule l'API FLORA-Data reste en local |
 | **T18** Requêtes SQL | ✅ | `sql/10_requetes_pages.sql` |
