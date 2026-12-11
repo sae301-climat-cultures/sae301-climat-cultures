@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% from "main/_verdict.html" import badge %}
+{% from "main/_verdict.html" import badge, badge_fiabilite %}
 {% block titre %}Département {{ dept }}{% endblock %}
 {% block contenu %}
 <h1>Département {{ dept }}</h1>
 {% include "main/_choix.html" %}
+<p>{{ badge_fiabilite(horizons|selectattr('id_horizon', 'equalto', horizon)|first) }}</p>
 {% if repartition %}
 <section aria-labelledby="t-rep">
   <h2 id="t-rep">Répartition des communes</h2>

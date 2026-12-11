@@ -20,6 +20,10 @@ button { background: var(--accent); color: #fff; border-color: var(--accent); cu
 .verdict { display: inline-block; padding: 2px 8px; border-radius: 12px; font-weight: 600; font-size: 14px; border: 1px solid currentColor; background: #fff; }
 .verdict.viable { color: var(--viable); } .verdict.risque { color: var(--risque); } .verdict.non-viable { color: var(--non-viable); } .verdict.non-evaluable { color: var(--non-evaluable); }
 .grand .verdict { font-size: 20px; padding: 4px 14px; }
+/* Badge de fiabilité : neutre, pour ne pas se confondre avec le verdict ; le libellé porte le sens, le trait le double */
+.fiabilite { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 14px; color: var(--texte); background: #fff; border: 1px solid var(--discret); cursor: help; }
+.fiabilite.robuste { border-width: 2px; } .fiabilite.indicatif { border-style: dashed; } .fiabilite.fragile { border-style: dotted; } .fiabilite.illustration { border-style: dotted; color: var(--discret); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .etiquette { font-size: 12px; background: #f3ead2; padding: 1px 6px; border-radius: 4px; }
 .alerte { background: #fff4e0; border-left: 4px solid var(--risque); padding: 8px 12px; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0; }

@@ -13,6 +13,15 @@ VERDICTS = {
     "NON_EVALUABLE": ("Non évaluable (données insuffisantes)", "?", "non-evaluable"),
 }
 FAMILLES = {"FROID": "froid", "CHALEUR": "chaleur", "EAU": "eau", "CYCLE": "cycle trop long"}
+# Badge de fiabilité (contrat §7.3, note §2.2) : ne dépend que de la durée de la période, en années.
+# (durée minimale, code, libellé, explication) ; lu dans l'ordre.
+FIABILITES = [
+    (30, "robuste", "Robuste", "statistique sur au moins 30 campagnes : c'est le résultat de référence"),
+    (10, "indicatif", "Indicatif", "statistique sur 10 à 29 campagnes : le hasard pèse"),
+    (2, "fragile", "Fragile", "statistique sur 2 à 9 campagnes : à lire comme une tendance, pas comme un résultat"),
+    (0, "illustration", "Illustration", "une saison simulée n'est pas une prévision de cette année-là"),
+]
+DUREES_TYPE = {"TRENTENAIRE": 30, "DECENNAL": 10, "QUINQUENNAL": 5}
 
 
 def periode_annee(jour) -> str:
@@ -42,12 +51,32 @@ def verdict(code, champ=0):
     return VERDICTS.get(code or "NON_EVALUABLE", VERDICTS["NON_EVALUABLE"])[champ]
 
 
+def duree_annees(horizon) -> int | None:
+    """Durée d'une période en années : bornes de dim_horizon, sinon son type."""
+    if not horizon:
+        return None
+    debut, fin = horizon.get("annee_debut"), horizon.get("annee_fin")
+    if debut is not None and fin is not None:
+        return int(fin) - int(debut) + 1
+    return DUREES_TYPE.get(horizon.get("type_periode"))
+
+
+def fiabilite(horizon) -> dict | None:
+    """Badge de fiabilité d'une période (dict de dim_horizon) : code, libellé, durée, explication."""
+    annees = duree_annees(horizon)
+    if annees is None:
+        return None
+    for minimum, code, libelle, explication in FIABILITES:
+        if annees >= minimum:
+            return {"code": code, "libelle": libelle, "annees": annees, "explication": explication}
+
+
 def enregistrer(app) -> None:
     app.jinja_env.filters.update(
         periode_annee=periode_annee, verdict_libelle=lambda c: verdict(c, 0),
         verdict_icone=lambda c: verdict(c, 1), verdict_classe=lambda c: verdict(c, 2),
         famille=lambda f: FAMILLES.get(f, f or ""))
-    app.jinja_env.globals.update(fenetre=fenetre, fourchette=fourchette)
+    app.jinja_env.globals.update(fenetre=fenetre, fourchette=fourchette, fiabilite=fiabilite)
 
 
 def courbe_svg(points: list[dict], largeur=640, hauteur=220, marge=36) -> dict:

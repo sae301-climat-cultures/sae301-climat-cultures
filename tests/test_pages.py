@@ -152,3 +152,48 @@ def test_reglages_provisoires_annonces(client):
     """R9 : la page Sources dit que pénalités, marges et seuil de complétude ne sont pas calibrés."""
     r = client.get("/sources")
     assert "provisoires" in r.text and "non calibrés" in r.text
+
+
+# --- Badge de fiabilité (contrat §7.3) : selon la durée seulement --------------------------------------------
+@pytest.mark.parametrize("debut, fin, attendu", [
+    (1991, 2020, "Robuste"), (1981, 2020, "Robuste"),          # 30 ans, et plus
+    (2011, 2039, "Indicatif"), (2011, 2020, "Indicatif"),      # 29 ans, 10 ans
+    (2016, 2024, "Fragile"), (2016, 2020, "Fragile"), (2019, 2020, "Fragile"),   # 9, 5, 2 ans
+    (2049, 2049, "Illustration"),                              # une saison simulée
+])
+def test_fiabilite_selon_la_duree(debut, fin, attendu):
+    assert affichage.fiabilite({"annee_debut": debut, "annee_fin": fin})["libelle"] == attendu
+
+
+def test_fiabilite_par_type_sans_bornes():
+    assert affichage.fiabilite({"type_periode": "DECENNAL"})["libelle"] == "Indicatif"
+    assert affichage.fiabilite({"type_periode": "QUINQUENNAL"})["libelle"] == "Fragile"
+    assert affichage.fiabilite(None) is None and affichage.fiabilite({}) is None
+
+
+def test_badge_fiabilite_sur_la_commune(client):
+    t = client.get("/commune/77288?culture=1&horizon=6").text
+    assert "Fiabilité : Robuste" in t and "210 saisons simulées" in t
+    # l'accord entre modèles est dans la phrase du badge, il ne change pas le niveau
+    assert "4 modèles sur 7 donnent ce verdict ; sur 30 ans" in t
+
+
+def test_badge_fiabilite_suit_la_periode(client, monkeypatch):
+    decennie = {"id_horizon": 7, "libelle": "2041-2050", "type_periode": "DECENNAL", "role": "HORIZON",
+                "annee_debut": 2041, "annee_fin": 2050}
+    monkeypatch.setitem(REPONSES, "liste_horizons", HORIZONS + [decennie])
+    t = client.get("/departement/77?culture=1&horizon=7").text
+    assert "Fiabilité : Indicatif" in t and "Robuste" not in t
+
+
+def test_lien_open_meteo_a_cote_des_donnees(client):
+    # licence Open-Meteo : un lien vers open-meteo.com à côté de chaque endroit où les données s'affichent
+    for url in ["/commune/77288", "/departement/77", "/sources"]:
+        t = client.get(url).text
+        assert 'href="https://open-meteo.com/"' in t and "CC BY 4.0" in t
+
+
+def test_sources_citent_les_contours_odbl_et_la_reserve_utile(client):
+    t = client.get("/sources").text
+    assert "ODbL" in t and "10.15454/9IRARJ" in t and "CeCILL-C" in t
+    assert "n'est pas encore pris en compte" not in t

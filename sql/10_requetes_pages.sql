@@ -191,7 +191,7 @@ ORDER BY nom;
 
 -- name: liste_horizons
 -- Menus : périodes précalculées (celles qui ont au moins un fait pour la source et le scénario).
-SELECT h.id_horizon, h.libelle, h.type_periode, h.role
+SELECT h.id_horizon, h.libelle, h.type_periode, h.role, h.annee_debut, h.annee_fin
 FROM flora.dim_horizon h
 WHERE EXISTS (SELECT 1 FROM flora.fact_indicateur fi
               JOIN flora.dim_modele m ON m.id_modele = fi.id_modele
