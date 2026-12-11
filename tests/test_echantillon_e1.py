@@ -23,7 +23,6 @@ NOMBRE = re.compile(r"^-?\d+(\.\d+)?$")
 DOSSIER_CAS_LIMITES = DOSSIER_E1 / "cas_limites"
 FICHIERS_CAS_LIMITES = sorted(DOSSIER_CAS_LIMITES.glob("serie_*.csv"))
 ATTENDUS_CAS_LIMITES = DOSSIER_CAS_LIMITES / "attendus.md"
-NOM_CAS_LIMITE = re.compile(r"^serie_(TEST)_(SYNTH)_([a-z0-9]+)\.csv$")
 
 
 def colonnes_du_contrat():
@@ -43,7 +42,7 @@ def attendus_cas_limites():
     """Extrait {nom_fichier: (gel_0, gel_moins_2)} depuis le tableau de synthèse de attendus.md."""
     texte = ATTENDUS_CAS_LIMITES.read_text(encoding="utf-8")
     motif = re.compile(
-        r"^\|\s*`(serie_TEST_SYNTH_[a-z0-9]+\.csv)`\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|",
+        r"^\|\s*`(serie_P_00\.00_00\.00_SYNTH_[A-Z0-9]+\.csv)`\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|",
         flags=re.M,
     )
     return {m.group(1): (int(m.group(2)), int(m.group(3))) for m in motif.finditer(texte)}
@@ -86,9 +85,15 @@ def test_format_e1(chemin):
 
 
 def jours_de_gel(chemin, seuil=0.0):
-    """Ce qu'écrit DATA, avec le contrat seul : jours où t_min <= seuil (gel inclusif, §6 du contrat)."""
+    """Ce qu'écrit DATA, avec le contrat seul : jours où t_min <= seuil (gel inclusif, §6 du contrat).
+
+    Un jour sans t_min ou sans t_max, ou avec t_min > t_max, est manquant (§8) et ne compte jamais.
+    """
     with chemin.open(encoding="utf-8", newline="") as f:
-        return sum(1 for l in csv.DictReader(f, delimiter=";") if l["t_min"] != "" and float(l["t_min"]) <= seuil)
+        return sum(1 for l in csv.DictReader(f, delimiter=";")
+                   if l["t_min"] != "" and l["t_max"] != ""
+                   and float(l["t_min"]) <= float(l["t_max"])
+                   and float(l["t_min"]) <= seuil)
 
 
 def test_calcul_des_jours_de_gel_par_data():
@@ -109,38 +114,11 @@ def test_coherence_cas_limites_et_attendus():
 
 @pytest.mark.parametrize("chemin", FICHIERS_CAS_LIMITES, ids=lambda p: p.name)
 def test_format_cas_limites(chemin):
-    verifier_format_csv(chemin, NOM_CAS_LIMITE, "SYNTHETIQUE")
+    verifier_format_csv(chemin, NOM, "SYNTHETIQUE")
 
 
-@pytest.mark.parametrize(
-    "chemin",
-    [
-        pytest.param(
-            p,
-            id=p.name,
-            marks=pytest.mark.xfail(
-                strict=True,
-                reason="jours_de_gel() n'exclut pas encore les jours où t_min > t_max (§8)",
-            )
-            if p.name == "serie_TEST_SYNTH_aberrant.csv"
-            else (),
-        )
-        for p in FICHIERS_CAS_LIMITES
-    ],
-)
+@pytest.mark.parametrize("chemin", FICHIERS_CAS_LIMITES, ids=lambda p: p.name)
 def test_calcul_des_jours_de_gel_cas_limites(chemin):
     attendus = attendus_cas_limites()
     assert chemin.name in attendus, f"{chemin.name} absent de {ATTENDUS_CAS_LIMITES}"
     assert (jours_de_gel(chemin), jours_de_gel(chemin, -2.0)) == attendus[chemin.name]
-
-
-def test_ecart_connu_sur_aberrant():
-    """Verrouille l'écart connu (4, 2) sur aberrant tant que jours_de_gel() n'exclut pas t_min > t_max (§8).
-
-    Étant hors xfail, ce test fait échouer la CI si une nouvelle régression modifie le comportement sur ce fichier.
-    Le jour où jours_de_gel() est corrigée pour appliquer le §8 (résultat attendu : (3, 1)), ce test échoue
-    en même temps que le XPASS du test paramétré : il faut alors supprimer cette fonction et retirer le
-    marqueur xfail sur serie_TEST_SYNTH_aberrant.csv.
-    """
-    chemin = DOSSIER_CAS_LIMITES / "serie_TEST_SYNTH_aberrant.csv"
-    assert (jours_de_gel(chemin), jours_de_gel(chemin, -2.0)) == (4, 2)
