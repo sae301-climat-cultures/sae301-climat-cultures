@@ -1,6 +1,6 @@
 # Document de conception · FLORA2050 · SAÉ 3.01 · Groupe FA2 · Jalon J2
 
-> Assemblé le 11/12/2026 depuis le commit `c11f152` par `scripts/assembler_conception.py`.
+> Assemblé le 11/12/2026 depuis le commit `504209b` par `scripts/assembler_conception.py`.
 > Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.
 
 ## Sommaire
@@ -8,11 +8,13 @@
 1. [Architecture applicative](#partie-1)
 2. [Moteur phénologique, lecture multi-échelle et scoring](#partie-2)
 3. [Contrat d'interface DEV ↔ DATA](#partie-3)
-4. [Données personnelles (RGPD)](#partie-4)
-5. [Sources et licences](#partie-5)
-6. [Annexe A · Client de l'API Open-Meteo](#partie-6)
-7. [Annexe B · État d'avancement](#partie-7)
-8. [Annexe C · Décisions et points ouverts](#partie-8)
+4. [Maquettes IHM et spécification des écrans](#partie-4)
+5. [Données personnelles (RGPD)](#partie-5)
+6. [Plan de tests](#partie-6)
+7. [Sources et licences](#partie-7)
+8. [Annexe A · Client de l'API Open-Meteo](#partie-8)
+9. [Annexe B · État d'avancement](#partie-9)
+10. [Annexe C · Décisions et points ouverts](#partie-10)
 
 ---
 
@@ -821,7 +823,80 @@ def evaluer(serie: pd.DataFrame, culture: Culture, annee_debut: int, annee_fin: 
 
 <a id="partie-4"></a>
 
-# 4. Données personnelles (RGPD)
+# 4. Maquettes IHM et spécification des écrans
+
+*Source : `docs/conception/maquettes-ihm.md`*
+
+> SAÉ 3.01 · Groupe FA2 · J2 · 11/12/2026
+> Maquettes : `docs/conception/maquettes/index.html` (ouvrir dans un navigateur). Elles sont tirées des écrans réels
+> du site en ligne, puis annotées ; `construire.py` les régénère.
+
+### 1. Démarche
+
+La maquette du J1 (`02-J1-Analyse/4-Maquette`, PDF et HTML interactif) a servi de cible. Au J2, les écrans existent
+dans l'application : la maquette finalisée est donc **l'écran réel enregistré en HTML**, avec des repères numérotés
+et un panneau de notes. Cela prouve que chaque maquette est réalisable avec l'architecture retenue (Flask, gabarits
+Jinja, une feuille de style, SVG généré côté serveur, aucun framework JavaScript) : elle en sort.
+
+### 2. Carte des écrans
+
+| Code | Écran | Route | Rôle | Compte |
+|---|---|---|---|---|
+| E01 | Accueil et recherche | `/` | Chercher une commune (nom ou INSEE) ou partir d'une culture | Non |
+| E01b | Résultats | `/?q=` | Choisir la commune ; un seul résultat mène directement à E03 | Non |
+| E02 | Département | `/departement/<dept>` | Répartition des verdicts, carte, tableau des communes | Non |
+| E03 | Fiche commune | `/commune/<insee>` | Verdict, fiabilité, fourchette entre modèles, courbe de semis, déroulé des stades, climat | Non |
+| E04 | Fiche culture | `/culture/<id>` | Stades, règles, seuils et sources | Non |
+| E05 | Sources et licences | `/sources` | Attribution des données | Non |
+| E06 | Connexion, inscription, mot de passe oublié | `/compte/…` | Accès au compte | — |
+| E07 | Mon compte | `/compte/` | Favoris, export, changement d'e-mail ou de mot de passe, suppression | Oui |
+| E08 | Confidentialité | `/confidentialite` | Information RGPD | Non |
+
+Navigation : E01 → E01b → E02 ou E03 ; E02 → E03 ; E03 → E04, et favori → E07. L'en-tête mène partout à E01, E05,
+E06 (ou E07) ; le pied de page à E05 et E08.
+
+### 3. Formulaires
+
+| Écran | Champs | Contrôles |
+|---|---|---|
+| E01 | Commune ou code INSEE | 2 caractères au moins ; recherche par préfixe, `%` et `_` neutralisés |
+| E02, E03 | Culture (liste), période (liste) | Valeurs prises dans la base ; choix gardés dans l'URL (`?culture=&horizon=`) ; culture ou période inconnue → « aucun résultat », pas d'erreur |
+| E03 | Date de semis (clic sur un point de la courbe) | `?semis=<jour>` |
+| E06 | E-mail, mot de passe | CSRF ; même message pour e-mail inconnu et mauvais mot de passe ; 6ᵉ essai refusé |
+| E06b | E-mail, mot de passe | 12 caractères variés ou 14 ; adresse déjà prise refusée sans le dire |
+| E07 | Nouvel e-mail, mots de passe, suppression | Mot de passe actuel exigé pour chaque action sensible |
+
+### 4. Restitution et incertitude
+
+- **Verdict** : couleur + icône + mot (✔ Viable, ⚠ À risque, ✖ Non viable, ? Non évaluable). La couleur n'est jamais seule.
+- **Fourchette** : « n modèles sur 7 », meilleur score « de … à … », part des saisons récoltées « de … à … % » ;
+  sur la courbe, une bande du modèle le plus pessimiste au plus optimiste autour de la médiane.
+- **Fiabilité** : badge selon la durée de la période (contrat §7.3) : Robuste (≥ 30 ans), Indicatif (10 à 29),
+  Fragile (2 à 9), Illustration (1 an). Neutre en couleur ; la phrase d'accord entre modèles est au survol et en texte
+  pour les lecteurs d'écran.
+- **Lecture en couches** sur E03 : couche 0 bilan de toutes les cultures, couche 1 verdict, couche 2 déroulé des stades,
+  détail par modèle replié.
+- **Avertissements** : ce que le verdict ne prend pas en compte (eau, gel, chaleur sans seuil sourcé), point de grille
+  éloigné de plus de 7 km.
+
+### 5. Accessibilité (visée WCAG 2.1 AA)
+
+Lien d'évitement ; `lang="fr"` ; titres hiérarchisés et sections nommées (`aria-labelledby`) ; libellés liés aux
+champs ; tableaux avec `scope` ; graphiques SVG `role="img"` avec description, et toujours un tableau équivalent
+(carte → tableau des communes) ; messages d'état `role="status"` ; focus visible au clavier ; mise en page fluide.
+Les contrôles à la main sont dans le plan de tests (§8, M-5 à M-8).
+
+### 6. Évolutions après le J2
+
+- Carte du département : fond des contours communaux (aujourd'hui un point par commune).
+- Comparaison de deux périodes côte à côte sur E03.
+- Recherche avec suggestions pendant la saisie (`/api/communes` existe déjà).
+
+---
+
+<a id="partie-5"></a>
+
+# 5. Données personnelles (RGPD)
 
 *Source : `docs/conception/rgpd.md`*
 
@@ -991,9 +1066,169 @@ Branche `dev` du dépôt application (fusion `696aaf1`). Fichiers : `sql/05_comp
 
 ---
 
-<a id="partie-5"></a>
+<a id="partie-6"></a>
 
-# 5. Sources et licences
+# 6. Plan de tests
+
+*Source : `docs/conception/plan-de-tests.md`*
+
+> SAÉ 3.01 · Groupe FA2 · J2 · 11/12/2026
+> Rassemble tous les tests du projet : ce que chacun vérifie, où il se trouve, et s'il tourne seul (CI) ou à la main.
+
+### 1. Stratégie
+
+| Niveau | Ce qu'on vérifie | Outil | Quand |
+|---|---|---|---|
+| Données d'entrée (E1, E2) | Le format du contrat d'interface et les cas limites | pytest, sans base | À chaque PR (CI) |
+| Calcul (pôle DATA) | Moteur phénologique, seuils, bilan hydrique, qualité des séries | pytest, dépôt `sae301-flora-data` | Avant chaque fusion du dépôt data |
+| Base de données | Schéma, contraintes, vues, requêtes des pages | pytest + scripts SQL | CI (pytest) ; scripts SQL à la main |
+| Pages | Chaque écran répond et affiche ce qu'il doit | pytest (client Flask) | À chaque PR (CI) |
+| RGPD et sécurité | Comptes, mots de passe, jetons, CSRF, cookies, export, suppression | pytest | À chaque PR (CI) |
+| Déploiement | Le site en ligne répond après chaque mise en production | GitHub Actions (`deployer.yml`) | À chaque fusion dans `main` |
+| Recette | Parcours d'un utilisateur, accessibilité | À la main, grille §8 | Avant chaque jalon |
+
+**Règle** : une PR vers `dev` ne peut être fusionnée que si la CI est verte. La CI (`ci.yml`) crée un PostgreSQL vide, applique toutes les migrations (`scripts/migrer.py`), vérifie qu'une deuxième passe n'a « rien à appliquer », puis lance `pytest tests`.
+
+Les valeurs agronomiques des jeux de test sont **fictives** (`est_test = true`) : un test vérifie un calcul, pas la vérité agronomique.
+
+### 2. Données d'entrée : contrat E1 et cas limites
+
+Fichier : `tests/test_echantillon_e1.py`. Jeux : `docs/contrat/echantillon_E1/` (Melun 2049, 4 modèles) et `docs/contrat/echantillon_E1/cas_limites/` (résultats attendus dans `attendus.md`).
+
+| # | Cas | Attendu | Auto |
+|---|---|---|---|
+| E1-1 | Chaque série de l'échantillon | En-tête, séparateur `;`, nom de fichier conforme au contrat v2.2, une ligne par jour | ✅ |
+| E1-2 | Jours de gel de Melun 2049 | Gel (t_min ≤ 0) / gel fort (≤ −2) : 8/0, 34/17, 38/21, 21/6 selon le modèle | ✅ |
+| E1-3 | Valeur manquante (`t_min` ou `t_max` vide) | Le jour est manquant (§8) et ne compte jamais comme gel : 2/1 | ✅ |
+| E1-4 | Jour pile au seuil (0.00, −0.00, 0.01) | Gel inclusif : 0.00 et −0.00 comptent, 0.01 non : 6/3 | ✅ |
+| E1-5 | Valeurs aberrantes (kelvins, t_min > t_max) | Le jour incohérent est écarté : 3/1 | ✅ |
+| E1-6 | Année sans gel, bissextile (2048, 366 jours) | 0/0, 29 février compris | ✅ |
+| E1-7 | `attendus.md` et fichiers sur disque | Les deux listes sont identiques | ✅ |
+
+Fichier : `tests/test_import_e2.py` (import des faits précalculés E2).
+
+| # | Cas | Attendu | Auto |
+|---|---|---|---|
+| E2-1 | Fichier conforme | Lu sans erreur | ✅ |
+| E2-2 | Point absent de la grille | Refusé | ✅ |
+| E2-3 | Deux sources mélangées dans un fichier | Refusé | ✅ |
+| E2-4 | Code INSEE de Corse (2A, 2B) / invalide | Accepté / refusé | ✅ |
+| E2-5 | Vérification sans base | Possible (mode `--verifier`) | ✅ |
+| E2-6 | Chargement rejoué deux fois | Même résultat, pas de doublon | ✅ |
+| E2-7 | Même `id_point` dans deux sources | Refusé | ✅ |
+| E2-8 | Modèles NEX et DRIAS | Rattachés à la bonne source | ✅ |
+
+### 3. Calcul (dépôt `sae301-flora-data`)
+
+Dossier : `flora_data/tests/` (298 tests, 1 ignoré, au 11/12/2026). Lancement : `python -m pytest -q`.
+
+| Fichier | Vérifie |
+|---|---|
+| `test_moteur.py`, `jeu_test_moteur/` | Moteur phénologique : stades, degrés-jours, verdict par culture sur un jeu à résultats connus |
+| `test_seuil_jour.py`, `test_jours_toleres.py` | Seuils inclusifs, nombre de jours tolérés avant de dégrader le verdict |
+| `test_bilan_hydrique.py` | Bilan hydrique et réserve utile |
+| `test_qualite.py` | Règles du §8 : jours manquants, incohérents, séries trop courtes |
+| `test_referentiel.py`, `test_preparer_referentiel.py`, `test_references.py` | Référentiel des seuils : format, codes, sources |
+| `test_calage.py`, `test_calibration.py` | Calage des modèles sur la période de référence |
+| `test_open_meteo.py`, `test_openmeteo_client.py` | Client de l'API Open-Meteo : réponses, erreurs, nouvelles tentatives, cache |
+| `test_drias.py` | Lecture des séries DRIAS |
+| `test_precalcul.py`, `test_flora_data.py` | Production des faits E2 de bout en bout |
+
+### 4. Base de données
+
+| # | Cas | Où | Auto |
+|---|---|---|---|
+| B-1 | Migrations sur base vide, puis deuxième passe « rien à appliquer » | `ci.yml` | ✅ |
+| B-2 | Toutes les requêtes des pages s'exécutent | `tests/test_requetes_sql.py` | ✅ |
+| B-3 | Carte, détail d'une commune, évolution, courbe de semis, déroulé des stades, répartition départementale | `tests/test_requetes_sql.py` | ✅ |
+| B-4 | Fiche culture signale les lignes de test | `tests/test_requetes_sql.py` | ✅ |
+| B-5 | Recherche d'une commune : `%` et `_` ne sont pas des jokers | `tests/test_requetes_sql.py` | ✅ |
+| B-6 | Source inconnue : aucun résultat | `tests/test_requetes_sql.py` | ✅ |
+| B-7 | Contraintes du schéma : lignes valides acceptées, invalides refusées, cascade | `tests/sql/test_contraintes.sql` | ✋ psql, base de test |
+| B-8 | Synthèse entre modèles (médiane basse, NON_EVALUABLE ne vote pas, modèle non retenu ignoré, sources non mélangées) et vue matérialisée identique à la vue | `tests/sql/test_vues.sql` | ✋ psql, base de test |
+
+Commande pour B-7 et B-8 (base de **test** uniquement, le schéma est recréé) :
+
+```
+psql "$DATABASE_URL_TEST" -v ON_ERROR_STOP=1 -f sql/01_schema.sql -f sql/02_donnees_reference.sql -f tests/sql/test_contraintes.sql
+psql "$DATABASE_URL_TEST" -v ON_ERROR_STOP=1 -f sql/01_schema.sql -f sql/02_donnees_reference.sql -f tests/sql/test_vues.sql
+```
+
+**À faire** : ajouter ces deux scripts à la CI, après les migrations.
+
+### 5. Pages
+
+Fichier : `tests/test_pages.py` (client de test Flask sur la base de CI).
+
+| # | Page | Attendu | Auto |
+|---|---|---|---|
+| P-1 | `/api/health` | 200 | ✅ |
+| P-2 | `/` et `/api/communes?q=` | Accueil, recherche d'une commune | ✅ |
+| P-3 | `/commune/<insee>` | Verdict, fourchette entre modèles, badge de fiabilité qui suit la période, lien Open-Meteo à côté des données | ✅ |
+| P-4 | `/departement/<dept>` | Répartition des communes par verdict | ✅ |
+| P-5 | `/culture/<id>` | Fiche de la culture, réglages provisoires annoncés | ✅ |
+| P-6 | `/sources` | Sources citées, contours sous ODbL, réserve utile | ✅ |
+| P-7 | Eau non évaluée | Avertissement affiché ; absent si l'eau est évaluée ; motif « pas de réserve utile » | ✅ |
+| P-8 | Badge de fiabilité | Robuste ≥ 30 ans, Indicatif 10-29, Fragile 2-9, Illustration 1 an | ✅ |
+| P-9 | Libellés de période | Jour 1 = « début janvier », 15 = « mi-janvier », 288 = « mi-octobre » | ✅ |
+| P-10 | Graduations des courbes | Sans doublon | ✅ |
+| P-11 | Chaque requête appelée par une page existe dans `10_requetes_pages.sql` | ✅ |
+| P-12 | Code INSEE, département ou culture inconnus ; culture ou période inconnue dans l'URL | 404 ; pour les paramètres, « aucun résultat » (vérifié en ligne le 11/12 : 404, 404, 404, 200, 200) | ✋ recette |
+
+### 6. RGPD et sécurité
+
+Fichier : `tests/test_comptes.py`. Les cas sont ceux de `rgpd.md` §10.
+
+| # | Cas | Attendu | Auto |
+|---|---|---|---|
+| R-1 | Inscription | Empreinte argon2id ; mot de passe absent de la base et des journaux | ✅ |
+| R-2 | Mot de passe trop faible | Refusé | ✅ |
+| R-3 | E-mail inconnu à la connexion | Même message et même code qu'un mauvais mot de passe | ✅ |
+| R-4 | 6ᵉ tentative ratée | Refusée avant la vérification | ✅ |
+| R-5 | Export de mes données | JSON avec e-mail, dates, favoris ; ni empreinte ni jeton | ✅ |
+| R-6 | Suppression du compte | Plus de ligne dans `utilisateur`, `favori`, `reinitialisation` ; la vue partagée reste | ✅ |
+| R-7 | Jeton de réinitialisation réutilisé / de plus d'une heure | Refusé | ✅ |
+| R-8 | Formulaire sans jeton CSRF | 400 | ✅ |
+| R-9 | Première visite sans connexion | Aucun cookie | ✅ |
+| R-10 | Inscription avec une adresse déjà prise | Refusée sans dire si l'adresse existe | ✅ |
+| R-11 | Comptes inactifs | Purgés selon `rgpd.md` §7 | ✅ |
+| R-12 | Navigation complète sans compte | Toutes les pages du MVP fonctionnent | ✋ recette |
+| R-13 | Secrets | Aucun secret dans le dépôt ; `DATABASE_URL` et les clés passent par les secrets GitHub | ✋ revue de PR |
+
+### 7. Déploiement
+
+`deployer.yml`, à chaque fusion dans `main` : tests (`ci.yml`), mise à jour du code sur AlwaysData, migrations, redémarrage du site, puis contrôle que `/api/health`, `/` et `/sources` répondent en 200. Un échec fait échouer le run, visible sur la PR.
+
+`charger-donnees.yml` (release `donnees-*`) : migrations, import E2, chargement des faits ; tout code de sortie non nul fait échouer le run (`shell: bash`, pipefail).
+
+### 8. Recette manuelle (avant chaque jalon)
+
+| # | Parcours | Attendu |
+|---|---|---|
+| M-1 | Accueil → recherche « Melun » → fiche commune → changer culture et horizon | Le verdict et la fourchette changent ; l'URL garde les choix |
+| M-2 | Fiche commune → département → une autre commune | Navigation sans impasse, bouton retour du navigateur cohérent |
+| M-3 | Créer un compte → ajouter un favori → se déconnecter → se reconnecter | Le favori est retrouvé |
+| M-4 | Exporter puis supprimer son compte | Fichier téléchargé, compte supprimé, plus de connexion possible |
+| M-5 | Tout le parcours M-1 au clavier seul | Tous les éléments atteignables, focus visible |
+| M-6 | Lecteur d'écran (NVDA) sur la fiche commune | Verdict, badge et fourchette annoncés en texte |
+| M-7 | Contrastes (outil WAVE ou Lighthouse) | Aucun contraste insuffisant (WCAG AA) |
+| M-8 | Écran de téléphone (360 px) | Pas de défilement horizontal, carte utilisable |
+
+Résultat de chaque recette : date, testeur, cas OK / KO, lien vers l'issue ouverte pour chaque KO.
+
+### 9. Lancer les tests
+
+```
+pip install -r requirements.txt pytest
+python scripts/tester_avec_pgserver.py        # PostgreSQL jetable + migrations + pytest, comme la CI
+python -m pytest -q tests/test_echantillon_e1.py   # format E1 seul, sans base
+```
+
+---
+
+<a id="partie-7"></a>
+
+# 7. Sources et licences
 
 *Source : `docs/conception/sources-licences.md`*
 
@@ -1035,9 +1270,9 @@ Branche `dev` du dépôt application (fusion `696aaf1`). Fichiers : `sql/05_comp
 
 ---
 
-<a id="partie-6"></a>
+<a id="partie-8"></a>
 
-# 6. Annexe A · Client de l'API Open-Meteo
+# 8. Annexe A · Client de l'API Open-Meteo
 
 *Source : `docs/conception/clientApi.md`*
 
@@ -1148,15 +1383,15 @@ Un test manuel, avec quota, valide ensuite : la fin réelle de la plage (2050), 
 
 ---
 
-<a id="partie-7"></a>
+<a id="partie-9"></a>
 
-# 7. Annexe B · État d'avancement
+# 9. Annexe B · État d'avancement
 
 *Source : `docs/conception/avancement-j2.md`*
 
 Relecture du 09/12 : commits, branches et compteurs de tests remis à jour ; aucun changement de code depuis le 04/12 sur Forgejo.
 
-Ce document dit **ce qui est fait, où, et comment le vérifier**. Les décisions et les questions encore ouvertes sont dans [`points-ouverts.md`](#partie-8) (§1 bis, §1 ter, §1 quater). Ici, on ne répète pas les décisions : on montre où elles sont appliquées.
+Ce document dit **ce qui est fait, où, et comment le vérifier**. Les décisions et les questions encore ouvertes sont dans [`points-ouverts.md`](#partie-10) (§1 bis, §1 ter, §1 quater). Ici, on ne répète pas les décisions : on montre où elles sont appliquées.
 
 ### 1. Où vit quoi
 
@@ -1216,7 +1451,7 @@ Contrôle (modèle CMCC) : à Auch et à Melun (RU ≈ 115 mm), le ratio ne desc
 - **Avertissement « Moins précis »** (E2) : requête `precision_culture`, gabarit `main/_precision.html`.
   - Si une culture n'a aucune règle d'eau, de gel ou de chaleur, les pages commune et culture disent ce qui n'est pas pris en compte. Aujourd'hui : l'eau, pour le blé et le maïs.
   - Pour le tournesol, la page dit que l'eau est évaluée par un bilan simplifié.
-- **Comptes et favoris** (D19, E4), selon [`rgpd.md`](#partie-4) :
+- **Comptes et favoris** (D19, E4), selon [`rgpd.md`](#partie-5) :
   - tables `sql/05_comptes.sql` : `utilisateur`, `vue_partagee`, `favori`, `reinitialisation`, `echec_connexion` (empreinte SHA-256 de l'e-mail, ni adresse ni IP en clair) ;
   - code : `app/comptes.py`, gabarits `app/templates/compte/`, page `/confidentialite` ;
   - sécurité :
@@ -1299,9 +1534,9 @@ Bug trouvé ainsi et corrigé sur `dev` (`b397d83`) : l'encadré « Moins préci
 
 ---
 
-<a id="partie-8"></a>
+<a id="partie-10"></a>
 
-# 8. Annexe C · Décisions et points ouverts
+# 10. Annexe C · Décisions et points ouverts
 
 *Source : `docs/conception/points-ouverts.md`*
 
@@ -1357,7 +1592,7 @@ quand ils diffèrent.
 
 ### 1 quater. Décisions du 04/12/2026 au soir (Lord)
 
-État détaillé de ce qui est fait, où, et comment le vérifier : [`avancement-j2.md`](#partie-7).
+État détaillé de ce qui est fait, où, et comment le vérifier : [`avancement-j2.md`](#partie-9).
 
 | N° | Décision | Où c'est fait |
 |----|----------|---------------|
