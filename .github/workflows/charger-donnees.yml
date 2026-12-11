@@ -1,0 +1,60 @@
+# Chargement des données dans la base AlwaysData, depuis GitHub (aucun mot de passe saisi à la main).
+# Déclenché par la publication d'une release `donnees-*` qui porte l'archive `donnees.zip` (communes E2 + faits
+# précalculés), produite sur le poste qui a les séries (FLORA-Data) : voir docs/deploiement-alwaysdata.md.
+# Aussi lançable à la main (Actions > Charger les données) quand le workflow est sur la branche par défaut.
+name: Charger les données
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Release GitHub qui porte l'archive"
+        default: donnees-idf-gers-2026-12-11
+      archive:
+        description: "Nom du fichier .zip joint à la release"
+        default: donnees.zip
+
+concurrency:
+  group: deploiement-alwaysdata
+  cancel-in-progress: false
+
+jobs:
+  charger:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'donnees-')
+    runs-on: ubuntu-latest
+    environment: alwaysdata
+    env:
+      RELEASE: ${{ inputs.release || github.event.release.tag_name }}
+      ARCHIVE: ${{ inputs.archive || 'donnees.zip' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Dépendances
+        run: |
+          pip install "psycopg[binary]==3.3.9"
+          sudo apt-get install -y -qq postgresql-client > /dev/null
+      - name: Archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$RELEASE" --pattern "$ARCHIVE" --dir /tmp/donnees
+          unzip -q "/tmp/donnees/$ARCHIVE" -d /tmp/donnees/zone
+          du -sh /tmp/donnees/zone/*
+      - name: Chargement
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PYTHONUTF8: "1"
+        run: python scripts/charger_donnees.py --dossier /tmp/donnees/zone | tee chargement.log
+      - name: Contrôle
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          psql "$DATABASE_URL" -X -A -t -c "SELECT 'base : ' || pg_size_pretty(pg_database_size(current_database()))" \
+            -c "SELECT 'communes : ' || count(*) FROM flora.dim_commune" \
+            -c "SELECT 'verdicts ' || verdict || ' : ' || count(*) FROM flora.mv_verdict_commune GROUP BY verdict ORDER BY 1" \
+            | tee controle.log
+          { echo "## Chargement des données"; echo '```'; cat controle.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
