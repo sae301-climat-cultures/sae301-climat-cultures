@@ -1,3 +1,17 @@
 {% macro badge(code) -%}
 <span class="verdict {{ code|verdict_classe }}"><span aria-hidden="true">{{ code|verdict_icone }}</span> {{ code|verdict_libelle }}</span>
 {%- endmacro %}
+
+{# Badge de fiabilité (contrat §7.3) : selon la durée de la période seulement. Les accords entre modèles
+   informent (phrase au survol et texte visible), ils ne changent pas le niveau. #}
+{% macro badge_fiabilite(horizon, saisons=none, accord=none, n_modeles=none) -%}
+{%- set f = fiabilite(horizon) -%}
+{%- if f -%}
+{%- set phrase -%}
+{% if accord is not none and n_modeles %}{{ accord }} modèle{{ 's' if accord > 1 }} sur {{ n_modeles }} donne{{ 'nt' if accord > 1 }} ce verdict ; {% endif %}sur {{ f.annees }} an{{ 's' if f.annees > 1 }} : {{ f.explication }}.
+{%- endset -%}
+<span class="fiabilite {{ f.code }}" title="{{ phrase }}">Fiabilité : {{ f.libelle }}</span>
+<span class="discret">{{ f.annees }} an{{ 's' if f.annees > 1 }}{% if saisons %} · {{ saisons }} saisons simulées{% endif %}</span>
+<span class="visually-hidden">{{ phrase }}</span>
+{%- endif -%}
+{%- endmacro %}
