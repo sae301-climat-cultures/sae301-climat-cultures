@@ -49,7 +49,7 @@ def main():
     if not url:
         sys.exit("DATABASE_URL non défini")
 
-    lancer("1/3 Migrations", [sys.executable, "scripts/migrer.py"])
+    lancer("1/3 Migrations", [sys.executable, "scripts/migrer.py", "--remplacer-si-vide"])
     lancer("2/3 Communes et points (E2)", [sys.executable, "scripts/importer_e2.py", "--reference",
                                             str(a.dossier / "reference"), "--sources", a.source])
     with tempfile.TemporaryDirectory() as tmp:

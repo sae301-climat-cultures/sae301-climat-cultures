@@ -12,6 +12,10 @@ concurrency:
   group: deploiement-alwaysdata
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash   # bash -eo pipefail : une commande suivie de « | tee » ne cache plus son échec
+
 jobs:
   tests:
     uses: ./.github/workflows/ci.yml
@@ -52,7 +56,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           pip install "psycopg[binary]==3.3.9"
-          python scripts/migrer.py | tee migrations.log
+          python scripts/migrer.py --remplacer-si-vide | tee migrations.log
 
       - name: Clé SSH
         env:

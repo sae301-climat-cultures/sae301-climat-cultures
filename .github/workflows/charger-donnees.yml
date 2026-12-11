@@ -20,6 +20,10 @@ concurrency:
   group: deploiement-alwaysdata
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash   # bash -eo pipefail : une commande suivie de « | tee » ne cache plus son échec
+
 jobs:
   charger:
     if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'donnees-')

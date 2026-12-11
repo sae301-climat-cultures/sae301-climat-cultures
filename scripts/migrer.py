@@ -42,6 +42,8 @@ def main():
     groupe = parseur.add_mutually_exclusive_group()
     groupe.add_argument("--verifier", action="store_true")
     groupe.add_argument("--marquer-tout", action="store_true")
+    parseur.add_argument("--remplacer-si-vide", action="store_true",
+                         help="schéma flora existant sans historique : le recréer s'il ne contient AUCUNE ligne")
     args = parseur.parse_args()
 
     url = os.environ.get("DATABASE_URL")
@@ -62,11 +64,19 @@ def main():
         a_faire = [p for p in migrations() if p.name not in faites]
         schema_existant = base.execute("SELECT 1 FROM information_schema.schemata WHERE schema_name = 'flora'").fetchone()
         if not faites and schema_existant and not args.marquer_tout:
-            n = base.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'flora'").fetchone()[0]
-            print(f"ERREUR : le schéma flora existe déjà ({n} table(s)) sans historique de migrations.")
-            print("01_schema.sql l'effacerait. Vérifier son contenu, puis --marquer-tout s'il est à jour,")
-            print("ou le supprimer à la main (DROP SCHEMA flora CASCADE) s'il peut l'être.")
-            sys.exit(3)
+            tables = [t for (t,) in base.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = 'flora'"
+                                                 " AND table_type = 'BASE TABLE' ORDER BY 1").fetchall()]
+            lignes = {t: base.execute(f'SELECT count(*) FROM flora."{t}"').fetchone()[0] for t in tables}
+            pleines = {t: n for t, n in lignes.items() if n}
+            print(f"Schéma flora existant sans historique de migrations : {len(tables)} table(s), "
+                  f"{sum(lignes.values())} ligne(s) au total.")
+            for t, n in pleines.items():
+                print(f"  {t} : {n} ligne(s)")
+            if pleines or not args.remplacer_si_vide:
+                print("ERREUR : 01_schema.sql l'effacerait. Vérifier son contenu, puis --marquer-tout s'il est à jour,")
+                print("ou le supprimer à la main (DROP SCHEMA flora CASCADE) s'il peut l'être.")
+                sys.exit(3)
+            print("Toutes ses tables sont vides : il est recréé par 01_schema.sql (--remplacer-si-vide).")
         for p in migrations():
             print(f"  {'à appliquer' if p in a_faire else 'déjà faite '}  {p.name}")
         if args.verifier or not a_faire:
