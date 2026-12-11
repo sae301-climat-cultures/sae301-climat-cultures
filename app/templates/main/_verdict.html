@@ -1,0 +1,3 @@
+{% macro badge(code) -%}
+<span class="verdict {{ code|verdict_classe }}"><span aria-hidden="true">{{ code|verdict_icone }}</span> {{ code|verdict_libelle }}</span>
+{%- endmacro %}

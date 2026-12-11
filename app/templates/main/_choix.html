@@ -1,0 +1,13 @@
+<form class="choix" method="get">
+  <label>Culture
+    <select name="culture">
+      {% for cu in cultures %}<option value="{{ cu.id_culture }}" {% if cu.id_culture == culture %}selected{% endif %}>{{ cu.nom }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Période
+    <select name="horizon">
+      {% for h in horizons %}<option value="{{ h.id_horizon }}" {% if h.id_horizon == horizon %}selected{% endif %}>{{ h.libelle }}{% if h.role == 'REFERENCE' %} (référence){% endif %}</option>{% endfor %}
+    </select>
+  </label>
+  <button type="submit">Afficher</button>
+</form>

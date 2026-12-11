@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "main/_verdict.html" import badge %}
+{% block titre %}Mon compte{% endblock %}
+{% block contenu %}
+<h1>Mon compte</h1>
+<p class="discret">{{ utilisateur.email }}</p>
+{% include "compte/_messages.html" %}
+<section aria-labelledby="t-fav">
+  <h2 id="t-fav">Mes favoris</h2>
+  {% if favoris %}
+  <table>
+    <thead><tr><th scope="col">Favori</th><th scope="col">Verdict à l'ajout</th><th scope="col">Ajouté le</th><th scope="col"></th></tr></thead>
+    <tbody>{% for f in favoris %}<tr>
+      <td><a href="{{ url_for('main.commune', code_insee=f.code_insee, culture=f.id_culture, horizon=f.id_horizon) }}">{{ f.nom or (f.commune ~ ' · ' ~ f.culture ~ ' · ' ~ f.periode) }}</a></td>
+      <td>{{ badge(f.resultat.verdict) }}</td><td>{{ f.date_ajout.strftime('%d/%m/%Y') }}</td>
+      <td><form method="post" action="{{ url_for('compte.supprimer_favori', id_vue=f.id_vue) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="secondaire" type="submit">Retirer</button></form></td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p>Aucun favori. Sur la fiche d'une commune, « Ajouter à mes favoris » l'enregistre ici.</p>{% endif %}
+</section>
+<section aria-labelledby="t-donnees">
+  <h2 id="t-donnees">Mes données</h2>
+  <p><a href="{{ url_for('compte.export') }}">Télécharger mes données (JSON)</a> : e-mail, dates et favoris.</p>
+  <details><summary>Changer d'adresse e-mail</summary>
+    <form class="formulaire" method="post" action="{{ url_for('compte.changer_email') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Nouvelle adresse <input type="email" name="email" required autocomplete="email"></label>
+      <label>Mot de passe actuel <input type="password" name="mdp" required autocomplete="current-password"></label>
+      <button type="submit">Changer l'adresse</button>
+    </form></details>
+  <details><summary>Changer de mot de passe</summary>
+    <form class="formulaire" method="post" action="{{ url_for('compte.changer_mdp') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Mot de passe actuel <input type="password" name="mdp" required autocomplete="current-password"></label>
+      <label>Nouveau mot de passe <input type="password" name="nouveau" required minlength="12" autocomplete="new-password"></label>
+      <label>Confirmer <input type="password" name="nouveau2" required autocomplete="new-password"></label>
+      <button type="submit">Changer le mot de passe</button>
+    </form></details>
+  <details><summary>Supprimer mon compte</summary>
+    <form class="formulaire" method="post" action="{{ url_for('compte.supprimer') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <p>Suppression immédiate et définitive du compte et des favoris.</p>
+      <label>Mot de passe <input type="password" name="mdp" required autocomplete="current-password"></label>
+      <button class="danger" type="submit">Supprimer définitivement</button>
+    </form></details>
+</section>
+{% endblock %}

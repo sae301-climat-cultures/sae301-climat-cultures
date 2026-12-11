@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "main/_verdict.html" import badge %}
+{% block titre %}Département {{ dept }}{% endblock %}
+{% block contenu %}
+<h1>Département {{ dept }}</h1>
+{% include "main/_choix.html" %}
+{% if repartition %}
+<section aria-labelledby="t-rep">
+  <h2 id="t-rep">Répartition des communes</h2>
+  <ul class="repartition">
+    {% for r in repartition %}<li>{{ badge(r.verdict) }} {{ r.n_communes }} communes ({{ (r.part_communes * 100)|round|int }} %)</li>{% endfor %}
+  </ul>
+  <p class="discret">Pas de moyenne de scores : chaque commune garde son verdict, voté par les modèles.</p>
+</section>
+{% endif %}
+<section aria-labelledby="t-carte">
+  <h2 id="t-carte">Carte</h2>
+  {% if carte %}
+  <svg class="carte" viewBox="0 0 {{ carte.largeur }} {{ carte.hauteur }}" role="img" aria-label="Verdict de chaque commune ; le même contenu est dans le tableau ci-dessous">
+    {% for c in carte.communes %}
+    <a href="{{ url_for('main.commune', code_insee=c.code, culture=culture, horizon=horizon) }}">
+      <circle class="pt {{ c.verdict|verdict_classe }}" cx="{{ c.x }}" cy="{{ c.y }}" r="4"><title>{{ c.nom }} : {{ c.verdict|verdict_libelle }}</title></circle>
+    </a>
+    {% endfor %}
+  </svg>
+  <p class="legende">{% for v in ['VIABLE', 'A_RISQUE', 'NON_VIABLE', 'NON_EVALUABLE'] %}{{ badge(v) }} {% endfor %}</p>
+  {% endif %}
+</section>
+<section aria-labelledby="t-tab">
+  <h2 id="t-tab">Communes</h2>
+  {% if lignes %}
+  <table>
+    <thead><tr><th scope="col">Commune</th><th scope="col">Verdict</th><th scope="col">Modèles d'accord</th><th scope="col">Meilleur score</th></tr></thead>
+    <tbody>
+      {% for l in lignes %}<tr><td><a href="{{ url_for('main.commune', code_insee=l.code_insee, culture=culture, horizon=horizon) }}">{{ l.nom }}</a></td>
+        <td>{{ badge(l.verdict) }}</td><td>{{ l.n_modeles_accord }} sur {{ l.n_modeles }}</td><td>{{ fourchette(l.score_min, l.score_max) }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p>Aucun résultat précalculé pour cette culture et cette période.</p>{% endif %}
+</section>
+{% endblock %}

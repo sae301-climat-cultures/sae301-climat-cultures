@@ -1,0 +1,44 @@
+# FLORA2050 : application web et base, identiques en développement (PC A16) et au déploiement.
+#   docker compose up -d --build         base PostgreSQL et application (http://127.0.0.1:8100)
+# Les séries climatiques viennent du service FLORA-Data, dans un dépôt séparé (sae301-flora-data)
+# avec son propre docker compose ; l'application l'appelle sur FLORA_DATA_URL.
+# Variables lues dans .env (jamais commité) : POSTGRES_PASSWORD, SECRET_KEY, FLORA_DATA_URL.
+
+name: flora2050
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: flora
+      POSTGRES_USER: flora
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définir POSTGRES_PASSWORD dans .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Créés au premier démarrage seulement (base vide) ; scripts de feature/j2-schema-sql
+      - ./sql/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./sql/02_donnees_reference.sql:/docker-entrypoint-initdb.d/02_donnees_reference.sql:ro
+    ports:
+      - "127.0.0.1:5432:5432"          # accessible depuis le PC seulement, pas depuis le réseau
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flora -d flora"]
+      interval: 10s
+      retries: 5
+
+  web:
+    build: .
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?définir SECRET_KEY dans .env}
+      DATABASE_URL: postgresql+psycopg://flora:${POSTGRES_PASSWORD}@db:5432/flora
+      # FLORA-Data tourne dans son propre compose et publie le port 8200 sur la machine hôte
+      FLORA_DATA_URL: ${FLORA_DATA_URL:-http://host.docker.internal:8200}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8100:8100"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titre %}Sources et licences{% endblock %}
+{% block contenu %}
+<h1>Sources et licences</h1>
+<table>
+  <thead><tr><th scope="col">Donnée</th><th scope="col">Producteur</th><th scope="col">Licence</th><th scope="col">Mention</th></tr></thead>
+  <tbody>
+    <tr><td>Projections climatiques (7 modèles HighResMIP, réduites à 10 km)</td><td><a href="https://open-meteo.com/en/docs/climate-api" rel="noopener">Open-Meteo</a>, à partir de CMIP6</td><td>CC BY 4.0, usage non commercial</td><td>Données climatiques : Open-Meteo.com, à partir du programme CMIP6</td></tr>
+    <tr><td>Contours et centres des communes</td><td>IGN, Admin Express</td><td>Licence Ouverte 2.0</td><td>Source : IGN – Admin Express</td></tr>
+    <tr><td>Rendements départementaux (calage)</td><td>Schauberger et al. (2022), doi 10.5880/PIK.2021.001</td><td>CC BY 4.0</td><td>Schauberger et al., 2022</td></tr>
+    <tr><td>Stades et seuils des cultures</td><td colspan="3">Chaque valeur cite sa source sur la fiche de la culture (ARVALIS, INRAE, Terres Inovia, universités, modèle STICS).</td></tr>
+  </tbody>
+</table>
+<h2>À lire avant d'utiliser un résultat</h2>
+<ul>
+  <li>Les résultats sont des <strong>projections issues de modèles</strong>, pas des prévisions : une saison simulée est plausible, elle n'annonce pas l'année réelle.</li>
+  <li>Le scénario affiché (HighResMIP, proche du RCP 8.5) est un scénario de fortes émissions ; il est nommé à côté de chaque verdict.</li>
+  <li>Chaque verdict est voté par plusieurs modèles ; la fourchette entre modèles est toujours affichée.</li>
+  <li>Le score est <strong>indicatif</strong> : son calage sur les rendements observés n'est pas concluant pour le blé.</li>
+  <li>Les réglages du calcul sont <strong>provisoires</strong>, choisis par l'équipe et non calibrés : pénalité de 30 % pour un risque et de 70 % pour un risque critique, marges de 10 %, 25 % et 50 % autour de la limite de chaque stade, et 93 % de données au minimum pour qu'un modèle compte dans le verdict. Toutes les familles de risque ont le même poids.</li>
+  <li>Le bilan en eau n'est pas encore pris en compte : seules les contraintes de température et la durée du cycle le sont.</li>
+</ul>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "main/_precision.html" import avertir_precision %}
+{% from "main/_verdict.html" import badge %}
+{% block titre %}{{ c.nom }}{% endblock %}
+{% block contenu %}
+<p class="fil"><a href="{{ url_for('main.departement', dept=c.code_dept, culture=culture, horizon=horizon) }}">Département {{ c.code_dept }}</a> › {{ c.nom }}</p>
+{% include "compte/_messages.html" %}
+<h1>{{ c.nom }} <span class="discret">({{ c.code_insee }})</span></h1>
+{% include "main/_choix.html" %}
+
+{% if bilan %}
+<section aria-labelledby="t-bilan">
+  <h2 id="t-bilan">Toutes les cultures sur la période</h2>
+  <ul class="bilan">
+    {% for b in bilan %}<li>{{ badge(b.verdict) }} <strong>{{ b.culture }}</strong> · semis {{ fenetre(b.fenetre_min_debut, b.fenetre_max_fin) }}</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section aria-labelledby="t-verdict" class="couche1">
+  <h2 id="t-verdict">{{ culture_nom }}{% if detail %} · {{ detail.periode }}{% endif %}</h2>
+  {% if detail %}
+    <p class="grand">{{ badge(detail.verdict) }}</p>
+    <ul class="faits">
+      <li><strong>{{ detail.n_modeles_accord }} modèles sur {{ detail.n_modeles }}</strong> donnent ce verdict.</li>
+      <li>Meilleur score : <strong>{{ fourchette(detail.score_min, detail.score_max, ' / 100') }}</strong> selon le modèle.</li>
+      <li>Semer {{ fenetre(detail.fenetre_min_debut, detail.fenetre_max_fin) }}.</li>
+      {% if detail.proba_min is not none %}<li>Récolte au meilleur moment de semis dans {{ fourchette(detail.proba_min * 100, detail.proba_max * 100, ' %') }} des saisons simulées ({{ detail.saisons_simulees }} saisons, tous modèles).</li>{% endif %}
+      {% if detail.stade_bloquant %}<li>Ce qui bloque le plus : <strong>{{ detail.famille_bloquante|famille }}</strong> au stade « {{ detail.stade_bloquant }} » (règle {{ detail.regle_bloquante }}, {{ detail.n_modeles_stade_bloquant }} modèles).</li>{% endif %}
+    </ul>
+  {% else %}
+    <p>Aucun résultat précalculé pour cette commune, cette culture et cette période.</p>
+  {% endif %}
+  {{ avertir_precision(precision, lieu) }}
+  {% if detail %}{% if utilisateur %}
+  <form class="en-ligne" method="post" action="{{ url_for('compte.ajouter_favori') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="commune" value="{{ c.code_insee }}"><input type="hidden" name="culture" value="{{ culture }}"><input type="hidden" name="horizon" value="{{ horizon }}">
+    <button type="submit">☆ Ajouter à mes favoris</button>
+  </form>
+  {% else %}<p class="discret"><a href="{{ url_for('compte.connexion', suite=request.full_path) }}">Connectez-vous</a> pour garder cette vue en favori.</p>{% endif %}{% endif %}
+  <p class="discret">Scénario : Open-Meteo, HighResMIP (proche du RCP 8.5). Point de calcul à {{ c.distance_km }} km du centre de la commune.</p>
+</section>
+
+{% if evolution|length > 1 %}
+<section aria-labelledby="t-evol">
+  <h2 id="t-evol">Par rapport à la référence</h2>
+  <table>
+    <thead><tr><th scope="col">Période</th><th scope="col">Verdict</th><th scope="col">Accord</th><th scope="col">Meilleur score</th><th scope="col">Semis</th></tr></thead>
+    <tbody>{% for e in evolution %}<tr><td>{{ e.periode }}{% if e.role == 'REFERENCE' %} (référence){% endif %}</td><td>{{ badge(e.verdict) }}</td><td>{{ e.n_modeles_accord }} / {{ e.n_modeles }}</td><td>{{ fourchette(e.score_min, e.score_max) }}</td><td>{{ fenetre(e.fenetre_min_debut, e.fenetre_max_fin) }}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+
+{% if svg %}
+<section aria-labelledby="t-courbe">
+  <h2 id="t-courbe">Score selon la date de semis</h2>
+  <svg class="courbe" viewBox="0 0 {{ svg.largeur }} {{ svg.hauteur }}" role="img" aria-labelledby="t-courbe d-courbe">
+    <desc id="d-courbe">Ligne : médiane des modèles. Bande : du modèle le plus pessimiste au plus optimiste. Lignes pointillées : seuils 50 et 80.</desc>
+    {% for s in svg.seuils %}<line class="seuil" x1="{{ svg.marge }}" x2="{{ svg.largeur - svg.marge }}" y1="{{ s.y }}" y2="{{ s.y }}"/><text class="axe" x="4" y="{{ s.y + 4 }}">{{ s.s }}</text>{% endfor %}
+    <polygon class="bande" points="{{ svg.bande }}"/>
+    <polyline class="ligne" points="{{ svg.ligne }}"/>
+    {% for p in svg.points %}<a href="?culture={{ culture }}&horizon={{ horizon }}&semis={{ p.jour }}#t-stades"><circle class="{{ 'choisi' if p.jour == jour else 'pt-courbe' }}" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ 6 if p.jour == jour else 4 }}"><title>Semis {{ p.periode }} : {{ p.median }} (de {{ p.min }} à {{ p.max }})</title></circle></a>{% endfor %}
+    {% for g in svg.graduations %}<text class="axe" x="{{ g.x }}" y="{{ svg.hauteur - 8 }}" text-anchor="middle">{{ g.texte }}</text>{% endfor %}
+  </svg>
+  <p class="discret">Cliquer sur un point pour voir le déroulé de la saison semée à cette date.</p>
+</section>
+{% endif %}
+
+{% if stades %}
+<section aria-labelledby="t-stades">
+  <h2 id="t-stades">Déroulé phase par phase · semis {{ jour|periode_annee }}</h2>
+  <table>
+    <thead><tr><th scope="col">Stade</th><th scope="col">Période</th><th scope="col">Saisons atteintes</th><th scope="col">OK / risque / critique / mort</th><th scope="col">Contrainte principale</th></tr></thead>
+    <tbody>{% for s in stades %}<tr><td>{{ s.nom_stade }}</td><td>{{ fenetre(s.debut_moyen, s.fin_moyen) }}</td><td>{{ s.n_atteint }}</td>
+      <td>{{ s.n_ok }} / {{ s.n_risque }} / {{ s.n_critique }} / {{ s.n_letal }}</td>
+      <td>{% if s.regle_principale %}{{ s.famille|famille }} ({{ s.regle_principale }}, médiane {{ s.agregat_median|round(1) }} pour un seuil de {{ s.seuil_stade|round(1) }}){% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="discret">Saisons comptées sur tous les modèles retenus. Projection, pas prévision.</p>
+</section>
+{% endif %}
+
+{% if modeles %}
+<details>
+  <summary>Le résultat de chaque modèle</summary>
+  <table>
+    <thead><tr><th scope="col">Modèle</th><th scope="col">Institut</th><th scope="col">Verdict</th><th scope="col">Meilleur score</th><th scope="col">Semis</th><th scope="col">Stade bloquant</th><th scope="col">Complétude</th></tr></thead>
+    <tbody>{% for m in modeles %}<tr><td>{{ m.modele }}</td><td>{{ m.institut }}</td><td>{{ badge(m.verdict) }}</td><td>{{ m.score_max if m.score_max is not none else '—' }}</td><td>{{ fenetre(m.debut_fenetre_semis, m.fin_fenetre_semis) }}</td><td>{{ m.stade_bloquant or '—' }}</td><td>{{ m.completude }} %</td></tr>{% endfor %}</tbody>
+  </table>
+</details>
+{% endif %}
+
+{% if climat %}
+<section aria-labelledby="t-climat">
+  <h2 id="t-climat">Climat de la commune</h2>
+  <table>
+    <thead><tr><th scope="col">Période</th><th scope="col">Jours de gel par an</th><th scope="col">Jours au-dessus de 25 °C</th><th scope="col">Pluie par an</th></tr></thead>
+    <tbody>{% for r in climat %}<tr><td>{{ r.periode }}{% if r.role == 'REFERENCE' %} (référence){% endif %}</td>
+      <td>{{ r.gel_median|round|int }} <span class="discret">({{ fourchette(r.gel_min, r.gel_max) }})</span></td>
+      <td>{{ r.chaud_median|round|int }} <span class="discret">({{ fourchette(r.chaud_min, r.chaud_max) }})</span></td>
+      <td>{{ r.pluie_median|round|int }} mm <span class="discret">({{ fourchette(r.pluie_min, r.pluie_max, ' mm') }})</span></td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="discret">Médiane des modèles, fourchette entre parenthèses.</p>
+</section>
+{% endif %}
+<p><a href="{{ url_for('main.culture', id_culture=culture) }}">Comment la culture est modélisée, et d'où viennent les seuils</a></p>
+{% endblock %}
