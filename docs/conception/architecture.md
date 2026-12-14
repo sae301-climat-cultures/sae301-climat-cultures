@@ -1,6 +1,7 @@
 # Architecture applicative — FLORA2050
 
 > SAÉ 3.01 · Groupe FA2 · J2 · 20/11/2026
+> **Périmètre : MVP simple dans l'offre gratuite, puis la France** (décision E6 du 14/12/2026, [`decision-perimetre-mvp.md`](decision-perimetre-mvp.md)). Ce qui est marqué « après MVP » décrit la suite, pas le livrable.
 > Reprend l'architecture du document d'analyse du J1 et l'adapte au modèle phénologique (`contratInterface.md`, `noteConception.md`).
 
 ## 1. Vue d'ensemble
@@ -17,7 +18,7 @@ flowchart LR
     API <-- HTTPS --> OM
     MOT -- "faits (CSV → COPY)" --> PG
     subgraph AD["AlwaysData"]
-        WEB["Flask (gunicorn ou uWSGI, point C8)<br/>routes · services · templates Jinja"]
+        WEB["Flask (site Python WSGI natif)<br/>routes · services · templates Jinja"]
         PG[("PostgreSQL<br/>schéma en étoile")]
         WEB -- "SQLAlchemy : SQL écrit à la main, paramètres liés" --> PG
     end
@@ -26,14 +27,14 @@ flowchart LR
 
 Deux chaînes séparées (le service FLORA-Data du §3.4, dans son propre dépôt, regroupe les adaptateurs de données et regroupera le moteur derrière une seule API) :
 - **Précalcul**, en local : appel de l'API, simulation des cycles, export des faits, import dans PostgreSQL. C'est la seule chaîne qui consomme du quota API.
-- **Consultation**, sur AlwaysData : Flask lit les tables de faits et rend les pages. **Aucun appel API, aucun calcul lourd** pendant la navigation.
+- **Consultation**, sur AlwaysData : Flask lit les tables de faits et rend les pages. **Aucun appel API, aucun calcul lourd** pendant la navigation. Dans le MVP, l'application n'appelle pas non plus FLORA-Data.
 
 ## 2. Choix techniques (repris du J1)
 
 | Couche | Choix | Justification |
 |---|---|---|
 | Back | Python 3 + Flask | Léger, compatible avec les 256 Mo de RAM d'AlwaysData. Kit de démarrage du prof. Même langage que le moteur DATA : intégration sans traduction. |
-| Base | 13 périodes : `fact_indicateur` ≈ 16 000 lignes, `fact_semis` ≈ 164 000, `fact_stade` (30 ans seulement) ≈ 151 000 | Compatible avec le quota : hypothèse de travail **2 Go** (décision C5, quota réel d'AlwaysData à relever) ; le 77 seul tient aussi dans l'offre gratuite de 100 Mo. Le détail par stade sur toutes les périodes (≈ 1,1 M lignes) ne le serait pas. |
+| Base | PostgreSQL, schéma en étoile, 6 périodes précalculées | **171 Mo** pour l'Île-de-France et le Gers (mesuré le 11/12/2026), dans l'offre gratuite d'AlwaysData de **1 Go** (fichiers et base). La France fait 3,9 Go : elle attend une offre plus grande (décision E6). |
 | Accès aux données | SQLAlchemy (déjà en place dans `app/config.py`), pilote psycopg. Requêtes du schéma en étoile **écrites à la main** avec `text()` et des paramètres liés. ORM possible pour les tables applicatives (compte, favoris). | On garde l'outillage de l'équipe tout en écrivant et en expliquant nous-mêmes les jointures en étoile, qui sont évaluées. Les paramètres liés empêchent l'injection SQL. |
 | Front | Jinja (rendu serveur) + CSS + JS natif | Pas de chaîne de build, HTML sémantique accessible, moins de surface d'attaque. |
 | Graphiques | Chart.js | Points, barres d'erreur, bandes (fourchettes). Chaque graphique est doublé d'un tableau pour l'accessibilité. |
@@ -43,7 +44,7 @@ Deux chaînes séparées (le service FLORA-Data du §3.4, dans son propre dépô
 | Sécurité | Flask-Login, Flask-WTF (CSRF), argon2 | Après MVP (F9). On ne réinvente pas la cryptographie. |
 | Secrets | python-dotenv, `.env` hors Git | Aucune clé ni mot de passe dans le code ou le dépôt. |
 | Tests | pytest | Tests du moteur (résultats attendus écrits avant le code) et de l'application. |
-| Déploiement | AlwaysData, avec uWSGI (prévu au J1) ou gunicorn (déjà dans `requirements.txt`) | À vérifier au premier déploiement (point C8 de `points-ouverts.md`). |
+| Déploiement | AlwaysData, site « Python WSGI » natif (décision D17) | En ligne depuis le 11/12/2026, déployé à chaque fusion dans `main`. |
 
 ## 3. Ce qui change depuis le J1
 
@@ -58,8 +59,8 @@ Deux chaînes séparées (le service FLORA-Data du §3.4, dans son propre dépô
 
 Pourquoi :
 - plusieurs communes partagent le même point : calculer par commune referait le même calcul plusieurs fois et dupliquerait les lignes (≈ 500 communes pour ≈ 60 points dans le 77, à vérifier) ;
-- le volume de `fact_stade` est divisé d'autant, ce qui garde la base petite (le 77 tient dans les 100 Mo de l'offre gratuite, la France entière dans l'hypothèse de 2 Go de la décision C5) ;
-- le passage à la France entière ne change rien au code : le département reste un paramètre.
+- le volume de `fact_stade` est divisé d'autant, ce qui garde la base petite : 171 Mo pour les 1 724 communes du MVP en ligne ;
+- le passage à la France entière ne change rien au code : le département reste un paramètre, il faut seulement plus de place (3,9 Go, décision E6).
 
 ### 3.2 Le moteur phénologique est un module isolé
 
@@ -75,6 +76,8 @@ Conséquences :
 `fact_semis` (score selon la date de semis) et `fact_stade` (déroulé phase par phase) sont produites par le précalcul, comme `fact_indicateur`. La page résultat ne fait que des `SELECT`. Seule la saison simulée jour par jour (story 4.6, après MVP) serait calculée à la demande, à partir de séries en cache.
 
 ### 3.4 Service FLORA-Data : notre propre API de données et de calcul
+
+**Dans le MVP, FLORA-Data ne sert qu'à préparer les résultats**, sur le poste de l'équipe. Les appels de l'application vers ce service (période libre, saison simulée) viennent après le MVP : `GET /evaluation` et `GET /cycle` répondent 501 aujourd'hui. Le schéma ci-dessous montre la cible.
 
 Pour sortir des quotas, prendre plusieurs sources et scénarios, et calculer les périodes libres et les saisons simulées, on crée un service séparé de l'application web.
 
@@ -112,20 +115,21 @@ Règles :
 - **les réponses à la demande sont mises en cache** : même requête, même réponse, sans recalcul ;
 - **sécurité** : paramètres validés contre la liste des points, des simulations et des cultures connus, limite de débit par client, pas de chemin de fichier construit à partir d'une saisie, accès en lecture seule aux séries.
 
-**Hébergement : décision C5 du 03/12/2026.** AlwaysData en offre gratuite (256 Mo de RAM, 100 Mo de disque) ne peut pas porter les séries de la France ; l'application et la base (faits précalculés, référentiel des seuils) vont sur AlwaysData (hypothèse de travail : 2 Go, quota réel à relever). Ce qui reste en local, c'est uniquement l'API FLORA-Data (séries climatiques accumulées, moteur et calcul du précalcul), pour les données qu'on ne trouve pas en ligne (décision E1 rectifiée le 10/12/2026).
+**Hébergement : décision E6 du 14/12/2026, qui remplace le budget de 2 Go de C5.** L'application et la base (faits précalculés, référentiel des seuils) sont sur AlwaysData, en offre gratuite (1 Go, 256 Mo de RAM), avec la zone du MVP. La France demandera une offre plus grande. Ce qui reste en local, c'est uniquement l'API FLORA-Data (séries climatiques accumulées, moteur et calcul du précalcul), pour les données qu'on ne trouve pas en ligne (décision E1 rectifiée le 10/12/2026).
 
-Dans tous les cas, l'application reste utilisable sans le service : les périodes de 30, 10 et 5 ans sont en base.
+Dans tous les cas, l'application reste utilisable sans le service : les périodes de 30 et 10 ans sont en base.
 
 ### 3.5 Lecture multi-échelle
 
 | Niveau | Où est la donnée |
 |---|---|
 | 30 ans (par défaut), avec détail par stade | Précalculé en base (`fact_indicateur`, `fact_semis`, `fact_stade`) |
-| 10 et 5 ans | Précalculé en base (`fact_indicateur`, `fact_semis`). Le détail par stade passe par le service. |
-| Période libre | Service FLORA-Data, `GET /evaluation` |
-| 1 an, puis mois, semaine, jour | Service FLORA-Data, `GET /cycle` |
+| 10 ans | Précalculé en base, comme les 30 ans |
+| 5 ans (après MVP) | À précalculer plus tard (décision C12) |
+| Période libre (après MVP) | Service FLORA-Data, `GET /evaluation` |
+| 1 an, puis mois, semaine, jour (après MVP) | Service FLORA-Data, `GET /cycle` |
 
-Le détail par stade n'est stocké que pour 30 ans : pour toutes les périodes, il dépasserait la place disponible (§6).
+Le contrat ne garantit le détail par stade que pour 30 ans. Dans le MVP, il est stocké pour les 6 périodes, car la place le permet.
 
 ## 4. Organisation du code
 
@@ -141,7 +145,7 @@ app/                        # Application Flask (DEV)
 │   ├── main/               # Accueil, carte, résultat, fiche culture, bilan commune
 │   └── auth/               # Compte et favoris (après MVP)
 ├── models/                 # SQLAlchemy : requêtes en étoile écrites à la main (text()), modèles ORM du compte et des favoris
-├── services/               # Appels à FLORA-Data (période libre, saison simulée)
+├── services/               # Appels à FLORA-Data (période libre, saison simulée ; après MVP)
 └── templates/              # Vues Jinja (base.html commun)
 ```
 
@@ -183,7 +187,7 @@ Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` =
 |---|---|---|
 | Quota API | Série du 1990-07-01 au 2050-12-31 (≈ 22 100 jours), soit ≈ 1 580 appels pondérés par point × modèle. Pour ≈ 60 points × 7 modèles : **≈ 660 000 appels pondérés**, une seule fois, puis tout vient du cache. | Avec la clé de l'équipe (≈ 5 M/mois) : OK. Sans clé : hors de portée. Pour la France entière : millions d'appels, donc **sources téléchargeables** obligatoires (§3.4). |
 | Calcul | ≈ 60 points × 3 cultures × 7 modèles × ≈ 10 dates × 60 campagnes ≈ 760 000 cycles. Les périodes réutilisent les mêmes cycles. | Quelques minutes en local avec numpy. Hors serveur web. |
-| Base | ≈ 130 000 lignes dans `fact_stade`, quelques milliers ailleurs | Compatible avec le quota (voir §3.1). |
+| Base | Île-de-France et Gers : 171 Mo, dont ≈ 700 000 lignes dans `fact_stade` (mesuré) | Compatible avec 1 Go. France : 3,9 Go, incompatible avec l'offre gratuite (décision E6). |
 | RAM serveur | Flask + SQLAlchemy, sans calcul | Compatible avec 256 Mo. |
 | Temps de page | `SELECT` indexés sur les clés de faits | Cible < 1 s par requête, < 3 s par page. |
 
@@ -192,5 +196,6 @@ Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` =
 | Risque | Parade |
 |---|---|
 | Le référentiel par stades n'est pas prêt à temps | Le moteur et l'application avancent sur un référentiel de test, marqué comme tel, sans jamais l'afficher comme sourcé. |
+| La base et les fichiers dépassent 1 Go | Ne publier que la zone du MVP, relever la taille après chaque chargement. La France attend une offre plus grande (décision E6). |
 | Contours GeoJSON trop lourds pour la carte | Simplifier les géométries (mapshaper) et servir un fichier statique par département. |
 | Dérive entre le moteur et le contrat | Tests pytest écrits à partir des exemples de noteConception §4. Toute modification du contrat passe par une nouvelle version. |

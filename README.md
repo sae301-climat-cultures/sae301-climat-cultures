@@ -9,7 +9,7 @@ Application web qui dit à un non-expert si une culture restera viable dans sa c
 | Dossier | Contenu |
 |---|---|
 | `docs/J1/` | Rendu du jalon J1, tel que rendu (tag `J1`) |
-| `docs/conception/` | Contrat d'interface, note de conception (moteur, lecture multi-échelle, scoring, sources), architecture, client API ; rôle de chaque table et organisation du code : [`base-et-structure.md`](docs/conception/base-et-structure.md) |
+| `docs/conception/` | **Périmètre du MVP et passage à l'échelle : [`decision-perimetre-mvp.md`](docs/conception/decision-perimetre-mvp.md)**. Contrat d'interface, note de conception (moteur, lecture multi-échelle, scoring, sources), architecture, client API ; rôle de chaque table et organisation du code : [`base-et-structure.md`](docs/conception/base-et-structure.md) |
 | `docs/data/` | Dictionnaire des données (`dictionnaire_donnees.xlsx`) et seuils de toutes les cultures avec leurs sources (`seuils-toutes-cultures/`) |
 | `backlog/` | Backlog priorisé (`backlog.md`) et sa source (`backlog.csv`, une issue GitHub par ligne) |
 | `sql/` | Création du schéma en étoile et données de référence (PostgreSQL) |

@@ -1,6 +1,7 @@
 # Note de conception — moteur phénologique, lecture multi-échelle et scoring
 
 > SAÉ 3.01 « Climat & Cultures » · FLORA2050 · Groupe FA2 · J2
+> Périmètre du MVP : 30 ans et 10 ans, Open-Meteo, un scénario, 3 cultures ([`decision-perimetre-mvp.md`](decision-perimetre-mvp.md)). Le zoom sur 5 ans, la période libre et la saison simulée sont conçus ici mais viennent après.
 > Ce document explique **comment** les résultats sont calculés et **pourquoi**. Les formats échangés entre pôles sont dans `contratInterface.md`. Le découpage technique est dans `architecture.md`.
 
 ---
@@ -34,10 +35,10 @@ Plus la période est courte, plus le hasard pèse. Pour la température annuelle
 |---|---|---|---|
 | **30 ans** (par défaut) | Statistique sur 30 campagnes × n modèles | Précalculé | **Robuste**. C'est le résultat de référence. |
 | 10 ans | Statistique sur 10 campagnes × n modèles | Précalculé | **Indicatif**. Le hasard pèse. |
-| 5 ans | Statistique sur 5 campagnes × n modèles | Précalculé | **Fragile**. À lire comme une tendance, pas comme un résultat. |
-| Période libre `[a ; b]` | Même statistique, sur des années choisies par l'utilisateur | À la demande, par le service de calcul | Badge selon la durée (règle ci-dessous) |
-| 1 an | **Une saison simulée** par modèle, pas une statistique | À la demande (trace d'un cycle) | **Illustration**. Une année simulée n'est pas une prévision de cette année-là. |
-| Mois, semaine, jour | **Zoom dans une saison simulée** : stade en cours, jours critiques, températures | À la demande (trace d'un cycle) | **Illustration** |
+| 5 ans (après MVP) | Statistique sur 5 campagnes × n modèles | À précalculer (décision C12) | **Fragile**. À lire comme une tendance, pas comme un résultat. |
+| Période libre `[a ; b]` (après MVP) | Même statistique, sur des années choisies par l'utilisateur | À la demande, par le service de calcul | Badge selon la durée (règle ci-dessous) |
+| 1 an (après MVP) | **Une saison simulée** par modèle, pas une statistique | À la demande (trace d'un cycle) | **Illustration**. Une année simulée n'est pas une prévision de cette année-là. |
+| Mois, semaine, jour (après MVP) | **Zoom dans une saison simulée** : stade en cours, jours critiques, températures | À la demande (trace d'un cycle) | **Illustration** |
 
 **Règle du badge**, la même pour les périodes standard et libres :
 - 30 ans ou plus : Robuste ;

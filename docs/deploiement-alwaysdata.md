@@ -67,7 +67,8 @@ Les séries (FLORA-Data, ~180 Go) et le précalcul restent sur le poste de l'éq
 GitHub, et c'est GitHub qui charge la base avec le secret `DATABASE_URL` (personne ne saisit de mot de passe).
 
 1. Sur le poste qui a le précalcul (`python -m flora_data.precalcul`, dépôt `sae301-flora-data`), extraire la zone :
-   l'offre Free d'AlwaysData a **1 Go en tout** (fichiers + base) ; la France complète fait 3,9 Go.
+   l'offre Free d'AlwaysData a **1 Go en tout** (fichiers + base) ; la France complète fait 3,9 Go et attend une offre
+   plus grande (décision E6, [`decision-perimetre-mvp.md`](conception/decision-perimetre-mvp.md)).
    ```
    python Outils/extraire_zone.py --depts 75 77 78 91 92 93 94 95 32 --sortie <dossier>
    ```
