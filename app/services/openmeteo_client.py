@@ -210,10 +210,8 @@ def main(commune_id):
         json.dump(resultats, f, ensure_ascii=False, indent=2)
         print("ça marche")
 
-
     print("\nFichier genere dans ./sortie/ :")
     print(" - serie_melun_2049.json")
-
 
 if __name__ == "__main__":
     main("77000");
