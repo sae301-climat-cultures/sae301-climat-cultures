@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titre %}Nouveau mot de passe{% endblock %}
+{% block contenu %}
+<h1>Nouveau mot de passe</h1>
+{% include "compte/_messages.html" %}
+<form class="formulaire" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Nouveau mot de passe <input type="password" name="mdp" required minlength="12" autocomplete="new-password"></label>
+  <label>Confirmer <input type="password" name="mdp2" required autocomplete="new-password"></label>
+  <button type="submit">Changer le mot de passe</button>
+</form>
+{% endblock %}

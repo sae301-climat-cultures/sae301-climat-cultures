@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titre %}Créer un compte{% endblock %}
+{% block contenu %}
+<h1>Créer un compte</h1>
+<p>Un compte sert seulement à retrouver vos favoris : tout le site reste utilisable sans compte.</p>
+{% include "compte/_messages.html" %}
+<form class="formulaire" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Adresse e-mail <input type="email" name="email" required autocomplete="email" maxlength="254"></label>
+  <label>Mot de passe <input type="password" name="mdp" required minlength="12" autocomplete="new-password"></label>
+  <p class="discret">12 caractères avec majuscules, minuscules, chiffres et caractères spéciaux, ou 14 caractères avec majuscules, minuscules et chiffres (recommandation de la CNIL).</p>
+  <label>Confirmer le mot de passe <input type="password" name="mdp2" required autocomplete="new-password"></label>
+  <p class="discret">Seuls votre e-mail et vos favoris sont conservés. Vous pouvez supprimer votre compte à tout moment. <a href="{{ url_for('main.confidentialite') }}">Confidentialité</a></p>
+  <button type="submit">Créer mon compte</button>
+</form>
+<p>Déjà inscrit ? <a href="{{ url_for('compte.connexion') }}">Se connecter</a></p>
+{% endblock %}

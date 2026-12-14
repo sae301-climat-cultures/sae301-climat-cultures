@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Maquettes IHM · FLORA2050</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .ecrans { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; list-style: none; padding: 0; }
+    .ecrans li { background: #fff; border: 1px solid var(--ligne); border-radius: 8px; padding: 12px 14px; }
+    .ecrans .code { display: inline-block; background: #7b2cbf; color: #fff; border-radius: 4px; padding: 0 6px; font-size: 13px; font-weight: 700; }
+    .flux { width: 100%; max-width: 900px; height: auto; background: #fff; border: 1px solid var(--ligne); border-radius: 8px; }
+    .flux rect { fill: #fff; stroke: var(--accent); stroke-width: 1.5; rx: 6; } .flux .compte rect { stroke: #7b2cbf; }
+    .flux text { font: 13px system-ui, sans-serif; fill: var(--texte); text-anchor: middle; }
+    .flux line, .flux path { stroke: #888; stroke-width: 1.3; fill: none; marker-end: url(#fleche); }
+  </style>
+</head>
+<body>
+<header class="entete"><span class="marque">FLORA<span>2050</span></span><span class="discret">Maquettes IHM · J2 · groupe FA2</span></header>
+<main>
+  <h1>Maquettes IHM</h1>
+  <p>Chaque maquette est <strong>l'écran réel</strong> de l'application, enregistré depuis le site en ligne
+    (<a href="https://sae301-climat.alwaysdata.net">sae301-climat.alwaysdata.net</a>) puis annoté : repères
+    <span class="repere" style="display:inline-flex;min-width:20px;justify-content:center;border-radius:10px;background:#7b2cbf;color:#fff;font-size:12px;font-weight:700">1</span>
+    sur la page, explications dans le panneau de droite. Les maquettes sortent du gabarit Jinja et de la feuille de style
+    de l'application : elles sont donc réalisables avec l'architecture retenue. Les liens mènent d'une maquette à l'autre.</p>
+  <p class="discret">Régénérer : <code>python docs/conception/maquettes/construire.py</code>. Spécification écrite :
+    <code>docs/conception/maquettes-ihm.md</code>. Maquette d'analyse du J1 : <code>02-J1-Analyse/4-Maquette</code>.</p>
+
+  <h2>Navigation</h2>
+  <svg class="flux" viewBox="0 0 900 330" role="img" aria-labelledby="t-flux">
+    <title id="t-flux">Accueil vers résultats, département et fiche commune ; fiche commune vers fiche culture et favoris ; compte depuis l'en-tête.</title>
+    <defs><marker id="fleche" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888" stroke="none"/></marker></defs>
+    <g><a href="E01-accueil.html"><rect x="20" y="40" width="150" height="46"/><text x="95" y="68">E01 Accueil</text></a></g>
+    <g><a href="E01b-resultats.html"><rect x="220" y="40" width="150" height="46"/><text x="295" y="68">E01b Résultats</text></a></g>
+    <g><a href="E02-departement.html"><rect x="430" y="10" width="160" height="46"/><text x="510" y="38">E02 Département</text></a></g>
+    <g><a href="E03-commune.html"><rect x="430" y="100" width="160" height="46"/><text x="510" y="128">E03 Fiche commune</text></a></g>
+    <g><a href="E04-culture.html"><rect x="680" y="100" width="170" height="46"/><text x="765" y="128">E04 Fiche culture</text></a></g>
+    <g><a href="E05-sources.html"><rect x="20" y="150" width="150" height="46"/><text x="95" y="178">E05 Sources</text></a></g>
+    <g class="compte"><a href="E06-connexion.html"><rect x="220" y="250" width="150" height="46"/><text x="295" y="278">E06 Connexion</text></a></g>
+    <g class="compte"><a href="E06b-inscription.html"><rect x="20" y="250" width="150" height="46"/><text x="95" y="278">E06b Inscription</text></a></g>
+    <g class="compte"><a href="E07-compte.html"><rect x="430" y="250" width="160" height="46"/><text x="510" y="278">E07 Mon compte</text></a></g>
+    <g><a href="E08-confidentialite.html"><rect x="680" y="250" width="170" height="46"/><text x="765" y="278">E08 Confidentialité</text></a></g>
+    <line x1="170" y1="63" x2="220" y2="63"/>
+    <path d="M370,55 L430,35"/><path d="M370,72 L430,118"/>
+    <line x1="510" y1="56" x2="510" y2="100"/>
+    <line x1="590" y1="123" x2="680" y2="123"/>
+    <path d="M95,40 C95,0 700,0 760,100"/>
+    <path d="M510,146 C510,200 330,210 300,250"/>
+    <line x1="370" y1="273" x2="430" y2="273"/>
+    <line x1="170" y1="273" x2="220" y2="273"/>
+    <line x1="590" y1="273" x2="680" y2="273"/>
+    <text x="640" y="230" class="discret">favori</text>
+    <path d="M560,250 C580,210 570,170 550,146"/>
+  </svg>
+  <p class="discret">Sur tous les écrans, l'en-tête mène à E01, E05 et E06 (ou E07 si connecté) ; le pied de page mène à E05 et E08.
+    Violet : écrans du compte, facultatifs : tout le site reste utilisable sans compte.</p>
+
+  <h2>Écrans</h2>
+  <ul class="ecrans">
+    <li><span class="code">E01</span> <a href="E01-accueil.html">Accueil et recherche</a><br><span class="discret">Chercher une commune, ou partir d'une culture.</span></li>
+    <li><span class="code">E01b</span> <a href="E01b-resultats.html">Résultats de recherche</a><br><span class="discret">Fiche commune ou carte du département.</span></li>
+    <li><span class="code">E02</span> <a href="E02-departement.html">Département</a><br><span class="discret">Répartition, carte, tableau des communes.</span></li>
+    <li><span class="code">E03</span> <a href="E03-commune.html">Fiche commune</a><br><span class="discret">Verdict, fiabilité, fourchette entre modèles, courbe de semis, déroulé des stades.</span></li>
+    <li><span class="code">E04</span> <a href="E04-culture.html">Fiche culture</a><br><span class="discret">Stades, règles, seuils et leurs sources.</span></li>
+    <li><span class="code">E05</span> <a href="E05-sources.html">Sources et licences</a></li>
+    <li><span class="code">E06</span> <a href="E06-connexion.html">Connexion</a> · <a href="E06b-inscription.html">inscription</a> · <a href="E06c-oubli.html">mot de passe oublié</a></li>
+    <li><span class="code">E07</span> <a href="E07-compte.html">Mon compte</a><br><span class="discret">Favoris, export, suppression (compte fictif).</span></li>
+    <li><span class="code">E08</span> <a href="E08-confidentialite.html">Confidentialité</a></li>
+  </ul>
+
+  <h2>Règles communes</h2>
+  <ul>
+    <li><strong>Verdict</strong> : couleur + icône + mot (✔ Viable, ⚠ À risque, ✖ Non viable, ? Non évaluable). La couleur n'est jamais seule.</li>
+    <li><strong>Incertitude</strong> : toujours une fourchette entre modèles (« de … à … », « n modèles sur 7 »), jamais un chiffre seul ; badge de fiabilité selon la durée de la période.</li>
+    <li><strong>URL</strong> : la commune, la culture et la période sont dans l'URL : une vue se partage, se met en favori, et le bouton retour marche.</li>
+    <li><strong>Accessibilité</strong> (visée WCAG 2.1 AA) : lien d'évitement, titres hiérarchisés, libellés liés aux champs, tableaux avec en-têtes, graphiques <code>role="img"</code> avec description et tableau équivalent, mise en page fluide sans défilement horizontal.</li>
+    <li><strong>Sobriété</strong> : pages rendues côté serveur, sans framework JavaScript ; les graphiques sont du SVG généré par le gabarit.</li>
+  </ul>
+</main>
+</body>
+</html>

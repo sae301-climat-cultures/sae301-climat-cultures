@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blé tendre d&#39;hiver (candidat) · FLORA2050</title>
+  <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="maquette.css">
+</head>
+<body class="maquette">
+<div class="bandeau-maquette"><a href="index.html">Maquettes IHM</a> · <strong>E04 · Fiche culture</strong><span><a href="E03-commune.html">← E03</a> <a href="E05-sources.html">E05 →</a></span></div>
+  <a class="evitement" href="#contenu">Aller au contenu</a>
+  <header class="entete">
+    <a class="marque" href="E01-accueil.html">FLORA<span>2050</span></a>
+    <nav aria-label="Navigation principale">
+      <a href="E01-accueil.html">Rechercher une commune</a>
+      <a href="E05-sources.html">Sources et licences</a>
+      <a href="E06-connexion.html">Se connecter</a>
+    </nav>
+  </header>
+  <main id="contenu">
+    
+<span class="repere" aria-hidden="true">1</span><h1>Blé tendre d&#39;hiver (candidat)</h1>
+
+
+  
+  
+  
+  
+  
+  
+  <p class="avertissement" role="note"><strong>Moins précis :</strong> ce verdict ne prend pas en compte le manque d&#39;eau (sécheresse), faute de seuil publié pour cette culture. Une commune peut donc paraître plus favorable qu'elle ne l'est.</p>
+  
+
+
+
+<p class="alerte" role="note"><strong>Référentiel en relecture.</strong> Les valeurs ci-dessous viennent des sources citées, mais l'équipe ne les a pas encore toutes relues : elles ne sont pas présentées comme sourcées.</p>
+<ul class="faits">
+  <li>Semis d&#39;automne, de début octobre à fin novembre ; variété : non choisi (modèle régional Ouest).</li>
+  <li>Développement compté en degrés-jours au-dessus de 0.0 °C, plafonnés à 25.0 °C (méthode PLAFOND).</li>
+  <li>Source : <a href="https://umr1095.clermont.hub.inrae.fr/content/download/5480/71978?version=1" rel="noopener">INRAE Clermont-Ferrand (UMR 1095), « Étude d&#39;une longue série de données météo » : épiaison à 1620 dj depuis le semis (Étoile de Choisy, 2012), floraison = épiaison + 145 dj, maturité = épiaison + 780 dj ; ARVALIS, « Blé tendre : le stade épi 1 cm approche » (2022) : « Les besoins varient de 650°C à 1250°C (base 0°C) » ; ARVALIS, « Céréales à paille et canicule » : « La maturité physiologique est atteinte vers 780°Cj après l&#39;épiaison ». Supposé : épi 1 cm au milieu de la fourchette ARVALIS 650-1250 (950) ; épiaison 1620 depuis le semis = valeur d&#39;Étoile de Choisy (la plus haute somme observée à Clermont), sans le frein de vernalisation et de photopériode que la source ajoute ; maturité = épiaison + 780 (ARVALIS, plage 700-850) ; stade 2 nœuds non sourcé, donc fusionné dans la montaison ; durée maximale ; plage de semis « octobre-novembre » (relevé J1)</a> · relu le 2026-12-04.</li>
+</ul>
+
+<span class="repere" aria-hidden="true">2</span><section class="stade">
+  <h2>1. Semis à épi 1 cm <span class="discret">· atteint après 950 degrés-jours · BBCH 0–30</span></h2>
+  
+  <table>
+    <thead><tr><th scope="col">Règle</th><th scope="col">Contrainte</th><th scope="col">Toléré par stade</th><th scope="col">Effet</th><th scope="col">Source</th></tr></thead>
+    <tbody><tr>
+      <td>GEL <span class="discret">(froid)</span></td>
+      <td>jours où t_min &lt;= -10.0</td>
+      <td>3.0 jours</td>
+      <td>pénalise le rendement</td>
+      <td><a href="https://doi.org/10.57745/FDPIXY" rel="noopener">Seuil du jour : Gawinowski et al., variétés de blé dans STICS (tgel…,...</a>
+        <span class="discret">· contradictoire · en relecture</span></td>
+    </tr><tr>
+      <td>GEL_LETAL <span class="discret">(froid)</span></td>
+      <td>jours où t_min &lt;= -25.0</td>
+      <td>0.5 jours</td>
+      <td>peut tuer la culture</td>
+      <td><a href="https://doi.org/10.57745/FDPIXY" rel="noopener">Seuil du jour : Gawinowski et al., variétés de blé dans STICS (tgel…,...</a>
+        <span class="discret">· unique · en relecture</span></td>
+    </tr></tbody>
+  </table>
+  
+</section>
+
+<section class="stade">
+  <h2>2. Épi 1 cm à épiaison <span class="discret">· atteint après 670 degrés-jours · BBCH 30–55</span></h2>
+  
+  <table>
+    <thead><tr><th scope="col">Règle</th><th scope="col">Contrainte</th><th scope="col">Toléré par stade</th><th scope="col">Effet</th><th scope="col">Source</th></tr></thead>
+    <tbody><tr>
+      <td>GEL_MONTAISON <span class="discret">(froid)</span></td>
+      <td>jours où t_min &lt;= -4.0</td>
+      <td>0.5 jours</td>
+      <td>pénalise le rendement</td>
+      <td><a href="https://www.arvalis.fr/infos-techniques/ble-tendre-le-stade-epi-1-cm-approche" rel="noopener">Seuil du jour : ARVALIS, Blé tendre : le stade épi 1 cm approche (2022). la...</a>
+        <span class="discret">· verifiee · en relecture</span></td>
+    </tr></tbody>
+  </table>
+  
+</section>
+
+<section class="stade">
+  <h2>3. Épiaison à maturité physiologique <span class="discret">· atteint après 780 degrés-jours · BBCH 55–89</span></h2>
+  
+  <table>
+    <thead><tr><th scope="col">Règle</th><th scope="col">Contrainte</th><th scope="col">Toléré par stade</th><th scope="col">Effet</th><th scope="col">Source</th></tr></thead>
+    <tbody><tr>
+      <td>ECHAUDAGE <span class="discret">(chaleur)</span></td>
+      <td>jours où t_max &gt; 25.0</td>
+      <td>19.0 jours</td>
+      <td>pénalise le rendement</td>
+      <td><a href="https://www.ocl-journal.org/fr/articles/ocl/pdf/2008/05/ocl2008155p332.pdf" rel="noopener">Seuil du jour : Gate, Blondlot, Gouache, Deudon, Vignier (ARVALIS), OCL vol....</a>
+        <span class="discret">· verifiee · en relecture</span></td>
+    </tr><tr>
+      <td>CYCLE_LONG <span class="discret">(cycle trop long)</span></td>
+      <td>durée du semis à la maturité</td>
+      <td>286.0 jours</td>
+      <td>pénalise le rendement</td>
+      <td>Durée du semis à la maturité dépassée par un cycle sur dix en 1991-2020...
+        <span class="discret">· non trouvee · en relecture</span></td>
+    </tr><tr>
+      <td>GEL_FLORAISON <span class="discret">(froid)</span></td>
+      <td>jours où t_min &lt;= -4.5</td>
+      <td>0.5 jours</td>
+      <td>pénalise le rendement</td>
+      <td><a href="https://doi.org/10.57745/FDPIXY" rel="noopener">Seuil du jour : Gawinowski et al., variétés de blé dans STICS (tgel…,...</a>
+        <span class="discret">· contradictoire · en relecture</span></td>
+    </tr></tbody>
+  </table>
+  
+</section>
+
+
+  </main>
+  <footer class="pied">
+    <p><strong>Projection, pas prévision.</strong> Chaque saison est simulée par un modèle de climat : elle est
+      plausible, elle n'annonce pas l'année réelle.</p>
+    <p>Données climatiques : <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a>, à partir du programme CMIP6, modifiées (cycles simulés et verdicts calculés par FLORA2050) · <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" rel="noopener">CC BY 4.0</a> · scénario HighResMIP, proche
+      du RCP 8.5 · <a href="E05-sources.html">toutes les sources</a> · <a href="E08-confidentialite.html">Confidentialité</a></p>
+    <p>SAÉ 3.01 · BUT Informatique · IUT de Créteil-Vitry · groupe FA2</p>
+  </footer>
+<aside class="notes-maquette" aria-label="Notes de maquette"><h2>E04 · Fiche culture</h2><ol><li><span class="repere">1</span> <strong>Fiche culture</strong><br>Saison de semis, fenêtre, base et plafond des degrés-jours, source. Bandeau si le référentiel est en relecture.</li><li><span class="repere">2</span> <strong>Règles par stade</strong><br>Chaque contrainte : seuil, tolérance par stade, effet (tue ou pénalise) et lien vers sa source. C'est la transparence du verdict.</li></ol></aside>
+</body>
+</html>

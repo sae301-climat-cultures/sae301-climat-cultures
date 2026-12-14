@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "main/_precision.html" import avertir_precision %}
+{% block titre %}{{ cu.nom }}{% endblock %}
+{% block contenu %}
+<h1>{{ cu.nom }}</h1>
+{{ avertir_precision(precision) }}
+{% if cu.est_test %}<p class="alerte" role="note"><strong>Référentiel en relecture.</strong> Les valeurs ci-dessous viennent des sources citées, mais l'équipe ne les a pas encore toutes relues : elles ne sont pas présentées comme sourcées.</p>{% endif %}
+<ul class="faits">
+  <li>Semis {{ 'd\'automne' if cu.saison == 'HIVER' else 'de printemps' }}, {{ fenetre(cu.semis_min, cu.semis_max) }} ; variété : {{ cu.type_varietal }}.</li>
+  <li>Développement compté en degrés-jours au-dessus de {{ cu.t_base }} °C{% if cu.t_plafond %}, plafonnés à {{ cu.t_plafond }} °C{% endif %} (méthode {{ cu.methode_dj }}).</li>
+  <li>Source : {% if cu.source_url %}<a href="{{ cu.source_url }}" rel="noopener">{{ cu.source_ref }}</a>{% else %}{{ cu.source_ref }}{% endif %}{% if cu.verifie_par %} · relu le {{ cu.date_verif }}{% endif %}.</li>
+</ul>
+{% for s in stades %}
+<section class="stade">
+  <h2>{{ s.ordre }}. {{ s.nom_stade }} <span class="discret">· atteint après {{ s.dj_passage|round|int }} degrés-jours{% if s.bbch_debut is not none %} · BBCH {{ s.bbch_debut }}–{{ s.bbch_fin }}{% endif %}</span></h2>
+  {% if s.regles %}
+  <table>
+    <thead><tr><th scope="col">Règle</th><th scope="col">Contrainte</th><th scope="col">Toléré par stade</th><th scope="col">Effet</th><th scope="col">Source</th></tr></thead>
+    <tbody>{% for r in s.regles %}<tr>
+      <td>{{ r.code }} <span class="discret">({{ r.famille|famille }})</span></td>
+      <td>{% if r.agregat == 'duree_cycle' %}durée du semis à la maturité{% else %}jours où {{ r.variable }} {{ r.comparateur }} {{ r.seuil_jour }}{% if r.agregat == 'cumul' %} (cumul){% elif r.agregat == 'max_consecutifs' %} (consécutifs){% endif %}{% endif %}</td>
+      <td>{{ r.seuil_stade|round(1) }}{% if r.agregat in ('nb_jours', 'max_consecutifs', 'duree_cycle') %} jours{% endif %}</td>
+      <td>{{ 'peut tuer la culture' if r.eliminatoire else 'pénalise le rendement' }}</td>
+      <td>{% if r.source_url %}<a href="{{ r.source_url }}" rel="noopener">{{ r.source_ref|truncate(80) }}</a>{% else %}{{ r.source_ref|truncate(80) }}{% endif %}
+        <span class="discret">· {{ r.statut_source|lower|replace('_', ' ') }}{% if r.est_test %} · en relecture{% elif r.verifie_par %} · relu{% endif %}</span></td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="discret">Aucune contrainte climatique à ce stade.</p>{% endif %}
+</section>
+{% endfor %}
+{% endblock %}

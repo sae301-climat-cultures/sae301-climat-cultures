@@ -216,3 +216,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# FLORA2050 : cache des appels API et séries téléchargées (régénérables)
+cache/
+data/series/

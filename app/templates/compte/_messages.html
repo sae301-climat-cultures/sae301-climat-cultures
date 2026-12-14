@@ -1,0 +1,3 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for cat, m in messages %}<p class="message {{ cat }}" role="{{ 'alert' if cat == 'erreur' else 'status' }}">{{ m }}</p>{% endfor %}
+{% endwith %}
