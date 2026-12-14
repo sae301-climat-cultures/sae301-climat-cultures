@@ -1,5 +1,5 @@
 :root { --fond: #fbfaf6; --texte: #1f2a1f; --discret: #5b6457; --accent: #2f6b3a; --ligne: #d9dccf;
-  --viable: #2e7d32; --risque: #b26a00; --non-viable: #b3261e; --non-evaluable: #6b6b6b; }
+  --viable: #2e7d32; --risque: #9c5d00; --non-viable: #b3261e; --non-evaluable: #6b6b6b; }
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--texte); background: var(--fond); }
 a { color: var(--accent); }
@@ -13,7 +13,7 @@ h1 { font-size: 28px; line-height: 1.2; } h2 { font-size: 20px; margin-top: 32px
 .pied { border-top: 1px solid var(--ligne); padding: 16px 24px; color: var(--discret); font-size: 14px; max-width: 980px; margin: 0 auto; }
 .recherche, .choix { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; margin: 16px 0; }
 .choix label { display: flex; flex-direction: column; font-size: 14px; }
-input, select, button { font: inherit; padding: 6px 10px; border: 1px solid #b9bfae; border-radius: 6px; background: #fff; }
+input, select, button { font: inherit; padding: 6px 10px; border: 1px solid #7d8573; border-radius: 6px; background: #fff; }
 button { background: var(--accent); color: #fff; border-color: var(--accent); cursor: pointer; }
 .recherche label { width: 100%; font-weight: 600; } .recherche input { flex: 1; min-width: 220px; }
 .resultats, .bilan, .repartition, .cartes-culture { list-style: none; padding: 0; } .resultats li, .bilan li, .cartes-culture li { padding: 4px 0; }
@@ -44,3 +44,10 @@ button.lien { background: none; border: none; color: var(--accent); text-decorat
 button.secondaire { background: #fff; color: var(--accent); } button.danger { background: var(--non-viable); border-color: var(--non-viable); }
 .message { padding: 8px 12px; border-radius: 6px; } .message.erreur { background: #fdecea; color: var(--non-viable); } .message.info { background: #e8f3ea; }
 .avertissement { background: #fff4e0; border-left: 4px solid #c77700; padding: 8px 12px; border-radius: 4px; }
+/* Petits écrans (recette M-8, 11/12/2026) : rien ne déborde ; un tableau trop large défile seul, la page non. */
+@media (max-width: 640px) {
+  main { padding: 16px; } .entete { padding: 10px 16px; gap: 8px 16px; } .entete nav { flex-wrap: wrap; gap: 8px 16px; }
+  h1 { font-size: 24px; overflow-wrap: anywhere; }
+  table { display: block; overflow-x: auto; }
+  .choix label, .choix select { max-width: 100%; } .choix select { width: 100%; }
+}

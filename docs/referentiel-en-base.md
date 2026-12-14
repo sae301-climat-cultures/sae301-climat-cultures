@@ -55,6 +55,9 @@ WHERE c.nom LIKE 'Maïs%' ORDER BY s.ordre, r.code;
 Les onze règles sont listées avec leurs sources, désaccords et suppositions dans
 `regles_candidates.csv` (dépôt FLORA-Data, `reference/referentiel/candidat/`).
 
+Les seuils recherchés pour les 10 cultures, avec leurs sources, sont dans `docs/data/seuils-toutes-cultures/`.
+Ils ne sont pas chargés en base.
+
 ## À lire avant de s'en servir
 
 1. **`seuil_stade` est calculé, pas sourcé.** C'est la valeur dépassée par un cycle sur dix en 1991-2020 (climat
