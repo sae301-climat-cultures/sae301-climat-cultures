@@ -9,7 +9,7 @@ import requests
 
 URL = "https://climate-api.open-meteo.com/v1/climate"
 
-COMMUNE = {"id_commune": "77288", "nom": "Melun", "lat": 48.54, "lon": 2.66}
+COMMUNE = {"id_commune": "77000", "nom": "Melun", "lat": 48.54, "lon": 2.66}
 
 def lire_communes():
     COMMUNES = []
@@ -61,6 +61,7 @@ VARIABLES_APPEL = list(CONTRAT.values())
 
 CACHE_DIR = os.path.join("data", "cache")
 SORTIE_DIR = "sortie"
+ERREUR_DIR = os.path.join("data", "erreurs")
 
 
 def empreinte(params):
@@ -69,6 +70,8 @@ def empreinte(params):
 
 def appeler(modele, commune=COMMUNE):
     """Retourne (data, depuis_cache, temps_s, code_http)."""
+    essais=0
+    succes=False
     params = {
         "latitude": commune["lat"],
         "longitude": commune["lon"],
@@ -77,6 +80,8 @@ def appeler(modele, commune=COMMUNE):
         "models": modele,
         "daily": ",".join(VARIABLES_APPEL),
         "timezone": "Europe/Paris",
+        "cell_selection":"land",
+        "disable_bias_correction":False 
     }
     chemin = os.path.join(CACHE_DIR, empreinte(params) + ".json")
     if os.path.exists(chemin):
@@ -84,10 +89,20 @@ def appeler(modele, commune=COMMUNE):
             return json.load(f), True, 0.0, None
 
     t0 = time.time()
-    rep = requests.get(URL, params=params, timeout=30)
-    duree = time.time() - t0
-    if rep.status_code == 429:
-        raise SystemExit("HTTP 429 : quota journalier atteint. Arretez, reessayez demain.")
+    while essais<3 and succes==False:
+        essais+=1
+        rep = requests.get(URL, params=params, timeout=30)
+        duree = time.time() - t0
+        if duree>30:
+            break
+        if rep.status_code == 429:
+            raise SystemExit("HTTP 429 : quota journalier atteint. Arretez, reessayez demain.")
+        elif rep.status_code>400 and rep.status_code<500  :
+            raise SystemExit("Erreur 400")
+        if rep.status_code==200 :
+            succes=True
+        time.sleep(2**essais) #attente deux fois plus longue pour chaque nouvel essai (max 3)
+
     rep.raise_for_status()
     data = rep.json()
     with open(chemin, "w", encoding="utf-8") as f:
@@ -150,25 +165,28 @@ def analyser(data, modele, lignes):
 def main(commune_id):
     os.makedirs(CACHE_DIR, exist_ok=True)
     os.makedirs(SORTIE_DIR, exist_ok=True)
-
+    os.makedirs(ERREUR_DIR, exist_ok=True)
+    erreur=None
     if id_dans_communes(commune_id) == None:
         raise IndexError("Cet id est invalide : Cette commune ne fait pas partie des communes traitées dans cette version de l'application.")
     resultats, series, meta_appels = {}, {}, {}
+    commune=id_dans_communes(commune_id)
     for modele, famille in MODELES.items():
         print(f"-> {modele} ({famille}) ...", end=" ", flush=True)
         try:
             data, cache, duree, code = appeler(modele,commune)
         except Exception as e:
             print(f"ERREUR : {e}")
-            meta_appels[modele] = f"erreur : {e}"
+            erreur=e
             continue
         lignes = nettoyer(data, modele)
         series[modele] = {"famille": famille, "serie": lignes}
         resultats[modele] = analyser(data, modele, lignes)
+        if erreur : resultats[modele]["erreur"] = erreur # s'il y a une erreur on la journalise
         meta_appels[modele] = "cache" if cache else f"HTTP {code} en {duree:.2f}s"
         print(meta_appels[modele])
         if not cache:
-            time.sleep(1)
+            time.sleep(2) 
 
     # ---------- JSON propre ----------
     propre = {
@@ -188,11 +206,14 @@ def main(commune_id):
     }
     with open(os.path.join(SORTIE_DIR, "serie_melun_2049.json"), "w", encoding="utf-8") as f:
         json.dump(propre, f, ensure_ascii=False, indent=2)
+    with open(os.path.join(ERREUR_DIR, "test_ereur"), "w", encoding="utf-8") as f:
+        json.dump(resultats, f, ensure_ascii=False, indent=2)
+        print("ça marche")
 
 
     print("\nFichier genere dans ./sortie/ :")
     print(" - serie_melun_2049.json")
 
 
-# if __name__ == "__main__":
-#     main()
+if __name__ == "__main__":
+    main("77000");
