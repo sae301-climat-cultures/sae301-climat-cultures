@@ -161,7 +161,6 @@ def analyser(data, modele, lignes):
         "jours_sup30": sum(1 for t in tmax if t > 30),
     }
 
-
 def main(commune_id):
     os.makedirs(CACHE_DIR, exist_ok=True)
     os.makedirs(SORTIE_DIR, exist_ok=True)
