@@ -88,7 +88,7 @@ Le nombre de tables ne pèse rien. Ce qui compte, c'est le nombre de **lignes** 
 | Île-de-France + Gers | 171 Mo |
 | France entière | ≈ 3,9 Go |
 
-L'offre gratuite d'AlwaysData est limitée à 1 Go, fichiers et base ensemble. Le MVP y tient largement. Pour la France entière, on prend une offre plus grande au lieu de réduire les tables : on garde ainsi le détail par modèle (décision E6, [`decision-perimetre-mvp.md`](decision-perimetre-mvp.md)).
+L'offre gratuite d'AlwaysData est limitée à 1 Go, fichiers et base ensemble. Le MVP y tient largement. Pour la France entière, la base passe dans le cloud (le site reste sur AlwaysData) au lieu de réduire les tables : on garde ainsi le détail par modèle (décision E6, [`decision-perimetre-mvp.md`](decision-perimetre-mvp.md)).
 
 ## 2. Pourquoi un dossier `app/` et un fichier `wsgi.py` à côté
 

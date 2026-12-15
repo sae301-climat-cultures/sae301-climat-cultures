@@ -1,7 +1,7 @@
 # Architecture applicative — FLORA2050
 
 > SAÉ 3.01 · Groupe FA2 · J2 · 20/11/2026
-> **Périmètre : MVP simple dans l'offre gratuite, puis la France** (décision E6 du 14/12/2026, [`decision-perimetre-mvp.md`](decision-perimetre-mvp.md)). Ce qui est marqué « après MVP » décrit la suite, pas le livrable.
+> **Périmètre : le MVP tout sur AlwaysData, puis la version complète avec les données dans le cloud et le site sur AlwaysData** (décision E6 des 14 et 15/12/2026, [`decision-perimetre-mvp.md`](decision-perimetre-mvp.md)). Ce qui est marqué « après MVP » décrit la suite, pas le livrable.
 > Reprend l'architecture du document d'analyse du J1 et l'adapte au modèle phénologique (`contratInterface.md`, `noteConception.md`).
 
 ## 1. Vue d'ensemble
@@ -34,7 +34,7 @@ Deux chaînes séparées (le service FLORA-Data du §3.4, dans son propre dépô
 | Couche | Choix | Justification |
 |---|---|---|
 | Back | Python 3 + Flask | Léger, compatible avec les 256 Mo de RAM d'AlwaysData. Kit de démarrage du prof. Même langage que le moteur DATA : intégration sans traduction. |
-| Base | PostgreSQL, schéma en étoile, 6 périodes précalculées | **171 Mo** pour l'Île-de-France et le Gers (mesuré le 11/12/2026), dans l'offre gratuite d'AlwaysData de **1 Go** (fichiers et base). La France fait 3,9 Go : elle attend une offre plus grande (décision E6). |
+| Base | PostgreSQL, schéma en étoile, 6 périodes précalculées | **171 Mo** pour l'Île-de-France et le Gers (mesuré le 11/12/2026), dans l'offre gratuite d'AlwaysData de **1 Go** (fichiers et base). La France fait 3,9 Go : elle ira dans une base PostgreSQL dans le cloud, lue par le même site (décision E6). |
 | Accès aux données | SQLAlchemy (déjà en place dans `app/config.py`), pilote psycopg. Requêtes du schéma en étoile **écrites à la main** avec `text()` et des paramètres liés. ORM possible pour les tables applicatives (compte, favoris). | On garde l'outillage de l'équipe tout en écrivant et en expliquant nous-mêmes les jointures en étoile, qui sont évaluées. Les paramètres liés empêchent l'injection SQL. |
 | Front | Jinja (rendu serveur) + CSS + JS natif | Pas de chaîne de build, HTML sémantique accessible, moins de surface d'attaque. |
 | Graphiques | Chart.js | Points, barres d'erreur, bandes (fourchettes). Chaque graphique est doublé d'un tableau pour l'accessibilité. |
@@ -60,7 +60,7 @@ Deux chaînes séparées (le service FLORA-Data du §3.4, dans son propre dépô
 Pourquoi :
 - plusieurs communes partagent le même point : calculer par commune referait le même calcul plusieurs fois et dupliquerait les lignes (≈ 500 communes pour ≈ 60 points dans le 77, à vérifier) ;
 - le volume de `fact_stade` est divisé d'autant, ce qui garde la base petite : 171 Mo pour les 1 724 communes du MVP en ligne ;
-- le passage à la France entière ne change rien au code : le département reste un paramètre, il faut seulement plus de place (3,9 Go, décision E6).
+- le passage à la France entière ne change rien au code : le département reste un paramètre, il faut seulement une base plus grande, dans le cloud (3,9 Go, décision E6).
 
 ### 3.2 Le moteur phénologique est un module isolé
 
@@ -115,7 +115,7 @@ Règles :
 - **les réponses à la demande sont mises en cache** : même requête, même réponse, sans recalcul ;
 - **sécurité** : paramètres validés contre la liste des points, des simulations et des cultures connus, limite de débit par client, pas de chemin de fichier construit à partir d'une saisie, accès en lecture seule aux séries.
 
-**Hébergement : décision E6 du 14/12/2026, qui remplace le budget de 2 Go de C5.** L'application et la base (faits précalculés, référentiel des seuils) sont sur AlwaysData, en offre gratuite (1 Go, 256 Mo de RAM), avec la zone du MVP. La France demandera une offre plus grande. Ce qui reste en local, c'est uniquement l'API FLORA-Data (séries climatiques accumulées, moteur et calcul du précalcul), pour les données qu'on ne trouve pas en ligne (décision E1 rectifiée le 10/12/2026).
+**Hébergement : décision E6 du 14/12/2026, qui remplace le budget de 2 Go de C5.** L'application et la base (faits précalculés, référentiel des seuils) sont sur AlwaysData, en offre gratuite (1 Go, 256 Mo de RAM), avec la zone du MVP. Dans la phase complète, la base passe dans le cloud (offre gratuite, région de l'Union européenne) et le site reste sur AlwaysData ; l'API FLORA-Data y rejoint la base au palier 2. Ce qui reste en local, c'est uniquement l'API FLORA-Data (séries climatiques accumulées, moteur et calcul du précalcul), pour les données qu'on ne trouve pas en ligne (décision E1 rectifiée le 10/12/2026).
 
 Dans tous les cas, l'application reste utilisable sans le service : les périodes de 30 et 10 ans sont en base.
 
@@ -187,7 +187,7 @@ Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` =
 |---|---|---|
 | Quota API | Série du 1990-07-01 au 2050-12-31 (≈ 22 100 jours), soit ≈ 1 580 appels pondérés par point × modèle. Pour ≈ 60 points × 7 modèles : **≈ 660 000 appels pondérés**, une seule fois, puis tout vient du cache. | Avec la clé de l'équipe (≈ 5 M/mois) : OK. Sans clé : hors de portée. Pour la France entière : millions d'appels, donc **sources téléchargeables** obligatoires (§3.4). |
 | Calcul | ≈ 60 points × 3 cultures × 7 modèles × ≈ 10 dates × 60 campagnes ≈ 760 000 cycles. Les périodes réutilisent les mêmes cycles. | Quelques minutes en local avec numpy. Hors serveur web. |
-| Base | Île-de-France et Gers : 171 Mo, dont ≈ 700 000 lignes dans `fact_stade` (mesuré) | Compatible avec 1 Go. France : 3,9 Go, incompatible avec l'offre gratuite (décision E6). |
+| Base | Île-de-France et Gers : 171 Mo, dont ≈ 700 000 lignes dans `fact_stade` (mesuré) | Compatible avec 1 Go. France : 3,9 Go, incompatible avec l'offre gratuite d'AlwaysData, donc base dans le cloud (décision E6). |
 | RAM serveur | Flask + SQLAlchemy, sans calcul | Compatible avec 256 Mo. |
 | Temps de page | `SELECT` indexés sur les clés de faits | Cible < 1 s par requête, < 3 s par page. |
 
@@ -196,6 +196,8 @@ Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` =
 | Risque | Parade |
 |---|---|
 | Le référentiel par stades n'est pas prêt à temps | Le moteur et l'application avancent sur un référentiel de test, marqué comme tel, sans jamais l'afficher comme sourcé. |
-| La base et les fichiers dépassent 1 Go | Ne publier que la zone du MVP, relever la taille après chaque chargement. La France attend une offre plus grande (décision E6). |
+| La base et les fichiers dépassent 1 Go | Ne publier que la zone du MVP, relever la taille après chaque chargement. La France ira dans une base dans le cloud (décision E6). |
+| Phase complète : AlwaysData gratuit ne peut pas joindre une base extérieure | À tester en SSH avant le palier 1. Sinon : base France réduite (≈ 0,6 Go) ou accord du prof pour une autre solution. |
+| Phase complète : la base dans le cloud est exposée | TLS, port ouvert aux seules adresses d'AlwaysData et de l'équipe, secrets en variables d'environnement. |
 | Contours GeoJSON trop lourds pour la carte | Simplifier les géométries (mapshaper) et servir un fichier statique par département. |
 | Dérive entre le moteur et le contrat | Tests pytest écrits à partir des exemples de noteConception §4. Toute modification du contrat passe par une nouvelle version. |
