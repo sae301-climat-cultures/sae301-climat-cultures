@@ -1,11 +1,11 @@
 # Document de conception · FLORA2050 · SAÉ 3.01 · Groupe FA2 · Jalon J2
 
-> Assemblé le 14/12/2026 depuis le commit `1d311c0` par `scripts/assembler_conception.py`.
+> Assemblé le 15/12/2026 depuis le commit `2d90067` par `scripts/assembler_conception.py`.
 > Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.
 
 ## Sommaire
 
-1. [Périmètre : un MVP simple, puis la France](#partie-1)
+1. [Périmètre : le MVP sur AlwaysData, puis le cloud](#partie-1)
 2. [Architecture applicative](#partie-2)
 3. [Moteur phénologique, lecture multi-échelle et scoring](#partie-3)
 4. [Contrat d'interface DEV ↔ DATA](#partie-4)
@@ -21,22 +21,22 @@
 
 <a id="partie-1"></a>
 
-# 1. Périmètre : un MVP simple, puis la France
+# 1. Périmètre : le MVP sur AlwaysData, puis le cloud
 
 *Source : `docs/conception/decision-perimetre-mvp.md`*
 
-> SAÉ 3.01 · FLORA2050 · groupe FA2 · décision **E6** du 14/12/2026 (Lord, dans la ligne de la réunion d'équipe)
+> SAÉ 3.01 · FLORA2050 · groupe FA2 · décision **E6** du 14/12/2026, complétée le 15/12/2026 (Lord, dans la ligne de la réunion d'équipe)
 > En cas d'écart sur le périmètre ou l'hébergement, ce document l'emporte sur les autres documents de conception.
 
 ### 1. La décision
 
-1. **On livre d'abord un MVP simple, qui tient dans l'offre gratuite d'AlwaysData** (1 Go, fichiers et base ensemble).
-2. **La France vient ensuite, avec une offre plus grande.** On ne complique pas le MVP pour faire entrer la France dans 1 Go.
-3. **Le code ne change pas entre les deux.** Le département est un paramètre : passer à l'échelle, c'est charger plus de données.
+1. **Phase MVP : tout sur AlwaysData**, dans l'offre gratuite (1 Go, fichiers et base ensemble). Le site, la base et les résultats sont au même endroit.
+2. **Phase complète : les données dans le cloud, le site reste sur AlwaysData.** La base de la France et, plus tard, l'API FLORA-Data vont chez un fournisseur cloud gratuit. Le site, lui, ne bouge pas.
+3. **Le code des pages ne change pas entre les deux.** Le département est un paramètre, et la base ne change que d'adresse (`DATABASE_URL`).
 
 C'est ce que le document d'analyse annonçait au J1 : « on fait fonctionner la chaîne complète sur un seul département, le 77, puis on passe à l'échelle de la France ».
 
-### 2. Le MVP
+### 2. Phase MVP
 
 | Sujet | Choix |
 |---|---|
@@ -46,7 +46,7 @@ C'est ce que le document d'analyse annonçait au J1 : « on fait fonctionner la 
 | Source climatique | **Open-Meteo seul**, 7 modèles gardés un par un |
 | Scénario | Un seul, HighResMIP (proche du RCP8.5), **nommé à côté du verdict** |
 | Périodes | 6, précalculées : 2011-2020, 2021-2030, 2031-2040, 2041-2050, 1991-2020, 2021-2050 |
-| Hébergement | Application et base PostgreSQL sur AlwaysData, offre gratuite |
+| Hébergement | **Tout sur AlwaysData**, offre gratuite : application, base PostgreSQL, comptes |
 | Taille de la base | **171 Mo** mesurés le 11/12/2026 |
 
 **Fonctionnalités du MVP** : F1 à F5, comme au J1.
@@ -61,9 +61,7 @@ C'est ce que le document d'analyse annonçait au J1 : « on fait fonctionner la 
 
 Ce qui est déjà fait au-delà (recherche de commune, comptes et favoris, accord entre modèles) **reste en ligne**. Ce sont des plus, pas des conditions de livraison.
 
-**Écart avec le J1** : l'objectif « 2 cultures non cultivées aujourd'hui dans le 77 » sort du MVP. Il dépend de seuils sourcés et reviendra avec les autres cultures (§4).
-
-### 3. Comment le MVP fonctionne
+**Écart avec le J1** : l'objectif « 2 cultures non cultivées aujourd'hui dans le 77 » sort du MVP. Il dépend de seuils sourcés et revient avec les autres cultures (§4).
 
 ```mermaid
 flowchart LR
@@ -78,66 +76,110 @@ flowchart LR
 ```
 
 - **Tout est précalculé.** Une page ne fait que lire la base : ni appel à Open-Meteo, ni appel à FLORA-Data, ni simulation.
-- **Le site en ligne ne dépend pas du poste de l'équipe.** FLORA-Data ne sert qu'à préparer les résultats.
+- **Le site ne dépend pas du poste de l'équipe.** FLORA-Data ne sert qu'à préparer les résultats : poste éteint, le site marche.
 - **Le détail par modèle est conservé**, car des fonctionnalités servent à comparer les modèles.
 
-### 4. Le passage à l'échelle
+### 3. Phase complète
 
-| Palier | Contenu | Base | Hébergement |
+```mermaid
+flowchart LR
+    subgraph L["Poste de l'équipe"]
+        P["Moteur et précalcul<br/>(FLORA-Data)"]
+    end
+    subgraph C["Cloud, offre gratuite"]
+        B[("PostgreSQL<br/>France entière")]
+        API["API FLORA-Data<br/>+ séries (palier 2)"]
+    end
+    subgraph A["AlwaysData"]
+        W["Application Flask"]
+    end
+    P -- "résultats de la France" --> B
+    W -- "SQL, chiffré" --> B
+    W -. "période libre, saison simulée (palier 2)" .-> API
+    W --> N["Navigateur"]
+```
+
+| Où | Quoi |
+|---|---|
+| **AlwaysData** | Le site seul : code Flask, pages, déploiement continu. Rien ne change pour lui. |
+| **Cloud** | La base PostgreSQL de la France, comptes compris. Au palier 2, l'API FLORA-Data et ses séries Parquet (11 Go pour Open-Meteo), pour ce qui ne peut pas être précalculé. |
+| **Poste de l'équipe** | Le précalcul, comme aujourd'hui. Le site ne l'appelle jamais. |
+
+**Pourquoi le site lit la base directement, sans passer par l'API** : les pages sont déjà écrites en SQL et mesurées (63 ms pour le verdict de toute la France). Il suffit de changer `DATABASE_URL`. Passer par l'API obligerait à réécrire chaque page en appels HTTP.
+
+**Paliers**
+
+| Palier | Contenu | Base | Où |
 |---|---|---|---|
-| **0. MVP** | 77 promis, Île-de-France et Gers en ligne, 3 cultures | 171 Mo (mesuré) | AlwaysData gratuit, 1 Go |
-| **1. France** | 34 746 communes, 3 cultures, mêmes pages | 3,9 Go (mesuré en local) | offre plus grande |
-| **2. Plus de fonctions** | Animation an par an, curseur d'année, scénarios DRIAS, autres cultures, période libre, saison simulée | environ 10 Go avec 10 cultures (estimé, à 50 % près) | offre plus grande |
+| **0. MVP** | 77 promis, Île-de-France et Gers en ligne, 3 cultures | 171 Mo (mesuré) | tout sur AlwaysData |
+| **1. France** | 34 746 communes, 3 cultures, mêmes pages | 3,9 Go (mesuré sur le poste de l'équipe) | site sur AlwaysData, base dans le cloud |
+| **2. Plus de fonctions** | Animation an par an, curseur d'année, scénarios DRIAS, autres cultures, période libre, saison simulée | environ 10 Go avec 10 cultures (estimé, à 50 % près) | site sur AlwaysData, base et API dans le cloud |
 
-Offre envisagée : AlwaysData 50 Go, environ 5 € HT par mois en paiement annuel (prix relevé en décembre 2026, à revérifier). On reste chez le même hébergeur, donc le déploiement ne change pas.
+**Fournisseur** (offres relevées le 15/12/2026, à revérifier à l'inscription) :
 
-**On passe au palier 1 quand ces quatre conditions sont réunies :**
+| Offre | Ce qu'elle donne | Limites |
+|---|---|---|
+| **Azure for Students** (premier choix pour la base) | PostgreSQL géré, 32 Go de stockage, 12 mois gratuits, sans carte bancaire | S'arrête après 12 mois ; une machine pour l'API est plus juste en mémoire |
+| **Oracle Cloud Always Free** (pour l'API, ou en secours) | Machines virtuelles gratuites sans limite de durée, assez de disque pour les séries | Carte bancaire demandée ; limites revues à la baisse en 2026 ; une machine inactive 7 jours peut être reprise par Oracle |
+
+La région doit être **en France ou dans l'Union européenne** : la base contient les comptes.
+
+**On passe au palier 1 quand ces conditions sont réunies :**
 
 1. le MVP est livré et sa recette est passée ;
-2. l'enseignant accepte une offre payante, car l'énoncé demande un site déployable sur le compte gratuit ;
-3. l'équipe sait qui paie ;
-4. le chargement de la France a été essayé sur la nouvelle offre, et le temps des pages mesuré.
+2. l'enseignant accepte un hébergeur en plus d'AlwaysData, car l'énoncé demande un site déployable sur AlwaysData ;
+3. **AlwaysData gratuit peut se connecter à une base extérieure** (port 5432 en sortie) : c'est le point bloquant, il est à tester en SSH ;
+4. la France est chargée dans le cloud et le temps des pages est mesuré depuis AlwaysData ;
+5. le document RGPD est mis à jour : nouveau sous-traitant, lieu d'hébergement.
+
+**Sécurité de la base dans le cloud** : connexion chiffrée (TLS), port ouvert seulement à l'adresse d'AlwaysData et à celle de l'équipe, mot de passe dans les variables d'environnement, jamais dans le dépôt. Au palier 2, l'API demande une clé et limite le débit.
 
 **Si la réponse est non** : le MVP reste livrable tel quel. Une base France réduite est possible, autour de 0,6 Go (essai de décembre 2026, tous les modèles gardés, détail par stade à une seule date de semis par commune). Elle demande de changer des tables et n'est pas développée.
 
 **Au palier 2**, dans l'ordre : animation climat et curseur d'année ; scénarios DRIAS ; autres cultures, **une par une**, quand leurs seuils sont relus ; période libre et saison simulée, qui demandent les routes `/evaluation` et `/cycle` de FLORA-Data (elles répondent 501 aujourd'hui).
 
-### 5. Ce qu'on ne fait pas dans le MVP
+### 4. Ce qu'on ne fait pas
 
 | Écarté | Raison |
 |---|---|
-| France entière en ligne | 3,9 Go : ne tient pas dans 1 Go |
-| Animation de 2000 à 2050 | Hors document d'analyse |
-| Comparaison de scénarios (DRIAS, NEX) | Open-Meteo n'a qu'un scénario, et on ne compare jamais deux sources entre elles |
-| Période libre, saison simulée | Demandent un calcul à la demande, donc FLORA-Data en ligne |
-| Zoom sur 5 ans | Pas précalculé (décision C12) |
-| Autres cultures | Seuils à brancher sur le moteur, une culture à la fois |
-| Azure, Google Cloud, Oracle | Un deuxième hébergeur à apprendre, sans besoin à 171 Mo |
+| France entière dans le MVP | 3,9 Go : ne tient pas dans 1 Go |
+| Le cloud dès le MVP | Inutile à 171 Mo, et un hébergeur de plus à maintenir avant la livraison |
+| Le site appelle l'API sur un poste de l'équipe | Le site tomberait avec le poste (mise à jour, coupure, absence) ; le cloud règle ça |
+| Le site hors d'AlwaysData | L'énoncé demande un site déployable sur AlwaysData, et le déploiement continu y est déjà en place |
+| Animation de 2000 à 2050 dans le MVP | Hors document d'analyse |
+| Comparaison de scénarios dans le MVP | Open-Meteo n'a qu'un scénario, et on ne compare jamais deux sources entre elles |
+| Période libre, saison simulée dans le MVP | Demandent un calcul à la demande, donc FLORA-Data en ligne |
+| Zoom sur 5 ans dans le MVP | Pas précalculé (décision C12) |
 
-### 6. Décisions modifiées
+### 5. Décisions modifiées
 
 | Décision | Avant | Maintenant |
 |---|---|---|
-| **C5** | Budget de 2 Go sur AlwaysData (hypothèse) | 1 Go en tout, 171 Mo utilisés par la base |
-| **C11** | Précalcul de la France, base sur serveur local si AlwaysData ne suffit pas | Le précalcul France est gardé pour le palier 1 ; seule la zone du MVP est publiée |
+| **C5** | Budget de 2 Go sur AlwaysData (hypothèse) | MVP : 1 Go en tout sur AlwaysData, 171 Mo utilisés par la base. Phase complète : base dans le cloud |
+| **C11** | Précalcul de la France, base sur serveur local si AlwaysData ne suffit pas | Le précalcul France est gardé pour le palier 1, qui le publie dans le cloud ; seule la zone du MVP est publiée d'ici là |
 | **C9** | Quota à comparer | Comparé : la France ne tient pas dans l'offre gratuite |
+| **E1** (rectifiée le 10/12) | Application et base sur AlwaysData, seule l'API FLORA-Data en local | **Inchangée pour le MVP.** Phase complète : la base passe dans le cloud, le site reste sur AlwaysData |
 
-Inchangées : C12 (6 périodes), C13 et D5 (Open-Meteo seul), D18 (pages du MVP), E1 rectifiée (application et base sur AlwaysData, seule l'API FLORA-Data en local).
+Inchangées : C12 (6 périodes), C13 et D5 (Open-Meteo seul), D18 (pages du MVP).
 
-### 7. Conséquences
+### 6. Conséquences
 
-**Ce qu'on gagne** : rien à payer, un site déjà en ligne, des chiffres mesurés, et un périmètre égal à celui promis au J1.
+**Ce qu'on gagne** : un MVP déjà en ligne et gratuit ; une France possible sans payer ; un site qui ne dépend jamais du poste de l'équipe.
 
-**Ce qu'on accepte** : une commune hors de la zone chargée n'a pas de verdict, et les démonstrations se font sur l'Île-de-France et le Gers.
+**Ce qu'on accepte** : dans le MVP, une commune hors de la zone chargée n'a pas de verdict ; dans la phase complète, deux hébergeurs à suivre, et une offre Azure limitée à 12 mois.
 
-**À surveiller** : la base et les fichiers du site doivent rester ensemble sous 1 Go. Si on ajoute un département, on relève la taille après le chargement.
+**À surveiller** : dans le MVP, la base et les fichiers du site doivent rester ensemble sous 1 Go ; on relève la taille après chaque chargement.
 
-### 8. Ce qu'il reste à faire pour le MVP
+### 7. Ce qu'il reste à faire
 
+Pour le MVP :
 - [ ] Faire valider cette décision par l'équipe.
-- [ ] Demander à l'enseignant son avis sur une offre payante pour le palier 1.
 - [ ] Décider du passage de `est_test` à `false` : le référentiel est relu, mais les seuils en base sont encore marqués comme valeurs de test (story 2.3).
 - [ ] Finir la recette : points M-3, M-4 et M-6 du plan de tests.
+
+Pour préparer la phase complète :
+- [ ] Demander à l'enseignant son accord pour un hébergeur cloud en plus d'AlwaysData.
+- [ ] Tester depuis AlwaysData, en SSH, la connexion à une base extérieure.
 
 ---
 
@@ -148,7 +190,7 @@ Inchangées : C12 (6 périodes), C13 et D5 (Open-Meteo seul), D18 (pages du MVP)
 *Source : `docs/conception/architecture.md`*
 
 > SAÉ 3.01 · Groupe FA2 · J2 · 20/11/2026
-> **Périmètre : MVP simple dans l'offre gratuite, puis la France** (décision E6 du 14/12/2026, [`decision-perimetre-mvp.md`](#partie-1)). Ce qui est marqué « après MVP » décrit la suite, pas le livrable.
+> **Périmètre : le MVP tout sur AlwaysData, puis la version complète avec les données dans le cloud et le site sur AlwaysData** (décision E6 des 14 et 15/12/2026, [`decision-perimetre-mvp.md`](#partie-1)). Ce qui est marqué « après MVP » décrit la suite, pas le livrable.
 > Reprend l'architecture du document d'analyse du J1 et l'adapte au modèle phénologique (`contratInterface.md`, `noteConception.md`).
 
 ### 1. Vue d'ensemble
@@ -181,7 +223,7 @@ Deux chaînes séparées (le service FLORA-Data du §3.4, dans son propre dépô
 | Couche | Choix | Justification |
 |---|---|---|
 | Back | Python 3 + Flask | Léger, compatible avec les 256 Mo de RAM d'AlwaysData. Kit de démarrage du prof. Même langage que le moteur DATA : intégration sans traduction. |
-| Base | PostgreSQL, schéma en étoile, 6 périodes précalculées | **171 Mo** pour l'Île-de-France et le Gers (mesuré le 11/12/2026), dans l'offre gratuite d'AlwaysData de **1 Go** (fichiers et base). La France fait 3,9 Go : elle attend une offre plus grande (décision E6). |
+| Base | PostgreSQL, schéma en étoile, 6 périodes précalculées | **171 Mo** pour l'Île-de-France et le Gers (mesuré le 11/12/2026), dans l'offre gratuite d'AlwaysData de **1 Go** (fichiers et base). La France fait 3,9 Go : elle ira dans une base PostgreSQL dans le cloud, lue par le même site (décision E6). |
 | Accès aux données | SQLAlchemy (déjà en place dans `app/config.py`), pilote psycopg. Requêtes du schéma en étoile **écrites à la main** avec `text()` et des paramètres liés. ORM possible pour les tables applicatives (compte, favoris). | On garde l'outillage de l'équipe tout en écrivant et en expliquant nous-mêmes les jointures en étoile, qui sont évaluées. Les paramètres liés empêchent l'injection SQL. |
 | Front | Jinja (rendu serveur) + CSS + JS natif | Pas de chaîne de build, HTML sémantique accessible, moins de surface d'attaque. |
 | Graphiques | Chart.js | Points, barres d'erreur, bandes (fourchettes). Chaque graphique est doublé d'un tableau pour l'accessibilité. |
@@ -207,7 +249,7 @@ Deux chaînes séparées (le service FLORA-Data du §3.4, dans son propre dépô
 Pourquoi :
 - plusieurs communes partagent le même point : calculer par commune referait le même calcul plusieurs fois et dupliquerait les lignes (≈ 500 communes pour ≈ 60 points dans le 77, à vérifier) ;
 - le volume de `fact_stade` est divisé d'autant, ce qui garde la base petite : 171 Mo pour les 1 724 communes du MVP en ligne ;
-- le passage à la France entière ne change rien au code : le département reste un paramètre, il faut seulement plus de place (3,9 Go, décision E6).
+- le passage à la France entière ne change rien au code : le département reste un paramètre, il faut seulement une base plus grande, dans le cloud (3,9 Go, décision E6).
 
 #### 3.2 Le moteur phénologique est un module isolé
 
@@ -262,7 +304,7 @@ Règles :
 - **les réponses à la demande sont mises en cache** : même requête, même réponse, sans recalcul ;
 - **sécurité** : paramètres validés contre la liste des points, des simulations et des cultures connus, limite de débit par client, pas de chemin de fichier construit à partir d'une saisie, accès en lecture seule aux séries.
 
-**Hébergement : décision E6 du 14/12/2026, qui remplace le budget de 2 Go de C5.** L'application et la base (faits précalculés, référentiel des seuils) sont sur AlwaysData, en offre gratuite (1 Go, 256 Mo de RAM), avec la zone du MVP. La France demandera une offre plus grande. Ce qui reste en local, c'est uniquement l'API FLORA-Data (séries climatiques accumulées, moteur et calcul du précalcul), pour les données qu'on ne trouve pas en ligne (décision E1 rectifiée le 10/12/2026).
+**Hébergement : décision E6 du 14/12/2026, qui remplace le budget de 2 Go de C5.** L'application et la base (faits précalculés, référentiel des seuils) sont sur AlwaysData, en offre gratuite (1 Go, 256 Mo de RAM), avec la zone du MVP. Dans la phase complète, la base passe dans le cloud (offre gratuite, région de l'Union européenne) et le site reste sur AlwaysData ; l'API FLORA-Data y rejoint la base au palier 2. Ce qui reste en local, c'est uniquement l'API FLORA-Data (séries climatiques accumulées, moteur et calcul du précalcul), pour les données qu'on ne trouve pas en ligne (décision E1 rectifiée le 10/12/2026).
 
 Dans tous les cas, l'application reste utilisable sans le service : les périodes de 30 et 10 ans sont en base.
 
@@ -334,7 +376,7 @@ Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` =
 |---|---|---|
 | Quota API | Série du 1990-07-01 au 2050-12-31 (≈ 22 100 jours), soit ≈ 1 580 appels pondérés par point × modèle. Pour ≈ 60 points × 7 modèles : **≈ 660 000 appels pondérés**, une seule fois, puis tout vient du cache. | Avec la clé de l'équipe (≈ 5 M/mois) : OK. Sans clé : hors de portée. Pour la France entière : millions d'appels, donc **sources téléchargeables** obligatoires (§3.4). |
 | Calcul | ≈ 60 points × 3 cultures × 7 modèles × ≈ 10 dates × 60 campagnes ≈ 760 000 cycles. Les périodes réutilisent les mêmes cycles. | Quelques minutes en local avec numpy. Hors serveur web. |
-| Base | Île-de-France et Gers : 171 Mo, dont ≈ 700 000 lignes dans `fact_stade` (mesuré) | Compatible avec 1 Go. France : 3,9 Go, incompatible avec l'offre gratuite (décision E6). |
+| Base | Île-de-France et Gers : 171 Mo, dont ≈ 700 000 lignes dans `fact_stade` (mesuré) | Compatible avec 1 Go. France : 3,9 Go, incompatible avec l'offre gratuite d'AlwaysData, donc base dans le cloud (décision E6). |
 | RAM serveur | Flask + SQLAlchemy, sans calcul | Compatible avec 256 Mo. |
 | Temps de page | `SELECT` indexés sur les clés de faits | Cible < 1 s par requête, < 3 s par page. |
 
@@ -343,7 +385,9 @@ Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` =
 | Risque | Parade |
 |---|---|
 | Le référentiel par stades n'est pas prêt à temps | Le moteur et l'application avancent sur un référentiel de test, marqué comme tel, sans jamais l'afficher comme sourcé. |
-| La base et les fichiers dépassent 1 Go | Ne publier que la zone du MVP, relever la taille après chaque chargement. La France attend une offre plus grande (décision E6). |
+| La base et les fichiers dépassent 1 Go | Ne publier que la zone du MVP, relever la taille après chaque chargement. La France ira dans une base dans le cloud (décision E6). |
+| Phase complète : AlwaysData gratuit ne peut pas joindre une base extérieure | À tester en SSH avant le palier 1. Sinon : base France réduite (≈ 0,6 Go) ou accord du prof pour une autre solution. |
+| Phase complète : la base dans le cloud est exposée | TLS, port ouvert aux seules adresses d'AlwaysData et de l'équipe, secrets en variables d'environnement. |
 | Contours GeoJSON trop lourds pour la carte | Simplifier les géométries (mapshaper) et servir un fichier statique par département. |
 | Dérive entre le moteur et le contrat | Tests pytest écrits à partir des exemples de noteConception §4. Toute modification du contrat passe par une nouvelle version. |
 
@@ -1064,6 +1108,8 @@ Il n'y a aucune finalité commerciale, aucune revente, aucun profilage et aucun 
 
 **À compléter avant la mise en ligne (article 28 du RGPD)** : (1) le **responsable de traitement** (l'équipe, l'IUT ?) à nommer ; (2) le **contrat ou les conditions de sous-traitance** d'AlwaysData à référencer (les conditions générales du service, à relire) ; (3) la **durée de conservation des journaux techniques** de l'hébergeur ; (4) ~~la longueur minimale du mot de passe~~ : fixée, voir §5.
 
+**Phase complète (décision E6, [`decision-perimetre-mvp.md`](#partie-1))** : la base, comptes compris, passera chez un fournisseur cloud. Avant ce passage : région en France ou dans l'Union européenne, conditions de sous-traitance du fournisseur référencées, registre (§11) et page Confidentialité mis à jour.
+
 **Décision E1 rectifiée le 10/12/2026** : AlwaysData reste l'hébergeur de l'application et de la base (comptes, favoris, faits précalculés, seuils). Seule l'API FLORA-Data tourne en local, et elle ne traite aucune donnée personnelle. La page Confidentialité de l'application le dit.
 
 ### 4. Cookies
@@ -1669,7 +1715,7 @@ Bug trouvé ainsi et corrigé sur `dev` (`b397d83`) : l'encadré « Moins préci
 | — | Refaire R8 et regarder la carte France sur la nouvelle base | — | **fait** (voir §3) |
 | — | Contrat v2.2 (ex-v1.1 proposée le 04/12, plus gel inclusif et échantillon E1), tag `contrat-v2.2` | DEV + DATA | **fait** le 11/12/2026 |
 | E1 | Hébergement : application et base (précalcul, seuils) sur AlwaysData ; seule l'API FLORA-Data en local (rectifié le 10/12) | — | **fait** le 11/12/2026 : en ligne avec l'Île-de-France et le Gers, 171 Mo |
-| E6 | Périmètre : MVP simple dans l'offre gratuite, puis la France avec une offre plus grande ([`decision-perimetre-mvp.md`](#partie-1)) | Lord | **décidé** le 14/12/2026, à valider en équipe |
+| E6 | Périmètre : MVP tout sur AlwaysData, puis base et API dans le cloud avec le site sur AlwaysData ([`decision-perimetre-mvp.md`](#partie-1)) | Lord | **décidé** le 14/12/2026, à valider en équipe |
 | — | Seuils d'eau du blé et du maïs | DATA | aucun seuil trouvé ; la page le signale |
 | — | Envoi d'e-mail (réinitialisation, prévenance de purge) | — | non branché |
 | — | Fusion de `feat/pipeline-donnees-reelles` dans `main` (dépôt data) | Lord | **faite** le 09/12 (`00817b9`, poussée sur Forgejo) |
@@ -1700,7 +1746,7 @@ Bug trouvé ainsi et corrigé sur `dev` (`b397d83`) : l'encadré « Moins préci
 | **C1** | Contrat modifié validé (rattachement commune par source, points à 3 décimales, `modele` à 60 caractères) | `contratInterface.md` ; à figer au tag J2 (T26) |
 | **C2** | **Deux badges** : verdict (Viable / À risque / Pas viable) et fiabilité (Robuste / Indicatif / Fragile / Illustration). La fiabilité ne dépend que de la durée de la période ; les accords entre modèles et sources s'affichent dans une phrase au survol | note §2.3, contrat §7.3 |
 | **C4** | Le moteur vit dans `sae301-flora-data` ; le jeu de tests T20 y est (`flora_data/tests/jeu_test_moteur/`) | `sae301-flora-data` |
-| **C5** | Tout ce qui peut aller sur AlwaysData y va (application, faits précalculés). Le reste reste en local : modèles et séries, moteur, précalcul, API FLORA-Data. ~~Budget : large sur 2 Go.~~ **Budget remplacé par E6 (14/12/2026)** : 1 Go en tout, 171 Mo utilisés par la base | ce document |
+| **C5** | Tout ce qui peut aller sur AlwaysData y va (application, faits précalculés). Le reste reste en local : modèles et séries, moteur, précalcul, API FLORA-Data. ~~Budget : large sur 2 Go.~~ **Budget remplacé par E6 (14/12/2026)** : 1 Go en tout pour le MVP, 171 Mo utilisés par la base ; phase complète : base dans le cloud | ce document |
 | **D2** | Une simulation dont la complétude sur un horizon est sous `horizon_vote_min` (93 %) ne vote pas pour cet horizon (`NON_EVALUABLE`) | note §5.3 et §7, `02_donnees_reference.sql` |
 | **D5** | Open-Meteo seul au MVP ; NEX et DRIAS en exploration (aucune simulation NEX/DRIAS à `retenu = true`) | `03_modeles_nex_drias.sql` |
 | **A4** | Marges absolues : `e = A − S` (ou `S − A`) dans l'unité de l'agrégat ; OK si `e < −m_risque`, RISQUE si `e ≤ m_critique`, CRITIQUE si `e ≤ m_letal` ou règle non éliminatoire, LETAL au-delà. Avec `m = marge relative × S`, mêmes niveaux que le relatif (testé). Pas de `S = 0` : on écrit `0,5` | note §5.1, `01_schema.sql` (`seuil_stade > 0`) |
@@ -1725,7 +1771,7 @@ quand ils diffèrent.
 | B8 | **Règles d'eau dans le MVP** : bilan hydrique (pluie, ETP, réserve utile des sols), seuils à sourcer. |
 | B9 | `profil_score` : lignes `DEFAUT` à poids 1 insérées explicitement. |
 | B10 | `param_calcul` gardé, affiché « provisoire » (R9). |
-| C11 | **Précalcul France entière** dès maintenant ; ~~si AlwaysData ne suffit pas, base sur serveur local~~. **Modifiée par E6 (14/12/2026)** : seule la zone du MVP est publiée, la France attend une offre plus grande. |
+| C11 | **Précalcul France entière** dès maintenant ; ~~si AlwaysData ne suffit pas, base sur serveur local~~. **Modifiée par E6 (14/12/2026)** : seule la zone du MVP est publiée ; la France ira dans une base dans le cloud, lue par le site d'AlwaysData. |
 | C12 | Périodes décennales et trentenaires (6) ; quinquennales plus tard. |
 | C13 | Open-Meteo, 7 modèles, HighResMIP nommé en clair (D5, D6 confirmés). |
 | C14 | Table `fact_resume_climat` (C3) ajoutée. |
@@ -1752,11 +1798,11 @@ quand ils diffèrent.
 
 **E1 rectifiée le 10/12/2026 (Lord)** : l'application et la base PostgreSQL (faits précalculés, référentiel des seuils) sont sur **AlwaysData**. Ce qui reste en local, c'est **uniquement l'API FLORA-Data** (séries climatiques accumulées, moteur et calcul du précalcul), pour les données qu'on ne trouve pas en ligne.
 
-### 1 sexies. Décision du 14/12/2026 (Lord) : périmètre du MVP
+### 1 sexies. Décision des 14 et 15/12/2026 (Lord) : périmètre et hébergement
 
 | N° | Décision | Où c'est écrit |
 |---|---|---|
-| **E6** | **MVP simple dans l'offre gratuite d'AlwaysData (1 Go), puis la France avec une offre plus grande.** Promis : le 77. En ligne : Île-de-France et Gers, 171 Mo. 3 cultures, Open-Meteo, 7 modèles, 6 périodes. Modifie C5, C9 et C11. | [`decision-perimetre-mvp.md`](#partie-1) |
+| **E6** | **MVP tout sur AlwaysData (offre gratuite, 1 Go) ; phase complète avec la base et l'API FLORA-Data dans le cloud, le site restant sur AlwaysData** (complétée le 15/12). Promis : le 77. En ligne : Île-de-France et Gers, 171 Mo. 3 cultures, Open-Meteo, 7 modèles, 6 périodes. Modifie C5, C9 et C11. | [`decision-perimetre-mvp.md`](#partie-1) |
 
 ### 1 ter. Ce qui est fait au 04/12/2026 (fin de journée)
 
@@ -1780,7 +1826,7 @@ Chargement : schéma, E2 (6 399 points, 34 746 communes), puis tous les faits, e
 | `completude` | 4,2 M | 484 Mo |
 | `fact_indicateur` | 806 000 | 127 Mo |
 
-C'est trop gros pour un compte AlwaysData gratuit : la France attend une offre plus grande (décision E6 du 14/12/2026).
+C'est trop gros pour un compte AlwaysData gratuit : la France ira dans une base dans le cloud (décision E6 du 14/12/2026).
 Autre piste : ne garder `fact_stade` que pour les deux périodes de 30 ans, seules garanties par le contrat (§7.1), soit environ 1 Go de moins.
 
 Pages :
