@@ -276,13 +276,15 @@ def evaluer(serie: pd.DataFrame, culture: Culture, annee_debut: int, annee_fin: 
 | Route | Paramètres | Réponse | Niveau |
 |---|---|---|---|
 | `/points` | `source` | E2 (§4), JSON | MVP |
+| `/communes` | `source`, `departement` | E2 (§4), rattachement commune → point, CSV ou JSON | MVP |
+| `/v1/climate` | paramètres de l'API Climate d'Open-Meteo, plus `source` et `scenario` | réponse de l'API Climate d'Open-Meteo, plus `id_point`, `distance_km`, `source`, `scenario` | MVP |
 | `/bilans` | `source`, `modele`, `scenario`, `id_point`?, `periode`?, `format` | E3 (§5) | MVP |
-| `/faits` | `source`, `scenario`, `culture` (`id_culture` de E4), `departement` | Résultats précalculés, un fichier CSV par table de faits, au format de `sql/20_charger_faits.sql` (clés naturelles) | MVP |
+| `/faits/<table>` | `source`, `scenario`, `departement` ou `id_point`, `culture`?, `modele`?, `horizon`? | Résultats précalculés d'une table de faits, CSV tel qu'écrit par le précalcul (colonnes de `export/precalcul`), en-tête `X-Lignes` | MVP |
 | `/series` | `source`, `modele`, `scenario`, `id_point`, `debut`, `fin` (dates), `format` | E1 (§3), CSV ou JSON | MVP (préparation) ; pages au projet complet |
 | `/evaluation` | `source`, `scenario`, `id_point`, `culture`, `debut`, `fin` (années de campagne, `1991 ≤ debut ≤ fin ≤ 2050`) | JSON ci-dessous | Projet complet |
 | `/cycle` | idem + `modele`, `date_semis` | `TraceCycle` (§8) | Projet complet |
 
-**Règles de `/faits`** : une seule simulation (source × scénario, tous ses modèles) par réponse, jamais deux sources ; mêmes valeurs que le précalcul (même moteur, mêmes paramètres) ; nombre de lignes annoncé dans l'en-tête `X-Lignes`, vérifié au chargement.
+**Règles de `/faits/<table>`** : une seule simulation (source × scénario, tous ses modèles) par réponse, jamais deux sources ; mêmes valeurs que le précalcul (même moteur, mêmes paramètres) ; nombre de lignes annoncé dans l'en-tête `X-Lignes`, vérifié au chargement.
 
 Réponse de `/evaluation` (projet complet) :
 

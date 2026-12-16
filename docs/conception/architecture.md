@@ -137,7 +137,9 @@ flowchart LR
 | `GET /points` | Points de grille d'une source | JSON | oui | fait |
 | `GET /series` | Série d'un point × simulation sur une plage | CSV ou JSON au format E1 | préparation ; pages au projet complet | fait |
 | `GET /bilans` | Bilan de complétude d'une simulation (par point et par période) | CSV ou JSON au format E3 | préparation | fait |
-| `GET /faits` | Résultats précalculés d'une zone, d'une culture et d'une simulation | CSV au format du chargement (`20_charger_faits.sql`) | oui, chargement | **à écrire** |
+| `GET /faits/<table>` | Résultats précalculés d'une zone, d'une culture et d'une simulation | CSV tel qu'écrit par le précalcul, en-tête `X-Lignes` | oui, chargement | fait (16/12) ; lit les fichiers, ou une base avec `JIMMY_DATA_FAITS=base` |
+| `GET /v1/climate` | Mêmes paramètres et même réponse que l'API Climate d'Open-Meteo, depuis nos séries | JSON Open-Meteo | préparation ; pages au projet complet | fait (16/12) |
+| `GET /communes` | Rattachement commune → point | CSV ou JSON (E2) | oui, chargement | fait (16/12) |
 | `GET /evaluation` | Verdict, fenêtre et courbe de semis pour une **période libre** | JSON, mêmes champs que `fact_indicateur` et `fact_semis` | non, projet complet | à écrire (répond 501) |
 | `GET /cycle` | Trace d'une **saison simulée** (année, puis zoom mois, semaine, jour) | JSON `TraceCycle` (contrat E6) | non, projet complet | à écrire |
 
@@ -197,7 +199,7 @@ flora_data/
 ├── qualite.py              # Bilan E3 commun à toutes les sources
 ├── rattachement.py         # Commune × source → point (E2)
 ├── outils/                 # Lignes de commande : import, rattachement, bilan
-└── api.py                  # /series, /simulations, /points, /bilans, /evaluation, /cycle
+└── api.py                  # /series, /simulations, /points, /communes, /v1/climate, /faits, /bilans, /evaluation, /cycle
 ```
 
 Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` = modèle.

@@ -1,6 +1,6 @@
 # Document de conception · FLORA2050 · SAÉ 3.01 · Groupe FA2 · Jalon J2
 
-> Assemblé le 16/12/2026 depuis le commit `2b8b218` par `scripts/assembler_conception.py`.
+> Assemblé le 16/12/2026 depuis le commit `77eee63` par `scripts/assembler_conception.py`.
 > Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.
 
 ## Sommaire
@@ -161,7 +161,9 @@ flowchart LR
 | `GET /points` | Points de grille d'une source | JSON | oui | fait |
 | `GET /series` | Série d'un point × simulation sur une plage | CSV ou JSON au format E1 | préparation ; pages au projet complet | fait |
 | `GET /bilans` | Bilan de complétude d'une simulation (par point et par période) | CSV ou JSON au format E3 | préparation | fait |
-| `GET /faits` | Résultats précalculés d'une zone, d'une culture et d'une simulation | CSV au format du chargement (`20_charger_faits.sql`) | oui, chargement | **à écrire** |
+| `GET /faits/<table>` | Résultats précalculés d'une zone, d'une culture et d'une simulation | CSV tel qu'écrit par le précalcul, en-tête `X-Lignes` | oui, chargement | fait (16/12) ; lit les fichiers, ou une base avec `JIMMY_DATA_FAITS=base` |
+| `GET /v1/climate` | Mêmes paramètres et même réponse que l'API Climate d'Open-Meteo, depuis nos séries | JSON Open-Meteo | préparation ; pages au projet complet | fait (16/12) |
+| `GET /communes` | Rattachement commune → point | CSV ou JSON (E2) | oui, chargement | fait (16/12) |
 | `GET /evaluation` | Verdict, fenêtre et courbe de semis pour une **période libre** | JSON, mêmes champs que `fact_indicateur` et `fact_semis` | non, projet complet | à écrire (répond 501) |
 | `GET /cycle` | Trace d'une **saison simulée** (année, puis zoom mois, semaine, jour) | JSON `TraceCycle` (contrat E6) | non, projet complet | à écrire |
 
@@ -221,7 +223,7 @@ flora_data/
 ├── qualite.py              # Bilan E3 commun à toutes les sources
 ├── rattachement.py         # Commune × source → point (E2)
 ├── outils/                 # Lignes de commande : import, rattachement, bilan
-└── api.py                  # /series, /simulations, /points, /bilans, /evaluation, /cycle
+└── api.py                  # /series, /simulations, /points, /communes, /v1/climate, /faits, /bilans, /evaluation, /cycle
 ```
 
 Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` = modèle.
@@ -867,13 +869,15 @@ def evaluer(serie: pd.DataFrame, culture: Culture, annee_debut: int, annee_fin: 
 | Route | Paramètres | Réponse | Niveau |
 |---|---|---|---|
 | `/points` | `source` | E2 (§4), JSON | MVP |
+| `/communes` | `source`, `departement` | E2 (§4), rattachement commune → point, CSV ou JSON | MVP |
+| `/v1/climate` | paramètres de l'API Climate d'Open-Meteo, plus `source` et `scenario` | réponse de l'API Climate d'Open-Meteo, plus `id_point`, `distance_km`, `source`, `scenario` | MVP |
 | `/bilans` | `source`, `modele`, `scenario`, `id_point`?, `periode`?, `format` | E3 (§5) | MVP |
-| `/faits` | `source`, `scenario`, `culture` (`id_culture` de E4), `departement` | Résultats précalculés, un fichier CSV par table de faits, au format de `sql/20_charger_faits.sql` (clés naturelles) | MVP |
+| `/faits/<table>` | `source`, `scenario`, `departement` ou `id_point`, `culture`?, `modele`?, `horizon`? | Résultats précalculés d'une table de faits, CSV tel qu'écrit par le précalcul (colonnes de `export/precalcul`), en-tête `X-Lignes` | MVP |
 | `/series` | `source`, `modele`, `scenario`, `id_point`, `debut`, `fin` (dates), `format` | E1 (§3), CSV ou JSON | MVP (préparation) ; pages au projet complet |
 | `/evaluation` | `source`, `scenario`, `id_point`, `culture`, `debut`, `fin` (années de campagne, `1991 ≤ debut ≤ fin ≤ 2050`) | JSON ci-dessous | Projet complet |
 | `/cycle` | idem + `modele`, `date_semis` | `TraceCycle` (§8) | Projet complet |
 
-**Règles de `/faits`** : une seule simulation (source × scénario, tous ses modèles) par réponse, jamais deux sources ; mêmes valeurs que le précalcul (même moteur, mêmes paramètres) ; nombre de lignes annoncé dans l'en-tête `X-Lignes`, vérifié au chargement.
+**Règles de `/faits/<table>`** : une seule simulation (source × scénario, tous ses modèles) par réponse, jamais deux sources ; mêmes valeurs que le précalcul (même moteur, mêmes paramètres) ; nombre de lignes annoncé dans l'en-tête `X-Lignes`, vérifié au chargement.
 
 Réponse de `/evaluation` (projet complet) :
 
@@ -1419,7 +1423,7 @@ Un seul module, `app/services/jimmy_data_client.py`, utilisé à deux niveaux :
 | | MVP | Projet complet |
 |---|---|---|
 | Qui l'utilise | La commande de chargement (`scripts/charger_depuis_jimmy_data.py`), lancée par l'équipe ou par le workflow de chargement | En plus, les pages du site |
-| Ce qu'il demande | Les communes et leurs points (`/points`), les bilans de complétude (`/bilans`), les résultats précalculés (`/faits`) | En plus : séries d'une commune (`/series`), période libre (`/evaluation`), saison simulée (`/cycle`) |
+| Ce qu'il demande | Les communes et leurs points (`/communes`), les bilans de complétude (`/bilans`), les résultats précalculés (`/faits/<table>`) ; des séries au besoin (`/v1/climate`) | En plus : séries d'une commune (`/series`), période libre (`/evaluation`), saison simulée (`/cycle`) |
 | Sources | Open-Meteo (HighResMIP) et DRIAS (RCP 4.5, RCP 8.5), une simulation par appel | En plus, NEX-GDDP |
 | Où est l'API | Poste de l'équipe, ou machine cloud | Cloud, à côté de la base |
 
@@ -1434,8 +1438,11 @@ Adresse de base : variable d'environnement `JIMMY_DATA_URL`. Toutes les requête
 | `/sante` | — | `{"statut": "ok", "simulations": n}` | MVP |
 | `/simulations` | — | Liste source × modèle × scénario | MVP |
 | `/points` | `source` | Points de grille et rattachement des communes (E2) | MVP |
+| `/communes` | `source`, `departement` | Rattachement commune → point (E2), CSV ou JSON | MVP, fait |
+| `/v1/climate` | **Les paramètres d'Open-Meteo** : `latitude`, `longitude`, `start_date`, `end_date`, `models`, `daily` ; en plus `source` et `scenario` (obligatoire pour DRIAS) | **La réponse d'Open-Meteo** (`daily.time` et une liste par variable), servie depuis nos fichiers, sans quota ; en plus `id_point`, `distance_km` | MVP, fait |
 | `/bilans` | `source`, `modele`, `scenario`, `format=csv` | Bilan de complétude (E3) | MVP |
-| `/faits` | `source`, `scenario`, `culture`, `departement` | Résultats précalculés, CSV au format du chargement (`sql/20_charger_faits.sql`) | MVP, **à écrire** |
+| `/faits` | — | Simulations précalculées : source, scénario, tables, modèles | MVP, fait |
+| `/faits/<table>` | `source`, `scenario`, `departement` ou `id_point`, et au choix `culture`, `modele`, `horizon` | Résultats précalculés d'une table (`fact_indicateur`, `fact_semis`, `fact_stade`, `fact_resume_climat`, `completude`), CSV tel qu'écrit par le précalcul ; en-tête `X-Lignes` | MVP, fait |
 | `/series` | `source`, `modele`, `scenario`, `id_point`, `debut` et `fin` (dates `AAAA-MM-JJ`), `format=json` | Lignes E1 ; un modèle par appel | Projet complet |
 | `/evaluation` | `source`, `scenario`, `id_point`, `culture`, `debut`, `fin` (années) | Verdict et courbe de semis par modèle (contrat §8 bis) | Projet complet |
 | `/cycle` | idem + `modele`, `date_semis` | `TraceCycle` (contrat §8) | Projet complet |
@@ -1443,8 +1450,8 @@ Adresse de base : variable d'environnement `JIMMY_DATA_URL`. Toutes les requête
 ### 3. Le chargement (MVP)
 
 1. `/sante`, puis `/simulations` : la simulation demandée existe.
-2. `/points` : communes et points de la zone (E2), importés par `importer_e2.py`.
-3. `/bilans` et `/faits` pour chaque simulation : Open-Meteo HighResMIP, DRIAS RCP 4.5, DRIAS RCP 8.5.
+2. `/communes` : communes et points de la zone (E2), importés par `importer_e2.py`.
+3. `/bilans` et `/faits/<table>` pour chaque simulation : Open-Meteo HighResMIP, DRIAS RCP 4.5, DRIAS RCP 8.5.
 4. Tout est écrit dans un dossier de travail, vérifié (en-têtes, nombre de lignes, une seule source par fichier), puis chargé **en une transaction**. Une erreur avant la fin ne change rien à la base en ligne.
 5. Le résumé donne le nombre de lignes par table et la taille de la base, à comparer à 1 Go.
 
@@ -1481,7 +1488,7 @@ L'API est simulée : aucun test n'a besoin de Jimmy-Data en marche.
 | # | Cas | Résultat attendu |
 |---|---|---|
 | C1 | Chargement complet sur des réponses enregistrées (Open-Meteo et DRIAS) | Lignes attendues dans chaque table ; deux sources distinctes |
-| C2 | `/faits` contient deux sources | Refusé, rien chargé |
+| C2 | `/faits/<table>` contient deux sources | Refusé, rien chargé |
 | C3 | 404 ou 501 au milieu du chargement | Arrêt, base inchangée |
 | C4 | 429 puis 200 | Pause, puis chargement complet |
 | C5 | 5xx quatre fois | Arrêt après 3 essais, base inchangée |
@@ -1500,11 +1507,14 @@ Jimmy-Data remplit son stock une seule fois ; le site n'est jamais concerné.
 | Open-Meteo | Client HTTP `flora_data/adaptateurs/openmeteo_client.py` (testé) : un modèle par appel, `daily` = `temperature_2m_min, temperature_2m_max, temperature_2m_mean, precipitation_sum`, du `1990-07-01` au `2050-12-31`. Environ 1 580 appels pondérés par série ; clé de l'équipe : environ 5 millions par mois. 400 : pas de nouvel essai ; 429 : arrêt et reprise ; 5xx : 3 essais. Cache par empreinte des paramètres, sans la clé | 623 séries (89 points × 7 modèles), 153 Mo |
 | DRIAS | Fichiers NetCDF commandés sur le portail, convertis par l'adaptateur DRIAS ; pas de quota | 216 séries (108 points × 2 scénarios), 281 Mo, 1990-2100 |
 
-Le client Open-Meteo de la PR #104 (gestion d'erreurs, cache, journal) suit la même logique que le client Jimmy-Data : sa gestion des erreurs sert de base, avec une autre adresse et d'autres routes.
+Le client Open-Meteo de la PR #104 est devenu le client Jimmy-Data (`app/services/jimmy_data_client.py`, 16/12/2026) : même logique (appel, cache, nettoyage, analyse), même gestion d'erreurs. Comme Jimmy-Data répond comme Open-Meteo sur `/v1/climate`, seule l'adresse a changé (`JIMMY_DATA_URL`). Il lit en plus `/communes` et `/faits/<table>`, et vérifie le nombre de lignes reçues.
+
+**Précalculs en base, plus tard.** Côté Jimmy-Data, `/faits/<table>` lit aujourd'hui les CSV du précalcul. Le jour où ils seront chargés en base, il suffit de régler `JIMMY_DATA_FAITS=base` : la route et le client ne changent pas (test `test_faits_en_base_rend_la_meme_chose_que_les_fichiers`).
 
 ### 9. Points ouverts
 
-- [ ] Écrire `/faits` et la clé d'accès dans Jimmy-Data.
+- [x] Écrire `/faits/<table>`, `/communes`, `/v1/climate` et la clé d'accès dans Jimmy-Data (16/12/2026).
+- [ ] Écrire la commande de chargement (`scripts/charger_depuis_jimmy_data.py`) avec le client.
 - [ ] Précalculer DRIAS (RCP 4.5 et RCP 8.5) pour le blé dans le 77.
 - [ ] Ajouter au site le choix de la source et du scénario (aujourd'hui, une seule source, fixée par la configuration).
 
