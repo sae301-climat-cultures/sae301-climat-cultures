@@ -2,7 +2,7 @@
 
 Site « Python WSGI » natif, sans Docker (`docker-compose.yml` reste l'environnement de développement).
 L'application et la base (référentiel, faits précalculés, comptes) sont sur AlwaysData (E1, rectifiée le 10/12/2026).
-Seule l'API FLORA-Data reste en local.
+Au MVP, l'API Jimmy-Data n'est pas sur AlwaysData : elle reste sur le poste de l'équipe (ou une machine cloud) et ne sert qu'au précalcul. Le site ne l'appelle jamais ; seule la commande de chargement la joint.
 
 ## Comment ça marche
 
@@ -63,11 +63,12 @@ Les migrations sont lancées depuis GitHub : la base AlwaysData doit accepter le
 
 ## Données : communes et faits précalculés (workflow « Charger les données »)
 
-Les séries (FLORA-Data, ~180 Go) et le précalcul restent sur le poste de l'équipe ; seule une **archive** part sur
+Les séries (Jimmy-Data, ~180 Go) et le précalcul restent sur le poste de l'équipe ; seule une **archive** part sur
 GitHub, et c'est GitHub qui charge la base avec le secret `DATABASE_URL` (personne ne saisit de mot de passe).
 
 1. Sur le poste qui a le précalcul (`python -m flora_data.precalcul`, dépôt `sae301-flora-data`), extraire la zone :
-   l'offre Free d'AlwaysData a **1 Go en tout** (fichiers + base) ; la France complète fait 3,9 Go.
+   l'offre Free d'AlwaysData a **1 Go en tout** (fichiers + base) ; la France complète fait 3,9 Go et ira dans une base
+   dans le cloud, le site restant ici (décision E6, [`architecture.md` §0](conception/architecture.md)).
    ```
    python Outils/extraire_zone.py --depts 75 77 78 91 92 93 94 95 32 --sortie <dossier>
    ```

@@ -57,9 +57,19 @@ E06 (ou E07) ; le pied de page à E05 et E08.
 Lien d'évitement ; `lang="fr"` ; titres hiérarchisés et sections nommées (`aria-labelledby`) ; libellés liés aux
 champs ; tableaux avec `scope` ; graphiques SVG `role="img"` avec description, et toujours un tableau équivalent
 (carte → tableau des communes) ; messages d'état `role="status"` ; focus visible au clavier ; mise en page fluide.
-Les contrôles à la main sont dans le plan de tests (§8, M-5 à M-8).
+Les contrôles à la main sont dans le plan de tests (§8, M-5 à M-9).
 
-## 6. Évolutions après le J2
+## 6. MVP et projet complet
+
+Les écrans sont ceux du site en ligne. Pour le MVP (`architecture.md` §0) :
+- E01, E02, E03 : la culture proposée est le blé, et le département est le 77 ;
+- E02, E03 : un choix de la source et du scénario, nommé en clair : « Open-Meteo, HighResMIP (7 modèles) », « DRIAS, RCP 4.5 », « DRIAS, RCP 8.5 ». Avec DRIAS, la fourchette « n modèles sur 7 » est remplacée par « un seul modèle » ;
+- toutes les données affichées viennent de la base : aucune page n'appelle l'API Jimmy-Data ;
+- pied de page et E05 : « Données climatiques : Open-Meteo.com, à partir du programme CMIP6, servies par notre API Jimmy-Data ». La mention d'Open-Meteo est l'attribution exigée par sa licence (CC BY 4.0) : elle reste. Quand DRIAS est affiché, sa mention s'ajoute : « DRIAS, données Météo-France, CERFACS, IPSL ».
+
+Projet complet : choix de la culture parmi toutes celles du référentiel, toute la France, NEX-GDDP en plus ; sur E03, la courbe climatique de la commune, la période libre et la saison simulée jour par jour, servies en direct par l'API Jimmy-Data (avec un message si elle ne répond pas).
+
+## 7. Évolutions après le J2
 
 - Carte du département : fond des contours communaux (aujourd'hui un point par commune).
 - Comparaison de deux périodes côte à côte sur E03.

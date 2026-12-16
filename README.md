@@ -9,7 +9,7 @@ Application web qui dit à un non-expert si une culture restera viable dans sa c
 | Dossier | Contenu |
 |---|---|
 | `docs/J1/` | Rendu du jalon J1, tel que rendu (tag `J1`) |
-| `docs/conception/` | Contrat d'interface, note de conception (moteur, lecture multi-échelle, scoring, sources), architecture, client API ; rôle de chaque table et organisation du code : [`base-et-structure.md`](docs/conception/base-et-structure.md) |
+| `docs/conception/` | Architecture aux deux niveaux, MVP et projet complet ([`architecture.md`](docs/conception/architecture.md) §0), contrat d'interface, note de conception (moteur, lecture multi-échelle, scoring, sources), architecture, client API ; rôle de chaque table et organisation du code : [`base-et-structure.md`](docs/conception/base-et-structure.md) |
 | `docs/data/` | Dictionnaire des données (`dictionnaire_donnees.xlsx`) et seuils de toutes les cultures avec leurs sources (`seuils-toutes-cultures/`) |
 | `backlog/` | Backlog priorisé (`backlog.md`) et sa source (`backlog.csv`, une issue GitHub par ligne) |
 | `sql/` | Création du schéma en étoile et données de référence (PostgreSQL) |
@@ -25,7 +25,7 @@ Application web qui dit à un non-expert si une culture restera viable dans sa c
 2. Rattachement des communes (E2, produit par le dépôt `sae301-flora-data`) :
    ```
    pip install -r requirements-donnees.txt
-   DATABASE_URL=postgresql://flora:…@127.0.0.1:5432/flora python scripts/importer_e2.py --reference <FLORA-Data>/reference
+   DATABASE_URL=postgresql://flora:…@127.0.0.1:5432/flora python scripts/importer_e2.py --reference <Jimmy-Data>/reference
    ```
    `--verifier` contrôle les fichiers sans rien écrire. Rejouable, en une seule transaction.
 3. Faits précalculés : `python -m flora_data.precalcul`, puis `python -m flora_data.outils.charger_faits`

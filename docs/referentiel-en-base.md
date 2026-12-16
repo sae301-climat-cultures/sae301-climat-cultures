@@ -53,7 +53,7 @@ WHERE c.nom LIKE 'Maïs%' ORDER BY s.ordre, r.code;
 | Remplissage à maturité | ARRET_REMPLISSAGE | `t_max > 40` | CONTRADICTOIRE |
 
 Les onze règles sont listées avec leurs sources, désaccords et suppositions dans
-`regles_candidates.csv` (dépôt FLORA-Data, `reference/referentiel/candidat/`).
+`regles_candidates.csv` (dépôt Jimmy-Data, `reference/referentiel/candidat/`).
 
 Les seuils recherchés pour les 10 cultures, avec leurs sources, sont dans `docs/data/seuils-toutes-cultures/`.
 Ils ne sont pas chargés en base.
@@ -79,7 +79,7 @@ Les seuils de gel par phase (blé, maïs, tournesol) viennent des fichiers plant
 distribution officielle (modèle sous licence CeCILL-C v2.1), extraits par `flora_data.outils.extraire_stics`.
 Maïs `corn` et blé sont confirmés par le livre Quae (Beaudoin et al., 2023, CC BY-NC-ND 4.0). Le tournesol est
 un **prototype** du modèle ; le colza a ses fichiers STICS extraits mais pas de règle en base. Détail dans
-`docs/verification-referentiel-cultures.md` (dépôt FLORA-Data), §3 bis et 3 ter.
+`docs/verification-referentiel-cultures.md` (dépôt Jimmy-Data), §3 bis et 3 ter.
 
 Les tables brutes de l'extraction (`stics_seuils_phase.csv`, `stics_parametres.csv`, `stics_varietes.csv`) n'ont
 pas de table en base : elles servent à la relecture, pas aux requêtes de l'application.

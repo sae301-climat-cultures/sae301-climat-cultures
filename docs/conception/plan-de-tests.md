@@ -103,6 +103,23 @@ Fichier : `tests/test_pages.py` (client de test Flask sur la base de CI).
 | P-11 | Chaque requête appelée par une page existe dans `10_requetes_pages.sql` | ✅ |
 | P-12 | Code INSEE, département ou culture inconnus ; culture ou période inconnue dans l'URL | 404 ; pour les paramètres, « aucun résultat » (vérifié en ligne le 11/12 : 404, 404, 404, 200, 200) | ✋ recette |
 
+## 5 bis. Client de l'API Jimmy-Data et chargement
+
+Fichier prévu : `tests/test_jimmy_data_client.py`. L'API est simulée, aucun test ne dépend du réseau. Les cas détaillés sont dans `clientApi.md` §7.
+
+| # | Cas | Attendu | Auto |
+|---|---|---|---|
+| F-1 | Chargement complet (Open-Meteo et DRIAS) sur réponses enregistrées | Lignes attendues par table ; deux sources distinctes | à écrire |
+| F-2 | `/faits` contient deux sources | Refusé, rien chargé | à écrire |
+| F-3 | 404 ou 501 au milieu du chargement | Arrêt, base inchangée | à écrire |
+| F-4 | 429 puis 200 ; 5xx quatre fois | Pause puis succès ; arrêt après 3 essais, base inchangée | à écrire |
+| F-5 | CSV tronqué ou colonne manquante | Refusé, rien chargé | à écrire |
+| F-6 | Clé d'accès | Dans l'en-tête, jamais dans les journaux | à écrire |
+| F-7 | Chargement rejoué deux fois | Même base, pas de doublon | à écrire |
+| F-8 | Page DRIAS | Source et scénario nommés, « un seul modèle », aucune fourchette entre modèles | à écrire |
+
+Côté Jimmy-Data (dépôt data) : `/faits` rend exactement le précalcul (même nombre de lignes, mêmes valeurs).
+
 ## 6. RGPD et sécurité
 
 Fichier : `tests/test_comptes.py`. Les cas sont ceux de `rgpd.md` §10.
@@ -141,6 +158,7 @@ Fichier : `tests/test_comptes.py`. Les cas sont ceux de `rgpd.md` §10.
 | M-6 | Lecteur d'écran (NVDA) sur la fiche commune | Verdict, badge et fourchette annoncés en texte |
 | M-7 | Contrastes (outil WAVE ou Lighthouse) | Aucun contraste insuffisant (WCAG AA) |
 | M-8 | Écran de téléphone (360 px) | Pas de défilement horizontal, carte utilisable |
+| M-9 | Fiche d'une commune du 77, blé → passer d'Open-Meteo à DRIAS RCP 4.5, puis RCP 8.5 | Source et scénario nommés à chaque fois ; « un seul modèle » avec DRIAS ; jamais de mélange des deux sources |
 
 Résultat de chaque recette : date, testeur, cas OK / KO, lien vers l'issue ouverte pour chaque KO.
 
@@ -166,3 +184,4 @@ Testeur : Lord. Site : https://sae301-climat.alwaysdata.net, version `main` e494
 | M-6 | ⏳ à faire | NVDA sur la fiche commune. |
 | M-7 | ❌ → ✅ corrigé | Badge « À risque » : contraste 4,24 (< 4,5) → couleur `#9c5d00`, 5,28. Bordure des champs : 1,89 (< 3) → `#7d8573`, 3,84. Les 15 autres couples texte / fond passent (5,1 à 14,3). |
 | M-8 | ❌ → ✅ corrigé | À 360 px, la fiche commune débordait (largeur 467 px, tableaux trop larges). Après correction (tableaux qui défilent seuls, en-tête et listes qui passent à la ligne) : 360 px sur l'accueil, le département, la fiche commune et le compte. |
+| M-9 | ⏳ à faire | Quand DRIAS sera précalculé et le choix de la source ajouté au site. |
