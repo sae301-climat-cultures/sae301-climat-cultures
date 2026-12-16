@@ -15,9 +15,9 @@
 | **C1** | Contrat modifié validé (rattachement commune par source, points à 3 décimales, `modele` à 60 caractères) | `contratInterface.md` ; à figer au tag J2 (T26) |
 | **C2** | **Deux badges** : verdict (Viable / À risque / Pas viable) et fiabilité (Robuste / Indicatif / Fragile / Illustration). La fiabilité ne dépend que de la durée de la période ; les accords entre modèles et sources s'affichent dans une phrase au survol | note §2.3, contrat §7.3 |
 | **C4** | Le moteur vit dans `sae301-flora-data` ; le jeu de tests T20 y est (`flora_data/tests/jeu_test_moteur/`) | `sae301-flora-data` |
-| **C5** | Tout ce qui peut aller sur AlwaysData y va (application, faits précalculés). Le reste reste en local : modèles et séries, moteur, précalcul, API FLORA-Data. ~~Budget : large sur 2 Go.~~ **Budget remplacé par E6 (14/12/2026)** : 1 Go en tout pour le MVP, 171 Mo utilisés par la base ; phase complète : base dans le cloud | ce document |
+| **C5** | Tout ce qui peut aller sur AlwaysData y va (application, faits précalculés). Le reste reste en local : modèles et séries, moteur, précalcul, API Jimmy-Data. ~~Budget : large sur 2 Go.~~ **Budget remplacé par E6 (14/12/2026)** : 1 Go en tout pour le MVP, 171 Mo utilisés par la base ; phase complète : base dans le cloud | ce document |
 | **D2** | Une simulation dont la complétude sur un horizon est sous `horizon_vote_min` (93 %) ne vote pas pour cet horizon (`NON_EVALUABLE`) | note §5.3 et §7, `02_donnees_reference.sql` |
-| **D5** | Open-Meteo seul au MVP ; NEX et DRIAS en exploration (aucune simulation NEX/DRIAS à `retenu = true`) | `03_modeles_nex_drias.sql` |
+| **D5** | ~~Open-Meteo seul au MVP~~ **Modifiée par E6 (16/12/2026) : DRIAS entre dans le MVP**, à côté d'Open-Meteo, et ses deux simulations passeront à `retenu = true` ; NEX reste en exploration (projet complet) | `03_modeles_nex_drias.sql` |
 | **A4** | Marges absolues : `e = A − S` (ou `S − A`) dans l'unité de l'agrégat ; OK si `e < −m_risque`, RISQUE si `e ≤ m_critique`, CRITIQUE si `e ≤ m_letal` ou règle non éliminatoire, LETAL au-delà. Avec `m = marge relative × S`, mêmes niveaux que le relatif (testé). Pas de `S = 0` : on écrit `0,5` | note §5.1, `01_schema.sql` (`seuil_stade > 0`) |
 | **R4** | `methode_dj` **par culture** (`dim_culture`) : `SIMPLE`, `PLAFOND` (température moyenne plafonnée : blé) ou `MIN_MAX` (maïs) | note §4, contrat §6, `01_schema.sql` |
 | **R5** | Pour le blé : seuils de la littérature, score présenté comme **indicatif**. Le calage sur rendements est **non concluant** (voir R5 ci-dessous) | `plan-calage-seuils-par-stade.md` §15 |
@@ -42,7 +42,7 @@ quand ils diffèrent.
 | B10 | `param_calcul` gardé, affiché « provisoire » (R9). |
 | C11 | **Précalcul France entière** dès maintenant ; ~~si AlwaysData ne suffit pas, base sur serveur local~~. **Modifiée par E6 (14/12/2026)** : seule la zone du MVP est publiée ; la France ira dans une base dans le cloud, lue par le site d'AlwaysData. |
 | C12 | Périodes décennales et trentenaires (6) ; quinquennales plus tard. |
-| C13 | Open-Meteo, 7 modèles, HighResMIP nommé en clair (D5, D6 confirmés). |
+| C13 | Open-Meteo, 7 modèles, HighResMIP nommé en clair (D5, D6 confirmés). **Complétée par E6 (16/12/2026)** : DRIAS (RCP 4.5, RCP 8.5) en plus, jamais mélangé. |
 | C14 | Table `fact_resume_climat` (C3) ajoutée. |
 | C15 | Open-Meteo : une série par point, limite affichée (C6). |
 | D16 | Moteur et précalcul en local dans `sae301-flora-data`, export CSV, chargement par `\copy`. |
@@ -57,7 +57,7 @@ quand ils diffèrent.
 
 | N° | Décision | Où c'est fait |
 |----|----------|---------------|
-| E1 | ~~Hébergement : la base France (4,2 Go) reste en local, pas sur AlwaysData.~~ **Rectifiée le 10/12/2026** : application et base (précalcul, seuils) sur AlwaysData ; seule l'API FLORA-Data reste en local. | — |
+| E1 | ~~Hébergement : la base France (4,2 Go) reste en local, pas sur AlwaysData.~~ **Rectifiée le 10/12/2026** : application et base (précalcul, seuils) sur AlwaysData ; seule l'API Jimmy-Data reste en local. | — |
 | E2 | Eau : on branche une règle **là où un seuil est sourcé** ; ailleurs la page prévient que le verdict est moins précis et dit ce qui manque. Tournesol : ETR/ETM > 70 % en phase végétative sans conséquence (Terres Inovia). Blé et maïs : aucun seuil, avertissement « Moins précis ». | data `32fee71`, app `feature/j2-comptes` |
 | E3 | Blé resourcé sans AgriClim (B5) : 3 stades, épi 1 cm 950, épiaison 1620, maturité épiaison + 780 ; stade 2 nœuds fusionné (pas de source primaire). | data `0d639c8` |
 | E4 | Comptes et favoris (D19) faits selon `rgpd.md` ; les 10 tests du §10 passent sur PostgreSQL. Envoi d'e-mail non branché. **Fusion de `feature/j2-comptes` dans `dev` demandée le 04/12 au soir.** | app `dev` |
@@ -65,13 +65,13 @@ quand ils diffèrent.
 
 ## 1 quinquies. Rectification du 10/12/2026 (Lord)
 
-**E1 rectifiée le 10/12/2026 (Lord)** : l'application et la base PostgreSQL (faits précalculés, référentiel des seuils) sont sur **AlwaysData**. Ce qui reste en local, c'est **uniquement l'API FLORA-Data** (séries climatiques accumulées, moteur et calcul du précalcul), pour les données qu'on ne trouve pas en ligne.
+**E1 rectifiée le 10/12/2026 (Lord)** : l'application et la base PostgreSQL (faits précalculés, référentiel des seuils) sont sur **AlwaysData**. Ce qui reste en local, c'est **uniquement l'API Jimmy-Data** (séries climatiques accumulées, moteur et calcul du précalcul), pour les données qu'on ne trouve pas en ligne.
 
 ## 1 sexies. Décision des 14 au 16/12/2026 (Lord) : périmètre et hébergement
 
 | N° | Décision | Où c'est écrit |
 |---|---|---|
-| **E6** | **MVP** : le blé dans le 77 (507 communes) ; site, base et API FLORA-Data sur AlwaysData (offre gratuite) ; le site interroge FLORA-Data pour la courbe climatique et la période libre. **Projet complet** : la France et les autres cultures ; base et API dans le cloud, site toujours sur AlwaysData. Décidée les 14, 15 et 16/12/2026. Modifie C5, C9 et C11. | [`architecture.md` §0](architecture.md), `clientApi.md` |
+| **E6** | **MVP** : le blé dans le 77 (507 communes) ; Open-Meteo et DRIAS (RCP 4.5, RCP 8.5), jamais mélangés ; tout le site sur AlwaysData avec une base compacte, sans aucune série ; l'API Jimmy-Data (ex-FLORA-Data) reste sur le poste de l'équipe ou une machine cloud, pour le précalcul, et n'est appelée que par la commande de chargement. **Projet complet** : la France, les autres cultures, NEX-GDDP ; base et API dans le cloud, site toujours sur AlwaysData ; pages qui appellent l'API (période libre, saison simulée). Décidée du 14 au 16/12/2026. Modifie C5, C9, C11, D5 et C13. | [`architecture.md` §0](architecture.md), `clientApi.md` |
 
 ## 1 ter. Ce qui est fait au 04/12/2026 (fin de journée)
 
@@ -178,7 +178,7 @@ Trouvés en écrivant les résultats attendus de T20. Chaque convention est **ap
 |---|---|---|
 | **T01** Figer le contrat | ✅ | Tag `contrat-v1` (04/12), puis **`contrat-v2.2`** (11/12) : agrégat `satisfaction_eau`, sens `min_requis`, gel inclusif (≤), échantillon E1 de référence testé en CI |
 | **T10 / T11** Référentiel relu | 🔴 | R1 |
-| **T17** Base | 🟠 | Base sur **AlwaysData** (E1 rectifiée le 10/12) : faits précalculés et seuils. France chargée et vérifiée en local (3,9 Go). Seule l'API FLORA-Data reste en local |
+| **T17** Base | 🟠 | Base sur **AlwaysData** (E1 rectifiée le 10/12) : faits précalculés et seuils. France chargée et vérifiée en local (3,9 Go). Seule l'API Jimmy-Data reste en local |
 | **T18** Requêtes SQL | ✅ | `sql/10_requetes_pages.sql` |
 | **T19** Scoring et calibration | 🟠 | R5 (non concluant), R6 |
 | **T20** Jeu de tests du moteur | ✅ | Jeu T20 + moteur vectorisé ; A1 à A11 tous couverts (A7, A8 ajoutés le 04/12) |

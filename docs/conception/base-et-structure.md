@@ -85,7 +85,7 @@ Le nombre de tables ne pèse rien. Ce qui compte, c'est le nombre de **lignes** 
 
 | Zone | Taille en base |
 |---|---|
-| MVP : le 77, blé | quelques dizaines de Mo (estimé) |
+| MVP : le 77, blé, Open-Meteo et DRIAS, version compacte (résultats seulement) | quelques dizaines de Mo (estimé) |
 | Île-de-France + Gers, 3 cultures (en ligne le 11/12/2026) | 171 Mo (mesuré) |
 | Projet complet : France entière, 3 cultures | ≈ 3,9 Go (mesuré) |
 

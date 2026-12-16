@@ -1,6 +1,6 @@
 # Document de conception · FLORA2050 · SAÉ 3.01 · Groupe FA2 · Jalon J2
 
-> Assemblé le 16/12/2026 depuis le commit `bd8b26e` par `scripts/assembler_conception.py`.
+> Assemblé le 16/12/2026 depuis le commit `2eafe28` par `scripts/assembler_conception.py`.
 > Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.
 
 ## Sommaire
@@ -30,70 +30,75 @@
 
 ### 0. Le MVP et le projet complet
 
-Le code est le même aux deux niveaux. Ce qui change, c'est le volume de données et l'endroit où elles sont hébergées.
+Le code est le même aux deux niveaux. Ce qui change, c'est le volume de données, leur hébergement, et ce que le site demande en direct.
 
 | | MVP | Projet complet |
 |---|---|---|
-| Territoire | Le 77 : 507 communes, rattachées à 89 points de grille | France métropolitaine : 34 746 communes, 6 399 points |
+| Territoire | Le 77 : 507 communes, rattachées à 89 points Open-Meteo et 108 points DRIAS | France métropolitaine : 34 746 communes |
 | Cultures | Blé tendre d'hiver | Blé, maïs et tournesol (déjà calculés), puis les autres cultures du référentiel, une par une quand leurs seuils sont relus |
-| Données climatiques | Open-Meteo, 7 modèles, scénario HighResMIP, servies par FLORA-Data | En plus, DRIAS et ses deux scénarios, pour comparer les scénarios sans mélanger les sources |
-| Périodes | 30 et 10 ans précalculées ; période libre calculée à la demande | En plus : 5 ans, évolution année par année, saison simulée jour par jour |
+| Données climatiques | **Open-Meteo** : 7 modèles, scénario HighResMIP (proche du RCP 8.5). **DRIAS** : 1 modèle (CNRM-CM5 descendu par ALADIN63), corrigé sur les observations françaises, scénarios RCP 4.5 et RCP 8.5. Les deux sources ne sont jamais mélangées. | En plus : NEX-GDDP (30 modèles, SSP2-4.5 et SSP5-8.5) |
+| Périodes | 30 et 10 ans, précalculées | En plus : 5 ans, période libre, évolution année par année, saison simulée jour par jour |
 | Site Flask | AlwaysData, offre gratuite | AlwaysData, inchangé |
-| Base PostgreSQL | AlwaysData : référentiel, résultats du 77, comptes | Cloud gratuit, région de l'Union européenne, France entière. Le site ne change que `DATABASE_URL`. |
-| API FLORA-Data | Second site sur AlwaysData, avec les séries du 77 (153 Mo) | Dans le cloud, avec les séries de la France (11 Go pour Open-Meteo) |
-| Client API (§3.4) | Le site demande à FLORA-Data les séries d'une commune et la période libre | En plus : la saison simulée et le choix du scénario |
-| Taille de la base | Quelques dizaines de Mo (estimé ; 171 Mo mesurés pour l'Île-de-France et le Gers avec 3 cultures) | 3,9 Go avec 3 cultures (mesuré) ; environ 10 Go avec 10 cultures (estimé) |
+| Base PostgreSQL | AlwaysData, **version compacte** : seulement les résultats précalculés dont les pages ont besoin, sans aucune série | Cloud gratuit (région de l'Union européenne), France entière. Le site ne change que `DATABASE_URL`. |
+| API Jimmy-Data | Sur le poste de l'équipe, ou sur une machine dans le cloud. Elle ne sert qu'au précalcul : **le site ne l'appelle jamais**. | Dans le cloud, à côté de la base. Le site l'appelle pour ce qui ne peut pas être précalculé. |
+| Client API (§3.4) | Commande de chargement : elle demande à Jimmy-Data les résultats précalculés et les communes, puis charge la base | En plus, des appels en direct depuis les pages : séries, période libre, saison simulée |
+| Taille de la base | Quelques dizaines de Mo (estimé) | 3,9 Go avec 3 cultures et Open-Meteo seul (mesuré) ; environ 10 Go avec 10 cultures (estimé) |
 
-Règles valables aux deux niveaux :
-- ce qui peut être précalculé l'est, et le site le lit en base. FLORA-Data ne sert qu'à ce qui dépend d'un choix libre de l'utilisateur ;
-- si FLORA-Data ne répond pas, les pages affichent le précalculé et le disent ;
-- le site n'appelle jamais Open-Meteo, ni un poste de l'équipe : seulement des services hébergés ;
-- on ne mélange jamais deux sources, le scénario est nommé à côté du verdict, et le détail par modèle est conservé.
+**Règles communes aux deux niveaux**
+- On ne mélange jamais deux sources. La source et le scénario sont nommés à côté de chaque verdict.
+- Le détail par modèle est conservé, car des fonctionnalités comparent les modèles.
+- DRIAS n'a qu'un modèle : pour lui, il n'y a pas de fourchette entre modèles, et la page le dit. La comparaison des scénarios se fait avec DRIAS seul (RCP 4.5 contre RCP 8.5).
+- Au MVP, tout ce que le site affiche est précalculé et lu en base : aucune page n'appelle un service extérieur. Au projet complet, si Jimmy-Data ne répond pas, les pages affichent le précalculé et le disent.
+
+**Ce que DRIAS apporte au MVP** : deux scénarios sur une même source, et une source corrigée sur les observations françaises. Contre SAFRAN, sur 150 communes et 1991-2020, l'écart de température moyenne est de 0,12 °C pour DRIAS et de 0,40 °C pour Open-Meteo (mesure de décembre 2026 ; DRIAS est avantagé, car corrigé sur SAFRAN).
 
 **Passage au projet complet** (décision E6, `points-ouverts.md`) : accord de l'enseignant pour un hébergeur en plus d'AlwaysData ; connexion d'AlwaysData vers une base extérieure testée ; document RGPD mis à jour (nouveau sous-traitant).
 
 **Écart avec le J1** : le J1 prévoyait les principales cultures du 77, plus deux cultures non cultivées aujourd'hui. Le MVP approfondit le blé, seule culture dont toutes les données sont prêtes ; les autres reviennent au projet complet.
 
+**Nom** : l'API s'appelait FLORA-Data jusqu'au 16/12/2026. Les noms techniques ne changent pas : dépôt `sae301-flora-data`, paquet Python `flora_data`.
+
 ### 1. Vue d'ensemble
+
+MVP :
 
 ```mermaid
 flowchart LR
-    subgraph Local["Poste de l'équipe (préparation)"]
-        OM[("Open-Meteo<br/>Climate API")] --> ADA["Adaptateur Open-Meteo<br/>+ cache"]
-        ADA --> PQ[("Séries Parquet<br/>format E1")]
-        PQ --> PRE["Précalcul<br/>(moteur phénologique)"]
+    subgraph P["Poste de l'équipe, ou machine cloud (préparation)"]
+        OM[("Open-Meteo")] --> J
+        DR[("DRIAS")] --> J
+        J["API Jimmy-Data<br/>séries Parquet · moteur · précalcul"]
+        CL["Client Jimmy-Data<br/>(commande de chargement)"]
+        J -- "résultats précalculés, communes" --> CL
     end
-    subgraph AD["AlwaysData (MVP)"]
-        WEB["Flask (site Python WSGI)<br/>routes · services · templates Jinja"]
-        PG[("PostgreSQL<br/>schéma en étoile")]
-        API["API FLORA-Data<br/>séries du 77 + moteur"]
+    subgraph AD["AlwaysData"]
+        WEB["Flask (site Python WSGI)<br/>routes · templates Jinja"]
+        PG[("PostgreSQL compacte<br/>schéma en étoile")]
         WEB -- "SQL écrit à la main, paramètres liés" --> PG
-        WEB -- "client FLORA-Data (HTTPS)" --> API
     end
-    PRE -- "faits (CSV → COPY)" --> PG
-    PQ -- "copie des séries du 77" --> API
+    CL -- "chargement (COPY)" --> PG
     NAV["Navigateur<br/>HTML · CSS · SVG"] -- HTTPS --> WEB
 ```
 
-Trois chaînes (le service FLORA-Data du §3.4 vit dans son propre dépôt) :
-- **Préparation**, sur le poste de l'équipe : téléchargement des séries, simulation des cycles, export des faits, chargement dans PostgreSQL. C'est la seule chaîne qui consomme du quota Open-Meteo.
-- **Consultation** : Flask lit les tables de faits et rend les pages. Carte, verdicts, fenêtre de semis et stades viennent tous de la base.
-- **Direct** : pour la période libre et la courbe climatique d'une commune, le client du site interroge l'API FLORA-Data (§3.4).
+Trois chaînes au MVP :
+- **Préparation**, dans Jimmy-Data : téléchargement des séries (une seule fois), simulation des cycles, résultats précalculés. C'est la seule chaîne qui consomme du quota Open-Meteo.
+- **Chargement** : le client demande à Jimmy-Data les résultats d'une zone, d'une culture et d'une source, puis les charge dans PostgreSQL (`sql/20_charger_faits.sql`). Il est lancé par l'équipe ou par le workflow de chargement.
+- **Consultation** : Flask lit la base et rend les pages. Aucun appel externe, aucun calcul pendant la navigation.
 
-Au projet complet, PostgreSQL et l'API FLORA-Data passent dans le cloud ; le site, les chaînes et le code ne changent pas.
+Au projet complet, s'ajoute une quatrième chaîne, **direct** : les pages demandent à Jimmy-Data, dans le cloud, ce qui dépend d'un choix libre (période libre, saison simulée).
 
 ### 2. Choix techniques (repris du J1)
 
 | Couche | Choix | Justification |
 |---|---|---|
 | Back | Python 3 + Flask | Léger, compatible avec les 256 Mo de RAM d'AlwaysData. Kit de démarrage du prof. Même langage que le moteur DATA : intégration sans traduction. |
-| Base | PostgreSQL, schéma en étoile, 6 périodes précalculées | MVP : le 77 et le blé tiennent dans l'offre gratuite d'AlwaysData (**1 Go**, fichiers et base). Projet complet : la France (3,9 Go) va dans une base PostgreSQL dans le cloud, lue par le même site. |
+| Base | PostgreSQL, schéma en étoile, 6 périodes précalculées | MVP : version compacte du 77 (résultats seulement), dans l'offre gratuite d'AlwaysData (**1 Go**, fichiers et base). Projet complet : la France (3,9 Go) dans une base PostgreSQL dans le cloud, lue par le même site. |
 | Accès aux données | SQLAlchemy (déjà en place dans `app/config.py`), pilote psycopg. Requêtes du schéma en étoile **écrites à la main** avec `text()` et des paramètres liés. ORM possible pour les tables applicatives (compte, favoris). | On garde l'outillage de l'équipe tout en écrivant et en expliquant nous-mêmes les jointures en étoile, qui sont évaluées. Les paramètres liés empêchent l'injection SQL. |
 | Front | Jinja (rendu serveur) + CSS + JS natif | Pas de chaîne de build, HTML sémantique accessible, moins de surface d'attaque. |
 | Graphiques | SVG généré côté serveur (gabarits Jinja) | Aucune bibliothèque JavaScript. Courbe de semis avec la bande entre modèles. Chaque graphique est doublé d'un tableau pour l'accessibilité. |
 | Carte | MVP : SVG d'un point par commune, sans fond de carte. Projet complet : contours communaux (Admin Express, simplifiés) | Information jamais portée par la couleur seule. Aucune tuile externe, donc aucun appel à un tiers depuis le navigateur. |
-| Client API | `requests` vers l'API FLORA-Data (`app/services/`), délai de 3 s, cache de 3 600 s | Une page ne reste jamais bloquée : si le service ne répond pas, elle affiche le précalculé (`clientApi.md`). |
-| Cache utilisateur | Flask-Caching (fichier, 3 600 s) | MVP : réponses du client FLORA-Data. Projet complet : vues fréquentes (F10). |
+| Client API | `requests` vers l'API Jimmy-Data (`app/services/jimmy_data_client.py`) | MVP : dans la commande de chargement, jamais dans une page. Projet complet : aussi dans les pages, avec un délai de 3 s, un cache et un repli sur le précalculé (`clientApi.md`). |
+| Cache utilisateur | Flask-Caching (fichier, 3 600 s) | Projet complet : réponses en direct de Jimmy-Data et vues fréquentes (F10). |
 | Cache partagé | Tables `vue_partagee` + `favori` (PostgreSQL) | Après MVP (F9, F10). Un favori est un pointeur. |
 | Sécurité | Flask-Login, Flask-WTF (CSRF), argon2 | Après MVP (F9). On ne réinvente pas la cryptographie. |
 | Secrets | python-dotenv, `.env` hors Git | Aucune clé ni mot de passe dans le code ou le dépôt. |
@@ -127,11 +132,11 @@ Conséquences :
 
 #### 3.3 Les tables de détail sont précalculées
 
-`fact_semis` (score selon la date de semis) et `fact_stade` (déroulé phase par phase) sont produites par le précalcul, comme `fact_indicateur`. La page résultat ne fait que des `SELECT`. Seuls la période libre (MVP) et la saison simulée jour par jour (story 4.6, projet complet) sont calculées à la demande, par FLORA-Data.
+`fact_semis` (score selon la date de semis) et `fact_stade` (déroulé phase par phase) sont produites par le précalcul, comme `fact_indicateur`. La page résultat ne fait que des `SELECT`. Au projet complet, seules la période libre et la saison simulée jour par jour (story 4.6) seront calculées à la demande, par Jimmy-Data.
 
-#### 3.4 Service FLORA-Data : notre propre API de données et de calcul
+#### 3.4 Service Jimmy-Data : notre propre API de données et de calcul
 
-FLORA-Data a deux rôles : préparer les résultats précalculés, sur le poste de l'équipe, et répondre au site pour ce qui ne peut pas être précalculé. Le schéma ci-dessous montre le projet complet ; la dernière colonne du tableau dit ce qui sert au MVP.
+Au MVP, Jimmy-Data ne sert qu'à préparer les résultats : le client de chargement l'appelle, le site jamais. Au projet complet, il répond aussi au site pour ce qui ne peut pas être précalculé. Le schéma ci-dessous montre le projet complet ; les colonnes du tableau disent ce qui sert au MVP.
 
 Pour sortir des quotas, prendre plusieurs sources et scénarios, et calculer les périodes libres et les saisons simulées, on crée un service séparé de l'application web.
 
@@ -142,7 +147,7 @@ flowchart LR
     NX["NEX-GDDP-CMIP6<br/>(NetCDF, THREDDS)"] --> ANX["Adaptateur<br/>NEX-GDDP"]
     AOM & ADR & ANX --> ST[("Séries normalisées<br/>format E1, Parquet<br/>par point × simulation")]
     ST --> QC["Contrôle qualité<br/>bilan E3"] --> SV
-    ST --> SV["Service FLORA-Data<br/>(API HTTP)"]
+    ST --> SV["Service Jimmy-Data<br/>(API HTTP)"]
     MOT["Moteur flora.calcul"] --- SV
     SV -- "précalcul : faits" --> PG[("PostgreSQL")]
     WEB["Application web"] -- "période libre, saison simulée" --> SV
@@ -154,12 +159,13 @@ flowchart LR
 | `GET /sante` | État du service | JSON | oui | fait |
 | `GET /simulations` | Sources, modèles et scénarios disponibles | JSON | oui | fait |
 | `GET /points` | Points de grille d'une source | JSON | oui | fait |
-| `GET /series` | Série d'un point × simulation sur une plage : courbe climatique d'une commune | CSV ou JSON au format E1 | oui | fait |
-| `GET /bilans` | Bilan de complétude d'une simulation (par point et par période) | CSV ou JSON au format E3 | oui, en préparation | fait |
-| `GET /evaluation` | Verdict, fenêtre et courbe de semis pour une **période libre** | JSON, mêmes champs que `fact_indicateur` et `fact_semis` | oui | **à écrire** (répond 501) |
+| `GET /series` | Série d'un point × simulation sur une plage | CSV ou JSON au format E1 | préparation ; pages au projet complet | fait |
+| `GET /bilans` | Bilan de complétude d'une simulation (par point et par période) | CSV ou JSON au format E3 | préparation | fait |
+| `GET /faits` | Résultats précalculés d'une zone, d'une culture et d'une simulation | CSV au format du chargement (`20_charger_faits.sql`) | oui, chargement | **à écrire** |
+| `GET /evaluation` | Verdict, fenêtre et courbe de semis pour une **période libre** | JSON, mêmes champs que `fact_indicateur` et `fact_semis` | non, projet complet | à écrire (répond 501) |
 | `GET /cycle` | Trace d'une **saison simulée** (année, puis zoom mois, semaine, jour) | JSON `TraceCycle` (contrat E6) | non, projet complet | à écrire |
 
-**Dépôt séparé.** FLORA-Data vit dans son propre dépôt (`sae301-flora-data`), à côté de celui de l'application. On ne mélange pas le code de production de l'application web avec les briques d'extraction et leurs centaines de Go de données. Les deux dépôts ne se parlent que par le contrat d'interface (E1 à E3) et par cette API. Chacun a son `docker compose` : l'application joint FLORA-Data sur `FLORA_DATA_URL`.
+**Dépôt séparé.** Jimmy-Data vit dans son propre dépôt (`sae301-flora-data`), à côté de celui de l'application. On ne mélange pas le code de production de l'application web avec les briques d'extraction et leurs centaines de Go de données. Les deux dépôts ne se parlent que par le contrat d'interface (E1 à E3) et par cette API. Chacun a son `docker compose` : l'application joint Jimmy-Data sur `JIMMY_DATA_URL`.
 
 Règles :
 - **les adaptateurs** convertissent unités, noms de variables et grilles. Tout ce qui sort est au format E1 ;
@@ -169,7 +175,7 @@ Règles :
 - **les réponses à la demande sont mises en cache** : même requête, même réponse, sans recalcul ;
 - **sécurité** : paramètres validés contre la liste des points, des simulations et des cultures connus, limite de débit par client, clé d'accès partagée avec le site seul (à ajouter), pas de chemin de fichier construit à partir d'une saisie, accès en lecture seule aux séries.
 
-**Hébergement (décision E6).** MVP : un second site sur AlwaysData, à côté de l'application, avec les seules séries du 77 (153 Mo) ; le stock complet (séries de la France, DRIAS, NEX) et le précalcul restent sur le poste de l'équipe. Projet complet : l'API et les séries de la France dans le cloud, à côté de la base.
+**Hébergement (décision E6).** MVP : sur le poste de l'équipe, ou sur une machine dans le cloud, avec tout le stock de séries ; seul le client de chargement la joint. Projet complet : dans le cloud, à côté de la base, joignable par le site avec une clé.
 
 Dans tous les cas, l'application reste utilisable sans le service : les périodes de 30 et 10 ans sont en base.
 
@@ -179,15 +185,15 @@ Dans tous les cas, l'application reste utilisable sans le service : les période
 |---|---|
 | 30 ans (par défaut), avec détail par stade | Précalculé en base (`fact_indicateur`, `fact_semis`, `fact_stade`) |
 | 10 ans | Précalculé en base, comme les 30 ans |
-| Période libre (MVP) | Service FLORA-Data, `GET /evaluation` |
+| Période libre (projet complet) | Service Jimmy-Data, `GET /evaluation` |
 | 5 ans (projet complet) | À précalculer (décision C12) |
-| 1 an, puis mois, semaine, jour (projet complet) | Service FLORA-Data, `GET /cycle` |
+| 1 an, puis mois, semaine, jour (projet complet) | Service Jimmy-Data, `GET /cycle` |
 
 Le contrat ne garantit le détail par stade que pour 30 ans. Il est stocké pour les 6 périodes tant que la place le permet.
 
 ### 4. Organisation du code
 
-On garde la structure déjà en place dans le dépôt (factory Flask et blueprints). **Le moteur n'est plus dans ce dépôt** : il vit dans `sae301-flora-data` avec ses tests (décision C4) ; l'application ne lit que les faits précalculés. Les adaptateurs de données sont aussi dans FLORA-Data (§3.4).
+On garde la structure déjà en place dans le dépôt (factory Flask et blueprints). **Le moteur n'est plus dans ce dépôt** : il vit dans `sae301-flora-data` avec ses tests (décision C4) ; l'application ne lit que les faits précalculés. Les adaptateurs de données sont aussi dans Jimmy-Data (§3.4).
 
 ```
 wsgi.py                     # Point d'entrée WSGI (ProdConfig : AlwaysData, Docker). En dev : flask --app "app:create_app()" run
@@ -199,7 +205,7 @@ app/                        # Application Flask (DEV)
 │   ├── main/               # Accueil, carte, résultat, fiche culture, bilan commune
 │   └── auth/               # Compte et favoris (après MVP)
 ├── models/                 # SQLAlchemy : requêtes en étoile écrites à la main (text()), modèles ORM du compte et des favoris
-├── services/               # Client FLORA-Data : séries d'une commune, période libre (MVP), saison simulée (projet complet)
+├── services/               # Client Jimmy-Data : chargement (MVP) ; séries, période libre, saison simulée (projet complet)
 └── templates/              # Vues Jinja (base.html commun)
 ```
 
@@ -231,7 +237,8 @@ Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` =
 | Accueil | Cultures, horizons, communes | `dim_culture`, `dim_horizon`, `dim_commune` |
 | Carte (F1) | Verdict par commune | `v_verdict_commune` |
 | Résultat commune × culture | Verdict, accord, fenêtre de semis, courbe de semis, déroulé par stades, comparaison à la référence | `fact_indicateur`, `fact_semis`, `fact_stade` |
-| Résultat, en direct (MVP) | Courbe climatique de la commune ; verdict sur une période libre | API FLORA-Data `/series`, `/evaluation` |
+| Choix de la source et du scénario (MVP) | Open-Meteo HighResMIP (7 modèles), DRIAS RCP 4.5, DRIAS RCP 8.5 | `dim_modele` ; faits filtrés par simulation |
+| Résultat, en direct (projet complet) | Courbe climatique de la commune ; verdict sur une période libre | API Jimmy-Data `/series`, `/evaluation` |
 | Fiche culture (F2) | Stades, règles, sources et statuts | `dim_stade`, `regle_stade` |
 | Bilan commune | Verdict de chaque culture | `v_verdict_commune` |
 | Compte (déjà fait, hors engagement du MVP) | Email, favoris | `utilisateur`, `favori`, `vue_partagee` |
@@ -240,22 +247,22 @@ Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` =
 
 | Contrainte | Estimation | Statut |
 |---|---|---|
-| Quota Open-Meteo | Le site n'appelle jamais Open-Meteo. Les séries sont téléchargées une fois par FLORA-Data : celles du 77 (623 séries) et de la France (44 793) sont déjà en stock. | MVP et projet complet : aucun appel à refaire. |
-| Précalcul | Blé, France entière : 4,7 min sur un échantillon extrapolé ; le 77 en représente 1,4 % | MVP : quelques secondes. Hors serveur web. |
-| Période libre | Une commune, 7 modèles : environ 0,3 s en local (lecture et évaluation mesurées séparément) | À mesurer sur AlwaysData. |
-| Base | MVP : quelques dizaines de Mo (estimé). France, 3 cultures : 3,9 Go (mesuré) | MVP dans 1 Go ; projet complet dans le cloud. |
-| Disque AlwaysData (1 Go) | Séries du 77 (153 Mo), deux environnements Python (FLORA-Data utilise pandas et pyarrow), base | **À mesurer** avant le déploiement de FLORA-Data. |
-| RAM serveur (256 Mo) | Flask + SQLAlchemy pour le site ; pandas pour FLORA-Data | **À mesurer** avec les deux sites en marche. |
-| Temps de page | `SELECT` indexés sur les clés de faits ; appel direct borné à 3 s | Cible < 1 s par requête, < 3 s par page. |
+| Quota Open-Meteo | Le site n'appelle jamais Open-Meteo. Les séries sont téléchargées une fois par Jimmy-Data : celles du 77 (623 séries) et de la France (44 793) sont déjà en stock. DRIAS se télécharge en fichiers, sans quota (216 séries pour le 77). | Aucun appel à refaire. |
+| Précalcul | Blé, Open-Meteo, France entière : 4,7 min (échantillon extrapolé). Le 77 en représente 1,4 % ; DRIAS ajoute 216 séries | MVP : quelques secondes. Hors serveur web. |
+| Base | MVP : version compacte du 77, blé, Open-Meteo et DRIAS : quelques dizaines de Mo (estimé). France, 3 cultures, Open-Meteo : 3,9 Go (mesuré) | MVP dans 1 Go ; projet complet dans le cloud. |
+| RAM serveur (256 Mo) | Flask et SQLAlchemy, sans calcul | Compatible. |
+| Temps de page | `SELECT` indexés sur les clés de faits | Cible < 1 s par requête, < 3 s par page. |
 
 ### 7. Risques d'architecture
 
 | Risque | Parade |
 |---|---|
 | Le référentiel par stades n'est pas prêt à temps | Le moteur et l'application avancent sur un référentiel de test, marqué comme tel, sans jamais l'afficher comme sourcé. |
-| MVP : les deux sites dépassent 1 Go de disque ou 256 Mo de RAM | FLORA-Data reste sur le poste de l'équipe pour la démonstration ; le site marche sans lui (pas de période libre). Mesure à faire avant le déploiement. |
-| MVP : FLORA-Data ne répond pas | Délai de 3 s, puis la page affiche le précalculé et un message (`clientApi.md`). |
-| Projet complet : AlwaysData gratuit ne peut pas joindre une base extérieure | À tester en SSH avant le passage. Sinon : base France réduite (≈ 0,6 Go) ou accord de l'enseignant pour une autre solution. |
+| Lire DRIAS comme une fourchette | DRIAS n'a qu'un modèle : la page l'écrit, et n'affiche ni « n modèles sur 7 » ni bande entre modèles. |
+| Mélanger Open-Meteo et DRIAS | Toutes les requêtes filtrent sur une simulation ; la vue de synthèse ne compare qu'au sein d'une source (test B-8). |
+| Jimmy-Data indisponible au moment d'un chargement | Le chargement s'arrête sans rien changer : le site garde la dernière base chargée (chargement en une transaction). |
+| La base et les fichiers dépassent 1 Go | Base compacte, zone du MVP seulement ; taille relevée après chaque chargement. |
+| Projet complet : AlwaysData gratuit ne peut pas joindre une base extérieure | À tester en SSH avant le passage. Sinon : base France compacte (≈ 0,6 Go estimé) sur AlwaysData, ou accord de l'enseignant pour une autre solution. |
 | Projet complet : la base dans le cloud est exposée | TLS, port ouvert aux seules adresses d'AlwaysData et de l'équipe, secrets en variables d'environnement. |
 | Contours GeoJSON trop lourds pour la carte | Simplifier les géométries (mapshaper) et servir un fichier statique par département. |
 | Dérive entre le moteur et le contrat | Tests pytest écrits à partir des exemples de noteConception §4. Toute modification du contrat passe par une nouvelle version. |
@@ -269,7 +276,7 @@ Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` =
 *Source : `docs/conception/noteConception.md`*
 
 > SAÉ 3.01 « Climat & Cultures » · FLORA2050 · Groupe FA2 · J2
-> Deux niveaux (`architecture.md` §0). **MVP** : le blé dans le 77, Open-Meteo et un seul scénario, 30 et 10 ans précalculés, période libre calculée à la demande. **Projet complet** : 5 ans, saison simulée jour par jour, autres cultures, DRIAS et ses scénarios. Les tableaux marquent ce qui relève du projet complet.
+> Deux niveaux (`architecture.md` §0). **MVP** : le blé dans le 77 ; Open-Meteo (7 modèles, HighResMIP) et DRIAS (1 modèle, RCP 4.5 et RCP 8.5), jamais mélangés ; 30 et 10 ans précalculés. **Projet complet** : 5 ans, période libre, saison simulée jour par jour, autres cultures, NEX-GDDP. Les tableaux marquent ce qui relève du projet complet.
 > Ce document explique **comment** les résultats sont calculés et **pourquoi**. Les formats échangés entre pôles sont dans `contratInterface.md`. Le découpage technique est dans `architecture.md`.
 
 ---
@@ -304,7 +311,7 @@ Plus la période est courte, plus le hasard pèse. Pour la température annuelle
 | **30 ans** (par défaut) | Statistique sur 30 campagnes × n modèles | Précalculé | **Robuste**. C'est le résultat de référence. |
 | 10 ans | Statistique sur 10 campagnes × n modèles | Précalculé | **Indicatif**. Le hasard pèse. |
 | 5 ans (projet complet) | Statistique sur 5 campagnes × n modèles | À précalculer (décision C12) | **Fragile**. À lire comme une tendance, pas comme un résultat. |
-| Période libre `[a ; b]` (MVP) | Même statistique, sur des années choisies par l'utilisateur | À la demande, par le service de calcul | Badge selon la durée (règle ci-dessous) |
+| Période libre `[a ; b]` (projet complet) | Même statistique, sur des années choisies par l'utilisateur | À la demande, par le service de calcul | Badge selon la durée (règle ci-dessous) |
 | 1 an (projet complet) | **Une saison simulée** par modèle, pas une statistique | À la demande (trace d'un cycle) | **Illustration**. Une année simulée n'est pas une prévision de cette année-là. |
 | Mois, semaine, jour (projet complet) | **Zoom dans une saison simulée** : stade en cours, jours critiques, températures | À la demande (trace d'un cycle) | **Illustration** |
 
@@ -329,7 +336,7 @@ Sources, scénarios, modèles, périodes, stades, règles : tout montrer d'un co
 | **3. Explorer** (page dédiée) | Scientifique, étudiant | Les modèles, les scénarios et les sources côte à côte, la saison simulée jour par jour | Rien |
 
 **Réglages par défaut**, toujours visibles en une ligne discrète (« Source : … · Scénario : … · 7 modèles · 1991-2020 → 2021-2050 ») et modifiables dans la couche 3 :
-- **une source de référence** : Open-Meteo au MVP ; au projet complet, DRIAS, car il est corrigé sur les observations françaises ;
+- **une source de référence** : Open-Meteo par défaut au MVP, avec ses 7 modèles. DRIAS, corrigé sur les observations françaises, est proposé à côté dès le MVP, pour ses deux scénarios ; il n'a qu'un modèle, donc pas de fourchette entre modèles ;
 - **un scénario de référence** : à aligner sur la Trajectoire de réchauffement de référence pour l'adaptation (TRACC), qui sert de référence officielle d'adaptation en France. C'est aussi celle de Climadiag.
 
 **Deux badges, deux questions différentes** (décision du 03/12/2026) :
@@ -544,7 +551,7 @@ Soit environ 300 Go bruts, et nettement moins une fois compressés en Parquet : 
 
 > On télécharge les **sorties** des modèles climatiques, pas les modèles eux-mêmes. Faire tourner un modèle CMIP6 demande un supercalculateur et des mois de calcul. Ce sont ses sorties journalières qui sont publiées, et c'est tout ce dont le moteur a besoin.
 
-C'est le rôle du **service FLORA-Data** (`architecture.md` §3.4) : notre propre API, qui sert les séries de toutes les sources au même format et lance le moteur à la demande.
+C'est le rôle du **service Jimmy-Data** (`architecture.md` §3.4) : notre propre API, qui sert les séries de toutes les sources au même format et lance le moteur à la demande.
 
 ### 9. Autres limites et pistes
 
@@ -568,8 +575,8 @@ Restent l'écart entre une maille et une parcelle (bas-fonds, combes), et les nu
 
 ### 10. Points à vérifier
 
-- [x] Fin réelle de la plage Open-Meteo : **2050-12-31 pour 6 modèles sur 7**, *constaté par nos requêtes le 28/11 (T14)* ; **la documentation d'Open-Meteo indique `until 2050-01-01`** : à revérifier avant chaque précalcul ; `EC_Earth3P_HR` s'arrête au **2050-01-01**. Conséquence : on garde l'horizon 2041-2050 ; pour EC_Earth3P_HR il est `AVEC_RESERVE` (90,5 %) et 2046-2050 est `NON_EVALUABLE` (vérifié par `verifier_couverture`, FLORA-Data `plans-action.md` 1.4 et 1.11).
-- [x] Les 7 modèles Open-Meteo répondent tous au format attendu : 7 modèles × 6 399 points = 44 793 séries, 0 erreur. Deux réserves à trancher par DATA : `FGOALS_f3_H` (0,19 % de jours incohérents, `t_min > t_max`) et `EC_Earth3P_HR` (fin 2050-01-01), voir `transmission-data.md` de FLORA-Data.
+- [x] Fin réelle de la plage Open-Meteo : **2050-12-31 pour 6 modèles sur 7**, *constaté par nos requêtes le 28/11 (T14)* ; **la documentation d'Open-Meteo indique `until 2050-01-01`** : à revérifier avant chaque précalcul ; `EC_Earth3P_HR` s'arrête au **2050-01-01**. Conséquence : on garde l'horizon 2041-2050 ; pour EC_Earth3P_HR il est `AVEC_RESERVE` (90,5 %) et 2046-2050 est `NON_EVALUABLE` (vérifié par `verifier_couverture`, Jimmy-Data `plans-action.md` 1.4 et 1.11).
+- [x] Les 7 modèles Open-Meteo répondent tous au format attendu : 7 modèles × 6 399 points = 44 793 séries, 0 erreur. Deux réserves à trancher par DATA : `FGOALS_f3_H` (0,19 % de jours incohérents, `t_min > t_max`) et `EC_Earth3P_HR` (fin 2050-01-01), voir `transmission-data.md` de Jimmy-Data.
 - [~] DRIAS-2020 : format **NetCDF et non CSV** (grille 12 × 17 sur le 77, `K` et `kg.m-2.s-1`, conforme à l'adaptateur) ; limite : **une seule requête de données quotidiennes par commande**, livraison en zip ; ALADIN63 RCP4.5 et RCP8.5 importés pour la France. **Conditions d'utilisation : non relevées**, à lire sur le portail avant publication.
 - [~] NEX-GDDP-CMIP6 : volume mesuré pour la France, 5 modèles × 2 scénarios = 37 Go (22 Go de séries + 15 Go de brut effaçable), environ 1 h par simulation ; 30 modèles et 59 simulations importés depuis. **Licence** : les fichiers annoncent CC-BY-SA 4.0 (trois sur quatre) ou CC-BY 4.0 ; le registre AWS indique **CC0** (depuis septembre 2022, d'après l'audit du 03/12, à relire sur le registre). Dans le doute, on cite NASA NEX-GDDP-CMIP6 et les modèles CMIP6 utilisés, ce qui satisfait aussi CC-BY.
 - [x] Accès aux observations et aux rendements : SAFRAN « SIM quotidienne » (Météo-France, Licence Ouverte 2.0), 9 892 points, 1990-2025 ; Agreste SAA départemental, blé, maïs, colza et tournesol, **2010-2025** (aucun fichier départemental plus ancien trouvé ; avant 2019, le calage utilise Schauberger et al. 2022 et comble ses trous avec Agreste). Contours : IGN Admin Express, **Licence Ouverte 2.0**. Sources à citer sur l'application (page « Sources et licences », mentions exactes : « Source : Météo-France », « IGN – Admin Express », Open-Meteo et CMIP6).
@@ -592,7 +599,7 @@ Restent l'écart entre une maille et une parcelle (bas-fonds, combes), et les nu
 
 | Version | Date | Changements | Tag |
 |---|---|---|---|
-| 2.3 (proposée) | 16/12/2026 | Au MVP, E1 et E3 passent par l'API FLORA-Data (§1) ; nouvel échange **E7** : l'API, et la réponse de `/evaluation` (§8 bis). À valider par les deux pôles, puis tag `contrat-v2.3` | — |
+| 2.3 (proposée) | 16/12/2026 | Nouvel échange **E7** : l'API Jimmy-Data (§8 bis). Au MVP, E2, E3 et les résultats précalculés passent par elle (route `/faits`) ; la réponse de `/evaluation` est fixée pour le projet complet. DRIAS (RCP 4.5, RCP 8.5) entre dans le MVP, à côté d'Open-Meteo, sans mélange. À valider par les deux pôles, puis tag `contrat-v2.3` | — |
 | **2.2** | 11/12/2026 | Agrégat `satisfaction_eau` et `sens = min_requis` (proposés le 04/12, §6) ; **gel inclusif** : un jour gèle si `t_min ≤ seuil` (§6) ; **échantillon E1 de référence** et test automatique (§3) ; exemples corrigés avec le vrai point de Melun (`P_48.50_2.70`) | `contrat-v2.2` |
 | figée | 04/12/2026 | `NON_BOUCLE`, jours manquants, égalité de fenêtres, `fact_resume_climat`, rechargement par simulation | `contrat-v1` |
 | proposition v2 | 20/11/2026 | Première rédaction commune DEV / DATA | — |
@@ -609,9 +616,9 @@ Restent l'écart entre une maille et une parcelle (bas-fonds, combes), et les nu
 | E4 | DATA → DEV | Référentiel phénologique (cultures, stades, règles) | Tables PostgreSQL |
 | E5 | DATA → DEV | Résultats (faits et vues de restitution) | Tables et vues PostgreSQL |
 | E6 | DATA → DEV | Module de calcul | Paquet Python `flora.calcul` (aujourd'hui `flora_data.moteur` et `flora_data.precalcul`) |
-| E7 (v2.3) | DATA → DEV | API FLORA-Data : séries, bilans et calcul à la demande | HTTP, JSON ou CSV (§8 bis) |
+| E7 (v2.3) | DATA → DEV | API Jimmy-Data : communes, bilans, résultats précalculés ; au projet complet, séries et calcul à la demande | HTTP, JSON ou CSV (§8 bis) |
 
-**Transport (v2.3).** Les formats E1 et E3 ne changent pas. Au MVP, ils ne circulent plus en fichiers : l'API FLORA-Data les sert (`/series`, `/bilans`), au même format, octet pour octet en CSV. Le site n'appelle jamais Open-Meteo directement.
+**Transport (v2.3).** Les formats E1 à E3 et ceux des faits ne changent pas. Au MVP, ils ne circulent plus en fichiers déposés à la main : la commande de chargement du site les demande à l'API Jimmy-Data (§8 bis). Le site n'appelle jamais Open-Meteo ni DRIAS, et ses pages n'appellent jamais l'API au MVP.
 
 Le schéma SQL de référence est `sql/01_schema.sql`. En cas de désaccord entre ce document et le script, **le script fait foi** et ce document est corrigé.
 
@@ -670,7 +677,7 @@ et le contrat divergent, la CI échoue.
 
 ### 4. E2 · Points et communes (DEV → DATA)
 
-Un jeu de fichiers **par source**, car chaque source a sa propre grille : une commune a un point par source (`reference/<SOURCE>/` dans FLORA-Data).
+Un jeu de fichiers **par source**, car chaque source a sa propre grille : une commune a un point par source (`reference/<SOURCE>/` dans Jimmy-Data).
 
 `point_grille.csv`
 
@@ -710,7 +717,7 @@ Un jeu de fichiers **par source**, car chaque source a sa propre grille : une co
 | `n_incoherences` | INTEGER | Jours où `t_moy` sort de `[t_min ; t_max]`, ou `t_min > t_max`, ou `precip < 0`, ou une valeur invraisemblable : température hors `[-60 ; 60]` °C, `precip > 500` mm (presque toujours une erreur d'unité) |
 | `commentaire` | TEXT | Détail des anomalies (20 premières), par exemple `2049-08-15 (t_moy > t_max)`, précédé d'une note si le calendrier du modèle n'a pas de 29 février ou compte 360 jours : ces jours manquent par construction |
 
-Le bilan est le **même pour toutes les sources** (`flora_data/qualite.py` dans FLORA-Data). Il est produit pour chaque horizon de `dim_horizon` que la série couvre au moins un an, et servi aussi par `GET /bilans`. Les valeurs ne sont jamais corrigées.
+Le bilan est le **même pour toutes les sources** (`flora_data/qualite.py` dans Jimmy-Data). Il est produit pour chaque horizon de `dim_horizon` que la série couvre au moins un an, et servi aussi par `GET /bilans`. Les valeurs ne sont jamais corrigées.
 
 ### 6. E4 · Référentiel phénologique (DATA → DEV)
 
@@ -855,14 +862,20 @@ def evaluer(serie: pd.DataFrame, culture: Culture, annee_debut: int, annee_fin: 
 
 **Garanties :** mêmes entrées ⇒ mêmes sorties (aucun aléa) ; une entrée hors format lève une erreur explicite, sans résultat partiel.
 
-### 8 bis. E7 · API FLORA-Data (DATA → DEV, v2.3 proposée)
+### 8 bis. E7 · API Jimmy-Data (DATA → DEV, v2.3 proposée)
 
 | Route | Paramètres | Réponse | Niveau |
 |---|---|---|---|
-| `/series` | `source`, `modele`, `scenario`, `id_point`, `debut`, `fin` (dates), `format` | E1 (§3), CSV ou JSON | MVP |
+| `/points` | `source` | E2 (§4), JSON | MVP |
 | `/bilans` | `source`, `modele`, `scenario`, `id_point`?, `periode`?, `format` | E3 (§5) | MVP |
-| `/evaluation` | `source`, `scenario`, `id_point`, `culture` (`id_culture` de E4), `debut`, `fin` (années de campagne, `1991 ≤ debut ≤ fin ≤ 2050`) | JSON ci-dessous | MVP |
+| `/faits` | `source`, `scenario`, `culture` (`id_culture` de E4), `departement` | Résultats précalculés, un fichier CSV par table de faits, au format de `sql/20_charger_faits.sql` (clés naturelles) | MVP |
+| `/series` | `source`, `modele`, `scenario`, `id_point`, `debut`, `fin` (dates), `format` | E1 (§3), CSV ou JSON | MVP (préparation) ; pages au projet complet |
+| `/evaluation` | `source`, `scenario`, `id_point`, `culture`, `debut`, `fin` (années de campagne, `1991 ≤ debut ≤ fin ≤ 2050`) | JSON ci-dessous | Projet complet |
 | `/cycle` | idem + `modele`, `date_semis` | `TraceCycle` (§8) | Projet complet |
+
+**Règles de `/faits`** : une seule simulation (source × scénario, tous ses modèles) par réponse, jamais deux sources ; mêmes valeurs que le précalcul (même moteur, mêmes paramètres) ; nombre de lignes annoncé dans l'en-tête `X-Lignes`, vérifié au chargement.
+
+Réponse de `/evaluation` (projet complet) :
 
 ```json
 {
@@ -876,11 +889,10 @@ def evaluer(serie: pd.DataFrame, culture: Culture, annee_debut: int, annee_fin: 
 }
 ```
 
-- Les champs par modèle sont ceux de `fact_indicateur` et `fact_semis` (§7.1), calculés par `evaluer()` (§8) et **jamais stockés**.
-- La synthèse suit la règle de `v_verdict_commune` (médiane, la moins favorable en cas d'égalité, `NON_EVALUABLE` ne vote pas) ; le badge suit §7.3.
-- Erreurs : 400 paramètre invalide, 404 point ou simulation inconnus, 429 débit dépassé, 501 fonction absente. Corps : `{"erreur": "<message>"}`.
-- Accès : clé partagée dans un en-tête HTTP ; limite de débit par appelant.
-- Garantie : mêmes paramètres et même référentiel ⇒ même réponse.
+- Les champs par modèle sont ceux de `fact_indicateur` et `fact_semis` (§7.1), calculés par `evaluer()` (§8) et jamais stockés.
+- La synthèse suit la règle de `v_verdict_commune` ; le badge suit §7.3. Avec DRIAS (un seul modèle), `modeles_evalues` vaut 1.
+
+**Pour toutes les routes** : erreurs 400 (paramètre invalide), 404 (point ou simulation inconnus), 429 (débit dépassé), 501 (fonction absente), avec le corps `{"erreur": "<message>"}` ; clé partagée dans un en-tête HTTP ; mêmes paramètres et même référentiel ⇒ même réponse.
 
 ### 9. Responsabilités en cas d'écart
 
@@ -963,10 +975,11 @@ Les contrôles à la main sont dans le plan de tests (§8, M-5 à M-9).
 
 Les écrans sont ceux du site en ligne. Pour le MVP (`architecture.md` §0) :
 - E01, E02, E03 : la culture proposée est le blé, et le département est le 77 ;
-- E03 : deux blocs à ajouter, servis par l'API FLORA-Data : la courbe climatique de la commune, et une période libre (deux années, puis le verdict et son badge). Sans réponse de l'API, un message remplace ces blocs ;
-- pied de page et E05 : « Données climatiques : Open-Meteo.com, à partir du programme CMIP6, servies par notre API FLORA-Data ». La mention d'Open-Meteo est l'attribution exigée par sa licence (CC BY 4.0) : elle reste.
+- E02, E03 : un choix de la source et du scénario, nommé en clair : « Open-Meteo, HighResMIP (7 modèles) », « DRIAS, RCP 4.5 », « DRIAS, RCP 8.5 ». Avec DRIAS, la fourchette « n modèles sur 7 » est remplacée par « un seul modèle » ;
+- toutes les données affichées viennent de la base : aucune page n'appelle l'API Jimmy-Data ;
+- pied de page et E05 : « Données climatiques : Open-Meteo.com, à partir du programme CMIP6, servies par notre API Jimmy-Data ». La mention d'Open-Meteo est l'attribution exigée par sa licence (CC BY 4.0) : elle reste. Quand DRIAS est affiché, sa mention s'ajoute : « DRIAS, données Météo-France, CERFACS, IPSL ».
 
-Projet complet : choix de la culture parmi toutes celles du référentiel, toute la France, choix de la source et du scénario, saison simulée jour par jour (E03, couche 3).
+Projet complet : choix de la culture parmi toutes celles du référentiel, toute la France, NEX-GDDP en plus ; sur E03, la courbe climatique de la commune, la période libre et la saison simulée jour par jour, servies en direct par l'API Jimmy-Data (avec un message si elle ne répond pas).
 
 ### 7. Évolutions après le J2
 
@@ -1017,11 +1030,11 @@ Il n'y a aucune finalité commerciale, aucune revente, aucun profilage et aucun 
 
 **À compléter avant la mise en ligne (article 28 du RGPD)** : (1) le **responsable de traitement** (l'équipe, l'IUT ?) à nommer ; (2) le **contrat ou les conditions de sous-traitance** d'AlwaysData à référencer (les conditions générales du service, à relire) ; (3) la **durée de conservation des journaux techniques** de l'hébergeur ; (4) ~~la longueur minimale du mot de passe~~ : fixée, voir §5.
 
-**API FLORA-Data (MVP)** : elle garde l'adresse IP de l'appelant une minute en mémoire, pour limiter le débit, puis l'oublie ; elle n'écrit aucun journal de requêtes et ne reçoit aucune donnée de compte. Au MVP, l'appelant est le site, pas l'internaute.
+**API Jimmy-Data** : au MVP, seule la commande de chargement l'appelle ; elle ne reçoit aucune donnée d'internaute. Au projet complet, le site l'appellera : elle garde l'adresse IP de l'appelant (le site) une minute en mémoire pour limiter le débit, puis l'oublie, et n'écrit aucun journal de requêtes.
 
 **Projet complet (décision E6, [`architecture.md` §0](#partie-1))** : la base, comptes compris, passera chez un fournisseur cloud. Avant ce passage : région en France ou dans l'Union européenne, conditions de sous-traitance du fournisseur référencées, registre (§11) et page Confidentialité mis à jour.
 
-**Décision E1 rectifiée le 10/12/2026** : AlwaysData reste l'hébergeur de l'application et de la base (comptes, favoris, faits précalculés, seuils). Seule l'API FLORA-Data tourne en local, et elle ne traite aucune donnée personnelle. La page Confidentialité de l'application le dit.
+**Décision E1 rectifiée le 10/12/2026** : AlwaysData reste l'hébergeur de l'application et de la base (comptes, favoris, faits précalculés, seuils). Seule l'API Jimmy-Data tourne en local, et elle ne traite aucune donnée personnelle. La page Confidentialité de l'application le dit.
 
 ### 4. Cookies
 
@@ -1261,21 +1274,22 @@ Fichier : `tests/test_pages.py` (client de test Flask sur la base de CI).
 | P-11 | Chaque requête appelée par une page existe dans `10_requetes_pages.sql` | ✅ |
 | P-12 | Code INSEE, département ou culture inconnus ; culture ou période inconnue dans l'URL | 404 ; pour les paramètres, « aucun résultat » (vérifié en ligne le 11/12 : 404, 404, 404, 200, 200) | ✋ recette |
 
-### 5 bis. Client de l'API FLORA-Data
+### 5 bis. Client de l'API Jimmy-Data et chargement
 
-Fichier prévu : `tests/test_flora_data_client.py`. L'API est simulée, aucun test ne dépend du réseau. Les cas détaillés sont dans `clientApi.md` §8.
+Fichier prévu : `tests/test_jimmy_data_client.py`. L'API est simulée, aucun test ne dépend du réseau. Les cas détaillés sont dans `clientApi.md` §7.
 
 | # | Cas | Attendu | Auto |
 |---|---|---|---|
-| F-1 | `/series` répond | Courbe climatique affichée, valeurs absentes gardées comme absentes | à écrire |
-| F-2 | Même appel deux fois | Un seul appel réseau (cache) | à écrire |
-| F-3 | 400, 404, 429 | Message prévu, aucun nouvel essai, rien en cache | à écrire |
-| F-4 | 501 sur `/evaluation` | Période libre masquée, page en 200 | à écrire |
-| F-5 | API absente ou plus de 3 s | Page en 200 avec le précalculé et le message | à écrire |
-| F-6 | Période libre invalide (`debut > fin`, hors 1991-2050) | Aucun appel, message | à écrire |
-| F-7 | Clé d'accès | Dans l'en-tête, jamais dans les journaux ni le cache | à écrire |
+| F-1 | Chargement complet (Open-Meteo et DRIAS) sur réponses enregistrées | Lignes attendues par table ; deux sources distinctes | à écrire |
+| F-2 | `/faits` contient deux sources | Refusé, rien chargé | à écrire |
+| F-3 | 404 ou 501 au milieu du chargement | Arrêt, base inchangée | à écrire |
+| F-4 | 429 puis 200 ; 5xx quatre fois | Pause puis succès ; arrêt après 3 essais, base inchangée | à écrire |
+| F-5 | CSV tronqué ou colonne manquante | Refusé, rien chargé | à écrire |
+| F-6 | Clé d'accès | Dans l'en-tête, jamais dans les journaux | à écrire |
+| F-7 | Chargement rejoué deux fois | Même base, pas de doublon | à écrire |
+| F-8 | Page DRIAS | Source et scénario nommés, « un seul modèle », aucune fourchette entre modèles | à écrire |
 
-Côté FLORA-Data (dépôt data) : `/evaluation` donne, pour une période standard, les mêmes valeurs que le précalcul en base (même moteur, mêmes paramètres).
+Côté Jimmy-Data (dépôt data) : `/faits` rend exactement le précalcul (même nombre de lignes, mêmes valeurs).
 
 ### 6. RGPD et sécurité
 
@@ -1315,7 +1329,7 @@ Fichier : `tests/test_comptes.py`. Les cas sont ceux de `rgpd.md` §10.
 | M-6 | Lecteur d'écran (NVDA) sur la fiche commune | Verdict, badge et fourchette annoncés en texte |
 | M-7 | Contrastes (outil WAVE ou Lighthouse) | Aucun contraste insuffisant (WCAG AA) |
 | M-8 | Écran de téléphone (360 px) | Pas de défilement horizontal, carte utilisable |
-| M-9 | Fiche d'une commune du 77, blé → période libre 2031-2045 | Verdict, fourchette et badge « Indicatif » ; FLORA-Data arrêté : la page reste lisible avec un message |
+| M-9 | Fiche d'une commune du 77, blé → passer d'Open-Meteo à DRIAS RCP 4.5, puis RCP 8.5 | Source et scénario nommés à chaque fois ; « un seul modèle » avec DRIAS ; jamais de mélange des deux sources |
 
 Résultat de chaque recette : date, testeur, cas OK / KO, lien vers l'issue ouverte pour chaque KO.
 
@@ -1341,7 +1355,7 @@ Testeur : Lord. Site : https://sae301-climat.alwaysdata.net, version `main` e494
 | M-6 | ⏳ à faire | NVDA sur la fiche commune. |
 | M-7 | ❌ → ✅ corrigé | Badge « À risque » : contraste 4,24 (< 4,5) → couleur `#9c5d00`, 5,28. Bordure des champs : 1,89 (< 3) → `#7d8573`, 3,84. Les 15 autres couples texte / fond passent (5,1 à 14,3). |
 | M-8 | ❌ → ✅ corrigé | À 360 px, la fiche commune débordait (largeur 467 px, tableaux trop larges). Après correction (tableaux qui défilent seuls, en-tête et listes qui passent à la ligne) : 360 px sur l'accueil, le département, la fiche commune et le compte. |
-| M-9 | ⏳ à faire | Période libre : quand `/evaluation` et le client seront écrits. |
+| M-9 | ⏳ à faire | Quand DRIAS sera précalculé et le choix de la source ajouté au site. |
 
 ---
 
@@ -1359,7 +1373,7 @@ Testeur : Lord. Site : https://sae301-climat.alwaysdata.net, version `main` e494
 
 | Donnée | Producteur | Licence | Mention à afficher | Statut |
 |---|---|---|---|---|
-| Projections climatiques (7 modèles HighResMIP, réduites à 10 km) | Open-Meteo, à partir de CMIP6 | CC BY 4.0 (open-meteo.com/en/licence : « API data are offered under Attribution 4.0 International ») ; API gratuite **non commerciale** (open-meteo.com/en/terms : « You may only use the free API services for non-commercial purposes ») | Un **lien vers open-meteo.com à côté de chaque endroit où les données s'affichent** (« You must include a link next to any location Open-Meteo data are displayed »), un lien vers la licence, et l'indication que les données ont été modifiées. La page de l'API climat demande aussi de citer le programme CMIP6. Fait dans le pied de page (toutes les pages) et sous le verdict de la fiche commune. Les séries passent par notre API FLORA-Data : la mention le dit, et Open-Meteo reste cité comme source. | ✅ (lu le 10/12/2026) |
+| Projections climatiques (7 modèles HighResMIP, réduites à 10 km) | Open-Meteo, à partir de CMIP6 | CC BY 4.0 (open-meteo.com/en/licence : « API data are offered under Attribution 4.0 International ») ; API gratuite **non commerciale** (open-meteo.com/en/terms : « You may only use the free API services for non-commercial purposes ») | Un **lien vers open-meteo.com à côté de chaque endroit où les données s'affichent** (« You must include a link next to any location Open-Meteo data are displayed »), un lien vers la licence, et l'indication que les données ont été modifiées. La page de l'API climat demande aussi de citer le programme CMIP6. Fait dans le pied de page (toutes les pages) et sous le verdict de la fiche commune. Les séries passent par notre API Jimmy-Data : la mention le dit, et Open-Meteo reste cité comme source. | ✅ (lu le 10/12/2026) |
 | Noms, codes et centres des communes | IGN (Admin Express) et INSEE, via geo.api.gouv.fr (`flora_data/rattachement.py`) | Licence Ouverte 2.0 | « Source : IGN – Admin Express, INSEE » | 🟠 licence de geo.api.gouv.fr non relue |
 | Contours des communes (calcul de la réserve utile par commune, `exporter_contours.py`) | Jeu « Contours administratifs » de data.gouv.fr, constitué à partir d'IGN Admin Express et d'OpenStreetMap (outre-mer) | **ODbL** (champ `license` = `odc-odbl` de l'API data.gouv.fr, lu le 10/12/2026). L'ancienne ligne « Licence Ouverte 2.0 (et non ODbL) » visait Admin Express lui-même, pas ce fichier | « Contours administratifs (data.gouv.fr), d'après IGN Admin Express ; © les contributeurs d'OpenStreetMap » | ✅ licence ; 🟠 voir point 3 ci-dessous |
 | Fond de carte | — | — | Aucun : la carte du département est un SVG de points, sans tuiles OpenStreetMap ni Leaflet | ✅ sans objet |
@@ -1369,7 +1383,7 @@ Testeur : Lord. Site : https://sae301-climat.alwaysdata.net, version `main` e494
 | Rendements départementaux, jusqu'en 2018 (calage) | Schauberger et al. (2022), doi 10.5880/PIK.2021.001 | CC BY 4.0 | « Schauberger et al., 2022 » | ✅ (fichier `LICENSE_CC-BY4.0.txt` du jeu de données) |
 | Rendements départementaux, depuis 2010 (calage) | Agreste, Statistique agricole annuelle | Licence Ouverte (champ `license` = `fr-lo` sur data.gouv.fr ; les mentions légales d'Agreste annoncent la Licence Ouverte 2.0 et une réutilisation libre « sans licences ni versement de redevances ») | « Source : Agreste », avec la source précise et la date de dernière mise à jour | ✅ (lu le 10/12/2026) |
 | NEX-GDDP-CMIP6 (exploration, rien n'est affiché) | NASA | **CC0** depuis 09/2022 (registre AWS : « all NEX-GDDP-CMIP6 outputs are made available under a blanket Creative Commons Zero license ») ; CC-BY-SA 4.0 avant | « NASA Earth Exchange Global Daily Downscaled Projections (NEX-GDDP-CMIP6) », consulté le <date> sur registry.opendata.aws/nex-gddp-cmip6 (doi 10.7917/OFSG3345) | ✅ licence ; nombre de modèles absent des deux pages (Tech Note v2 non lue) |
-| DRIAS-2020 (exploration, rien n'est affiché) | Météo-France | Licence Ouverte 2.0 (Etalab) : « Les données mises à disposition sur les portails DRIAS-climat et DRIAS-Eau sont couvertes par la licence Etalab » (drias-climat.fr/accompagnement/conditions et /conditionsEDC, lues le 04/12/2026) | « DRIAS, données Météo-France, CERFACS, IPSL », avec la date de dernière mise à jour. Formule imposée par le guide de téléchargement DRIAS (21/09/2021, p. 1) : données réutilisables « sous réserve qu'ils ne soient PAS ALTÉRÉS », sens non « dénaturé » | ✅ (guide lu le 04/12/2026) |
+| DRIAS-2020 (MVP : affiché, RCP 4.5 et RCP 8.5) | Météo-France | Licence Ouverte 2.0 (Etalab) : « Les données mises à disposition sur les portails DRIAS-climat et DRIAS-Eau sont couvertes par la licence Etalab » (drias-climat.fr/accompagnement/conditions et /conditionsEDC, lues le 04/12/2026) | « DRIAS, données Météo-France, CERFACS, IPSL », avec la date de dernière mise à jour. Formule imposée par le guide de téléchargement DRIAS (21/09/2021, p. 1) : données réutilisables « sous réserve qu'ils ne soient PAS ALTÉRÉS », sens non « dénaturé » | ✅ (guide lu le 04/12/2026) ; mention à ajouter au pied de page dès que DRIAS est affiché |
 
 ### Rappels de bonne foi à afficher avec les résultats
 
@@ -1396,122 +1410,103 @@ Testeur : Lord. Site : https://sae301-climat.alwaysdata.net, version `main` e494
 *Source : `docs/conception/clientApi.md`*
 
 > SAÉ 3.01 · Groupe FA2 · J2 · 20/11/2026, refait le 16/12/2026 · Pôle DEV
-> Le site ne parle qu'à notre API FLORA-Data (`architecture.md` §3.4). Open-Meteo n'est appelé que par FLORA-Data, pour remplir son stock de séries (§9).
+> Le site ne parle qu'à notre API Jimmy-Data (`architecture.md` §3.4), jamais à Open-Meteo ni à DRIAS. Au MVP, le client sert au chargement de la base ; au projet complet, il sert aussi aux pages.
 
 ### 1. Rôle
 
-Le client est le module du site qui interroge l'API FLORA-Data (`app/services/flora_data_client.py`). Il sert à ce qui ne peut pas être précalculé : tout le reste est lu dans PostgreSQL.
+Un seul module, `app/services/jimmy_data_client.py`, utilisé à deux niveaux :
 
 | | MVP | Projet complet |
 |---|---|---|
-| Courbe climatique d'une commune | `GET /series` : températures et pluie du point de la commune, 7 modèles | Idem, avec le choix de la source et du scénario |
-| Verdict sur une période libre | `GET /evaluation` : blé, une commune, campagnes `[a ; b]` | Toutes les cultures calculées |
-| Saison simulée jour par jour | — | `GET /cycle` |
-| Où est l'API | Second site sur AlwaysData, séries du 77 | Cloud, séries de la France |
+| Qui l'utilise | La commande de chargement (`scripts/charger_depuis_jimmy_data.py`), lancée par l'équipe ou par le workflow de chargement | En plus, les pages du site |
+| Ce qu'il demande | Les communes et leurs points (`/points`), les bilans de complétude (`/bilans`), les résultats précalculés (`/faits`) | En plus : séries d'une commune (`/series`), période libre (`/evaluation`), saison simulée (`/cycle`) |
+| Sources | Open-Meteo (HighResMIP) et DRIAS (RCP 4.5, RCP 8.5), une simulation par appel | En plus, NEX-GDDP |
+| Où est l'API | Poste de l'équipe, ou machine cloud | Cloud, à côté de la base |
 
-Le client n'est jamais indispensable : si l'API ne répond pas, la page montre le précalculé et le dit (§6).
+Au MVP, aucune page n'appelle le client : le site lit tout dans PostgreSQL.
 
 ### 2. Points d'entrée utilisés
 
-Adresse de base : variable d'environnement `FLORA_DATA_URL`. Toutes les requêtes sont des `GET` en HTTPS.
+Adresse de base : variable d'environnement `JIMMY_DATA_URL`. Toutes les requêtes sont des `GET`.
 
-| Route | Paramètres | Réponse utilisée |
-|---|---|---|
-| `/sante` | — | `{"statut": "ok", "simulations": n}` : message si le service est arrêté |
-| `/series` | `source`, `modele`, `scenario`, `id_point`, `debut` et `fin` (dates `AAAA-MM-JJ`), `format=json` | Lignes E1 (`date, t_min, t_max, t_moy, precip`), `null` pour une valeur absente. Un modèle par appel : 7 appels par courbe, mis en cache |
-| `/evaluation` | `source`, `scenario`, `id_point`, `culture`, `debut`, `fin` (années de campagne) | Par modèle : verdict, meilleur score, fenêtre de semis, courbe de semis (mêmes champs que `fact_indicateur` et `fact_semis`, contrat §8) ; plus la synthèse entre modèles et le badge de fiabilité |
-| `/cycle` (projet complet) | idem + `date_semis` | `TraceCycle` (contrat §8) |
+| Route | Paramètres | Réponse | Niveau |
+|---|---|---|---|
+| `/sante` | — | `{"statut": "ok", "simulations": n}` | MVP |
+| `/simulations` | — | Liste source × modèle × scénario | MVP |
+| `/points` | `source` | Points de grille et rattachement des communes (E2) | MVP |
+| `/bilans` | `source`, `modele`, `scenario`, `format=csv` | Bilan de complétude (E3) | MVP |
+| `/faits` | `source`, `scenario`, `culture`, `departement` | Résultats précalculés, CSV au format du chargement (`sql/20_charger_faits.sql`) | MVP, **à écrire** |
+| `/series` | `source`, `modele`, `scenario`, `id_point`, `debut` et `fin` (dates `AAAA-MM-JJ`), `format=json` | Lignes E1 ; un modèle par appel | Projet complet |
+| `/evaluation` | `source`, `scenario`, `id_point`, `culture`, `debut`, `fin` (années) | Verdict et courbe de semis par modèle (contrat §8 bis) | Projet complet |
+| `/cycle` | idem + `modele`, `date_semis` | `TraceCycle` (contrat §8) | Projet complet |
 
-`/points`, `/simulations` et `/bilans` servent à la préparation des données, pas au site.
+### 3. Le chargement (MVP)
 
-### 3. Ce qui est envoyé
-
-| Paramètre | D'où il vient | Contrôle avant l'appel |
-|---|---|---|
-| `id_point` | Table `rattachement_commune` de la base, **jamais une saisie** | Présent en base pour la commune et la source |
-| `source`, `scenario`, `modele` | Table `dim_modele` | Simulation `retenu = true` |
-| `culture` | Table `dim_culture` | Culture calculable (MVP : le blé) |
-| `debut`, `fin` | Formulaire de la fiche commune | Entiers, `1991 ≤ debut ≤ fin ≤ 2050` ; sinon message, sans appel |
+1. `/sante`, puis `/simulations` : la simulation demandée existe.
+2. `/points` : communes et points de la zone (E2), importés par `importer_e2.py`.
+3. `/bilans` et `/faits` pour chaque simulation : Open-Meteo HighResMIP, DRIAS RCP 4.5, DRIAS RCP 8.5.
+4. Tout est écrit dans un dossier de travail, vérifié (en-têtes, nombre de lignes, une seule source par fichier), puis chargé **en une transaction**. Une erreur avant la fin ne change rien à la base en ligne.
+5. Le résumé donne le nombre de lignes par table et la taille de la base, à comparer à 1 Go.
 
 ### 4. Erreurs
 
-| Cas | Détection | Réaction du site |
-|---|---|---|
-| Paramètre refusé | HTTP 400, `{"erreur": "…"}` | Message « période ou commune non prise en charge » ; journalisé |
-| Point ou simulation inconnus | HTTP 404 | Même message ; journalisé comme anomalie (base et API désaccordées) |
-| Trop de requêtes | HTTP 429 | « Service très demandé, réessayez dans une minute » ; aucun nouvel essai |
-| Fonction pas encore disponible | HTTP 501 | La fonction est masquée, pas d'erreur affichée |
-| Erreur serveur | HTTP 5xx | Précalculé + message ; aucun nouvel essai pendant la page |
-| Réseau | Connexion 1 s, lecture 3 s dépassées | Idem |
-| Réponse invalide | JSON illisible, champs ou longueurs inattendus, réponse de plus de 2 Mo | Rejetée, rien dans le cache, journalisée |
+| Cas | Détection | Chargement (MVP) | Pages (projet complet) |
+|---|---|---|---|
+| Paramètre refusé | HTTP 400, `{"erreur": "…"}` | Arrêt, message clair | Message, rien en cache |
+| Simulation ou point inconnus | HTTP 404 | Arrêt : la base et l'API ne sont pas d'accord | Message, journalisé |
+| Trop de requêtes | HTTP 429 | Pause d'une minute, puis reprise | Message, aucun nouvel essai |
+| Fonction absente | HTTP 501 | Arrêt (route à écrire) | Fonction masquée |
+| Erreur serveur, réseau | 5xx, délai dépassé | 3 essais (2, 4, 8 s), puis arrêt | Précalculé et message, délai de 3 s au plus |
+| Réponse invalide | En-tête, colonnes ou longueurs inattendus ; plus de 200 Mo | Arrêt, rien chargé | Rejetée, rien en cache |
 
-Une page ne fait jamais plus d'un essai : l'utilisateur attend 3 s au plus.
+### 5. Cache et repli (projet complet)
 
-### 5. Cache
+- Flask-Caching, cache fichier hors du dossier servi ; clé = route et paramètres triés, jamais la clé d'accès ; durée 3 600 s ; jamais d'erreur en cache.
+- Si l'API ne répond pas, la carte, le verdict, la fenêtre de semis et les stades restent affichés (ils viennent de la base) ; la courbe climatique et la période libre affichent « Calcul à la demande indisponible pour le moment », dans une zone `role="status"`.
 
-| Règle | Détail |
-|---|---|
-| Outil | Flask-Caching, cache fichier, hors du dossier servi et hors de Git |
-| Clé | Route + paramètres triés (empreinte SHA-256) ; jamais la clé d'accès |
-| Durée | 3 600 s. Les séries ne changent pas, mais le référentiel peut être corrigé |
-| Ce qui n'est pas mis en cache | Les erreurs et les réponses rejetées |
-
-### 6. Repli quand l'API manque
-
-- La carte, le verdict, la fenêtre de semis et les stades viennent de la base : ils s'affichent toujours.
-- La courbe climatique et la période libre affichent « Calcul à la demande indisponible pour le moment », dans une zone `role="status"`.
-- `/sante` est interrogé une fois par minute au plus ; le résultat est gardé en cache.
-
-### 7. Sécurité
+### 6. Sécurité
 
 | Risque | Mesure |
 |---|---|
-| Appel détourné vers un autre serveur | `FLORA_DATA_URL` fixée par l'environnement, jamais par une requête ; TLS vérifié |
-| Abus de l'API par un tiers | Clé d'accès partagée entre le site et l'API (`FLORA_DATA_CLE`, en-tête HTTP), limite de débit côté API |
-| Fuite de la clé | Seulement dans `.env` et les variables d'AlwaysData ; jamais dans les journaux, le cache ou les messages |
-| Injection | Paramètres pris en base ou convertis en entiers bornés ; l'API valide à nouveau contre son catalogue |
-| Réponse piégée | Taille plafonnée, JSON validé avant usage, rendu échappé par Jinja |
+| Appel détourné | `JIMMY_DATA_URL` fixée par l'environnement, jamais par une requête ; TLS vérifié dès que l'API est hors du poste |
+| Abus de l'API par un tiers | Clé d'accès partagée (`JIMMY_DATA_CLE`, en-tête HTTP), limite de débit côté API |
+| Fuite de la clé | Seulement dans `.env` et les secrets GitHub ; jamais dans les journaux, le cache ou les messages |
+| Données mélangées | Une simulation par appel ; le chargement refuse un fichier qui contient deux sources |
+| Injection | Paramètres pris dans la base ou dans une liste fixe ; l'API valide à nouveau contre son catalogue |
 
-### 8. Plan de test (pytest, sans réseau)
+### 7. Plan de test (pytest, sans réseau)
 
-L'API est simulée : aucun test n'a besoin de FLORA-Data en marche.
+L'API est simulée : aucun test n'a besoin de Jimmy-Data en marche.
 
 | # | Cas | Résultat attendu |
 |---|---|---|
-| C1 | `/series` répond 200 | Lignes lues, valeurs `null` gardées comme absentes |
-| C2 | Même appel deux fois | Un seul appel réseau, le second vient du cache |
-| C3 | 400, 404 | Message prévu, rien dans le cache |
-| C4 | 429 | Message prévu, aucun nouvel essai |
-| C5 | 501 sur `/evaluation` | Fonction masquée, page en 200 |
-| C6 | Délai dépassé, 5xx | Page en 200 avec le précalculé et le message |
-| C7 | JSON tronqué ou trop gros | Réponse rejetée, rien dans le cache |
-| C8 | `debut > fin`, année hors bornes | Aucun appel, message à l'utilisateur |
-| C9 | Clé d'accès | Envoyée dans l'en-tête, absente des journaux et du cache |
-| C10 | Commune sans point rattaché | Aucun appel |
+| C1 | Chargement complet sur des réponses enregistrées (Open-Meteo et DRIAS) | Lignes attendues dans chaque table ; deux sources distinctes |
+| C2 | `/faits` contient deux sources | Refusé, rien chargé |
+| C3 | 404 ou 501 au milieu du chargement | Arrêt, base inchangée |
+| C4 | 429 puis 200 | Pause, puis chargement complet |
+| C5 | 5xx quatre fois | Arrêt après 3 essais, base inchangée |
+| C6 | CSV tronqué ou colonne manquante | Refusé, rien chargé |
+| C7 | Clé d'accès | Dans l'en-tête, jamais dans les journaux |
+| C8 | Chargement rejoué deux fois | Même base, pas de doublon |
 
-Test manuel, sur AlwaysData : temps de réponse de `/evaluation` pour une commune du 77, et mémoire occupée par les deux sites.
+Projet complet, en plus : réponse en cache au second appel ; page en 200 avec le précalculé si l'API est absente ou dépasse 3 s ; période libre invalide refusée sans appel.
 
-### 9. En amont : l'adaptateur Open-Meteo de FLORA-Data
+### 8. En amont : les adaptateurs de Jimmy-Data
 
-FLORA-Data remplit son stock une seule fois par point × modèle, avec son client Open-Meteo (`flora_data/adaptateurs/openmeteo_client.py`, testé). Le site n'est jamais concerné.
+Jimmy-Data remplit son stock une seule fois ; le site n'est jamais concerné.
 
-| Sujet | Règle |
-|---|---|
-| Point d'entrée | `https://climate-api.open-meteo.com/v1/climate` (ou l'adresse client avec la clé de l'équipe) |
-| Paramètres | Un modèle par appel ; `daily` = `temperature_2m_min, temperature_2m_max, temperature_2m_mean, precipitation_sum` ; du `1990-07-01` au `2050-12-31` ; `timezone=Europe/Paris` |
-| Coût | 1 appel par tranche de 14 jours : environ 1 580 appels pondérés par série. Offre gratuite : 600 par minute, 5 000 par heure, 10 000 par jour ; clé de l'équipe : environ 5 millions par mois |
-| Stock actuel | 44 793 séries pour la France, dont 623 pour le 77 : aucun appel à refaire pour le MVP ni pour la France |
-| Erreurs | 400 : pas de nouvel essai ; 429 : arrêt du lot, reprise plus tard ; 5xx et réseau : 3 essais (2, 4, 8 s) ; réponse incomplète rejetée ; valeurs incohérentes gardées et comptées dans le bilan E3 |
-| Cache | Empreinte des paramètres sans la clé, écriture atomique, aucune expiration (projections figées) |
-| Clé | Dans `.env` seulement, jamais dans les journaux ni dans l'URL enregistrée |
+| Source | Comment | Stock pour le 77 |
+|---|---|---|
+| Open-Meteo | Client HTTP `flora_data/adaptateurs/openmeteo_client.py` (testé) : un modèle par appel, `daily` = `temperature_2m_min, temperature_2m_max, temperature_2m_mean, precipitation_sum`, du `1990-07-01` au `2050-12-31`. Environ 1 580 appels pondérés par série ; clé de l'équipe : environ 5 millions par mois. 400 : pas de nouvel essai ; 429 : arrêt et reprise ; 5xx : 3 essais. Cache par empreinte des paramètres, sans la clé | 623 séries (89 points × 7 modèles), 153 Mo |
+| DRIAS | Fichiers NetCDF commandés sur le portail, convertis par l'adaptateur DRIAS ; pas de quota | 216 séries (108 points × 2 scénarios), 281 Mo, 1990-2100 |
 
-Le client Open-Meteo de la PR #104 (gestion d'erreurs, cache, journal) suit la même logique ; elle sert de base au client FLORA-Data, dont seules l'adresse et les routes diffèrent.
+Le client Open-Meteo de la PR #104 (gestion d'erreurs, cache, journal) suit la même logique que le client Jimmy-Data : sa gestion des erreurs sert de base, avec une autre adresse et d'autres routes.
 
-### 10. Points ouverts
+### 9. Points ouverts
 
-- [ ] Écrire `/evaluation` dans FLORA-Data (aujourd'hui 501) et décrire sa réponse dans le contrat (v2.3).
-- [ ] Ajouter la clé d'accès à l'API FLORA-Data.
-- [ ] Mesurer disque et mémoire des deux sites sur AlwaysData.
+- [ ] Écrire `/faits` et la clé d'accès dans Jimmy-Data.
+- [ ] Précalculer DRIAS (RCP 4.5 et RCP 8.5) pour le blé dans le 77.
+- [ ] Ajouter au site le choix de la source et du scénario (aujourd'hui, une seule source, fixée par la configuration).
 
 ---
 
@@ -1604,7 +1599,7 @@ Contrôle (modèle CMCC) : à Auch et à Melun (RU ≈ 115 mm), le ratio ne desc
 | **A7 appliqué comme le contrat le fige** : un jour sans `t_min` ou sans `t_max` est manquant pour toutes les variables. Le moteur et l'oracle gardaient `t_moy` et la pluie. Attendus T05 et T06 recalculés à la main (Floraison 22 jours dont 20 présents, récolte +2 jours ; T06 : 20 sur 24). | data `41e2d72` | 294 tests. **Aucun effet sur la France** : 0 jour concerné sur 9,26 millions tirés au sort, donc pas de recalcul. |
 | A8 (deux fenêtres de même longueur) couvert par des tests | data `8758922` | 3 tests |
 | **C7** : la fiche commune signale une réserve utile inconnue (règle d'eau non évaluée : 131 points sur 6 399, surtout en Corse) et la distance au point de grille au-delà de 7 km | app `454bfc6` | test + base France : Ajaccio prévient, Auch et Gap non |
-| Confidentialité : hébergement local (E1, **rectifiée le 10/12** : AlwaysData, seule l'API FLORA-Data en local) ; `rgpd.md` §11 (mise en œuvre), longueur du mot de passe citée (CNIL) | app `30d3ce7`, conception | lien CNIL testé |
+| Confidentialité : hébergement local (E1, **rectifiée le 10/12** : AlwaysData, seule l'API Jimmy-Data en local) ; `rgpd.md` §11 (mise en œuvre), longueur du mot de passe citée (CNIL) | app `30d3ce7`, conception | lien CNIL testé |
 | Contrat : **v2.2 validée et taguée le 11/12** (agrégat `satisfaction_eau`, `sens = min_requis`, gel inclusif ≤, échantillon E1 de référence) | `contratInterface.md`, tag `contrat-v2.2` | `tests/test_echantillon_e1.py` |
 | **T23** : document de conception assemblé, `docConception_sae301_FA2.md`, généré par `scripts/assembler_conception.py` | conception | sommaire et 11 liens internes réécrits ; PDF possible avec Calibre (tableaux vérifiés par extraction du texte) |
 | `points-ouverts.md` : statuts à jour (A7, A8, C7, C9, R8, T01, T17, T20, T21, T23) | conception | — |
@@ -1656,8 +1651,8 @@ Bug trouvé ainsi et corrigé sur `dev` (`b397d83`) : l'encadré « Moins préci
 | — | Relire les sources nouvelles du 04/12 (blé resourcé, règle d'eau du tournesol) puis remplir `verifie_par` | Lord | **fait** : relues par Lord le 04/12 (data `9566ef1`, app `dev`, base locale mise à jour) |
 | — | Refaire R8 et regarder la carte France sur la nouvelle base | — | **fait** (voir §3) |
 | — | Contrat v2.2 (ex-v1.1 proposée le 04/12, plus gel inclusif et échantillon E1), tag `contrat-v2.2` | DEV + DATA | **fait** le 11/12/2026 |
-| E1 | Hébergement : application et base (précalcul, seuils) sur AlwaysData ; seule l'API FLORA-Data en local (rectifié le 10/12) | — | **fait** le 11/12/2026 : en ligne avec l'Île-de-France et le Gers, 171 Mo |
-| E6 | Périmètre : MVP = blé dans le 77, site et API FLORA-Data sur AlwaysData ; projet complet = France, base et API dans le cloud ([`architecture.md` §0](#partie-1)). À faire : route `/evaluation`, client FLORA-Data, second site, données « 77, blé » | Lord | **décidé** le 16/12/2026, à valider en équipe |
+| E1 | Hébergement : application et base (précalcul, seuils) sur AlwaysData ; seule l'API Jimmy-Data en local (rectifié le 10/12) | — | **fait** le 11/12/2026 : en ligne avec l'Île-de-France et le Gers, 171 Mo |
+| E6 | Périmètre : MVP = blé dans le 77, Open-Meteo et DRIAS, tout le site sur AlwaysData (base compacte), Jimmy-Data pour le précalcul seulement ; projet complet = France, base et API dans le cloud ([`architecture.md` §0](#partie-1)). À faire : route `/faits` et clé d'accès, précalcul DRIAS, client de chargement, choix de la source dans le site, données « 77, blé » | Lord | **décidé** le 16/12/2026, à valider en équipe |
 | — | Seuils d'eau du blé et du maïs | DATA | aucun seuil trouvé ; la page le signale |
 | — | Envoi d'e-mail (réinitialisation, prévenance de purge) | — | non branché |
 | — | Fusion de `feat/pipeline-donnees-reelles` dans `main` (dépôt data) | Lord | **faite** le 09/12 (`00817b9`, poussée sur Forgejo) |
@@ -1688,9 +1683,9 @@ Bug trouvé ainsi et corrigé sur `dev` (`b397d83`) : l'encadré « Moins préci
 | **C1** | Contrat modifié validé (rattachement commune par source, points à 3 décimales, `modele` à 60 caractères) | `contratInterface.md` ; à figer au tag J2 (T26) |
 | **C2** | **Deux badges** : verdict (Viable / À risque / Pas viable) et fiabilité (Robuste / Indicatif / Fragile / Illustration). La fiabilité ne dépend que de la durée de la période ; les accords entre modèles et sources s'affichent dans une phrase au survol | note §2.3, contrat §7.3 |
 | **C4** | Le moteur vit dans `sae301-flora-data` ; le jeu de tests T20 y est (`flora_data/tests/jeu_test_moteur/`) | `sae301-flora-data` |
-| **C5** | Tout ce qui peut aller sur AlwaysData y va (application, faits précalculés). Le reste reste en local : modèles et séries, moteur, précalcul, API FLORA-Data. ~~Budget : large sur 2 Go.~~ **Budget remplacé par E6 (14/12/2026)** : 1 Go en tout pour le MVP, 171 Mo utilisés par la base ; phase complète : base dans le cloud | ce document |
+| **C5** | Tout ce qui peut aller sur AlwaysData y va (application, faits précalculés). Le reste reste en local : modèles et séries, moteur, précalcul, API Jimmy-Data. ~~Budget : large sur 2 Go.~~ **Budget remplacé par E6 (14/12/2026)** : 1 Go en tout pour le MVP, 171 Mo utilisés par la base ; phase complète : base dans le cloud | ce document |
 | **D2** | Une simulation dont la complétude sur un horizon est sous `horizon_vote_min` (93 %) ne vote pas pour cet horizon (`NON_EVALUABLE`) | note §5.3 et §7, `02_donnees_reference.sql` |
-| **D5** | Open-Meteo seul au MVP ; NEX et DRIAS en exploration (aucune simulation NEX/DRIAS à `retenu = true`) | `03_modeles_nex_drias.sql` |
+| **D5** | ~~Open-Meteo seul au MVP~~ **Modifiée par E6 (16/12/2026) : DRIAS entre dans le MVP**, à côté d'Open-Meteo, et ses deux simulations passeront à `retenu = true` ; NEX reste en exploration (projet complet) | `03_modeles_nex_drias.sql` |
 | **A4** | Marges absolues : `e = A − S` (ou `S − A`) dans l'unité de l'agrégat ; OK si `e < −m_risque`, RISQUE si `e ≤ m_critique`, CRITIQUE si `e ≤ m_letal` ou règle non éliminatoire, LETAL au-delà. Avec `m = marge relative × S`, mêmes niveaux que le relatif (testé). Pas de `S = 0` : on écrit `0,5` | note §5.1, `01_schema.sql` (`seuil_stade > 0`) |
 | **R4** | `methode_dj` **par culture** (`dim_culture`) : `SIMPLE`, `PLAFOND` (température moyenne plafonnée : blé) ou `MIN_MAX` (maïs) | note §4, contrat §6, `01_schema.sql` |
 | **R5** | Pour le blé : seuils de la littérature, score présenté comme **indicatif**. Le calage sur rendements est **non concluant** (voir R5 ci-dessous) | `plan-calage-seuils-par-stade.md` §15 |
@@ -1715,7 +1710,7 @@ quand ils diffèrent.
 | B10 | `param_calcul` gardé, affiché « provisoire » (R9). |
 | C11 | **Précalcul France entière** dès maintenant ; ~~si AlwaysData ne suffit pas, base sur serveur local~~. **Modifiée par E6 (14/12/2026)** : seule la zone du MVP est publiée ; la France ira dans une base dans le cloud, lue par le site d'AlwaysData. |
 | C12 | Périodes décennales et trentenaires (6) ; quinquennales plus tard. |
-| C13 | Open-Meteo, 7 modèles, HighResMIP nommé en clair (D5, D6 confirmés). |
+| C13 | Open-Meteo, 7 modèles, HighResMIP nommé en clair (D5, D6 confirmés). **Complétée par E6 (16/12/2026)** : DRIAS (RCP 4.5, RCP 8.5) en plus, jamais mélangé. |
 | C14 | Table `fact_resume_climat` (C3) ajoutée. |
 | C15 | Open-Meteo : une série par point, limite affichée (C6). |
 | D16 | Moteur et précalcul en local dans `sae301-flora-data`, export CSV, chargement par `\copy`. |
@@ -1730,7 +1725,7 @@ quand ils diffèrent.
 
 | N° | Décision | Où c'est fait |
 |----|----------|---------------|
-| E1 | ~~Hébergement : la base France (4,2 Go) reste en local, pas sur AlwaysData.~~ **Rectifiée le 10/12/2026** : application et base (précalcul, seuils) sur AlwaysData ; seule l'API FLORA-Data reste en local. | — |
+| E1 | ~~Hébergement : la base France (4,2 Go) reste en local, pas sur AlwaysData.~~ **Rectifiée le 10/12/2026** : application et base (précalcul, seuils) sur AlwaysData ; seule l'API Jimmy-Data reste en local. | — |
 | E2 | Eau : on branche une règle **là où un seuil est sourcé** ; ailleurs la page prévient que le verdict est moins précis et dit ce qui manque. Tournesol : ETR/ETM > 70 % en phase végétative sans conséquence (Terres Inovia). Blé et maïs : aucun seuil, avertissement « Moins précis ». | data `32fee71`, app `feature/j2-comptes` |
 | E3 | Blé resourcé sans AgriClim (B5) : 3 stades, épi 1 cm 950, épiaison 1620, maturité épiaison + 780 ; stade 2 nœuds fusionné (pas de source primaire). | data `0d639c8` |
 | E4 | Comptes et favoris (D19) faits selon `rgpd.md` ; les 10 tests du §10 passent sur PostgreSQL. Envoi d'e-mail non branché. **Fusion de `feature/j2-comptes` dans `dev` demandée le 04/12 au soir.** | app `dev` |
@@ -1738,13 +1733,13 @@ quand ils diffèrent.
 
 ### 1 quinquies. Rectification du 10/12/2026 (Lord)
 
-**E1 rectifiée le 10/12/2026 (Lord)** : l'application et la base PostgreSQL (faits précalculés, référentiel des seuils) sont sur **AlwaysData**. Ce qui reste en local, c'est **uniquement l'API FLORA-Data** (séries climatiques accumulées, moteur et calcul du précalcul), pour les données qu'on ne trouve pas en ligne.
+**E1 rectifiée le 10/12/2026 (Lord)** : l'application et la base PostgreSQL (faits précalculés, référentiel des seuils) sont sur **AlwaysData**. Ce qui reste en local, c'est **uniquement l'API Jimmy-Data** (séries climatiques accumulées, moteur et calcul du précalcul), pour les données qu'on ne trouve pas en ligne.
 
 ### 1 sexies. Décision des 14 au 16/12/2026 (Lord) : périmètre et hébergement
 
 | N° | Décision | Où c'est écrit |
 |---|---|---|
-| **E6** | **MVP** : le blé dans le 77 (507 communes) ; site, base et API FLORA-Data sur AlwaysData (offre gratuite) ; le site interroge FLORA-Data pour la courbe climatique et la période libre. **Projet complet** : la France et les autres cultures ; base et API dans le cloud, site toujours sur AlwaysData. Décidée les 14, 15 et 16/12/2026. Modifie C5, C9 et C11. | [`architecture.md` §0](#partie-1), `clientApi.md` |
+| **E6** | **MVP** : le blé dans le 77 (507 communes) ; Open-Meteo et DRIAS (RCP 4.5, RCP 8.5), jamais mélangés ; tout le site sur AlwaysData avec une base compacte, sans aucune série ; l'API Jimmy-Data (ex-FLORA-Data) reste sur le poste de l'équipe ou une machine cloud, pour le précalcul, et n'est appelée que par la commande de chargement. **Projet complet** : la France, les autres cultures, NEX-GDDP ; base et API dans le cloud, site toujours sur AlwaysData ; pages qui appellent l'API (période libre, saison simulée). Décidée du 14 au 16/12/2026. Modifie C5, C9, C11, D5 et C13. | [`architecture.md` §0](#partie-1), `clientApi.md` |
 
 ### 1 ter. Ce qui est fait au 04/12/2026 (fin de journée)
 
@@ -1851,7 +1846,7 @@ Trouvés en écrivant les résultats attendus de T20. Chaque convention est **ap
 |---|---|---|
 | **T01** Figer le contrat | ✅ | Tag `contrat-v1` (04/12), puis **`contrat-v2.2`** (11/12) : agrégat `satisfaction_eau`, sens `min_requis`, gel inclusif (≤), échantillon E1 de référence testé en CI |
 | **T10 / T11** Référentiel relu | 🔴 | R1 |
-| **T17** Base | 🟠 | Base sur **AlwaysData** (E1 rectifiée le 10/12) : faits précalculés et seuils. France chargée et vérifiée en local (3,9 Go). Seule l'API FLORA-Data reste en local |
+| **T17** Base | 🟠 | Base sur **AlwaysData** (E1 rectifiée le 10/12) : faits précalculés et seuils. France chargée et vérifiée en local (3,9 Go). Seule l'API Jimmy-Data reste en local |
 | **T18** Requêtes SQL | ✅ | `sql/10_requetes_pages.sql` |
 | **T19** Scoring et calibration | 🟠 | R5 (non concluant), R6 |
 | **T20** Jeu de tests du moteur | ✅ | Jeu T20 + moteur vectorisé ; A1 à A11 tous couverts (A7, A8 ajoutés le 04/12) |

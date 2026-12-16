@@ -63,10 +63,11 @@ Les contrôles à la main sont dans le plan de tests (§8, M-5 à M-9).
 
 Les écrans sont ceux du site en ligne. Pour le MVP (`architecture.md` §0) :
 - E01, E02, E03 : la culture proposée est le blé, et le département est le 77 ;
-- E03 : deux blocs à ajouter, servis par l'API FLORA-Data : la courbe climatique de la commune, et une période libre (deux années, puis le verdict et son badge). Sans réponse de l'API, un message remplace ces blocs ;
-- pied de page et E05 : « Données climatiques : Open-Meteo.com, à partir du programme CMIP6, servies par notre API FLORA-Data ». La mention d'Open-Meteo est l'attribution exigée par sa licence (CC BY 4.0) : elle reste.
+- E02, E03 : un choix de la source et du scénario, nommé en clair : « Open-Meteo, HighResMIP (7 modèles) », « DRIAS, RCP 4.5 », « DRIAS, RCP 8.5 ». Avec DRIAS, la fourchette « n modèles sur 7 » est remplacée par « un seul modèle » ;
+- toutes les données affichées viennent de la base : aucune page n'appelle l'API Jimmy-Data ;
+- pied de page et E05 : « Données climatiques : Open-Meteo.com, à partir du programme CMIP6, servies par notre API Jimmy-Data ». La mention d'Open-Meteo est l'attribution exigée par sa licence (CC BY 4.0) : elle reste. Quand DRIAS est affiché, sa mention s'ajoute : « DRIAS, données Météo-France, CERFACS, IPSL ».
 
-Projet complet : choix de la culture parmi toutes celles du référentiel, toute la France, choix de la source et du scénario, saison simulée jour par jour (E03, couche 3).
+Projet complet : choix de la culture parmi toutes celles du référentiel, toute la France, NEX-GDDP en plus ; sur E03, la courbe climatique de la commune, la période libre et la saison simulée jour par jour, servies en direct par l'API Jimmy-Data (avec un message si elle ne répond pas).
 
 ## 7. Évolutions après le J2
 

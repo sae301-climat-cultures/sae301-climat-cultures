@@ -25,7 +25,7 @@ Application web qui dit à un non-expert si une culture restera viable dans sa c
 2. Rattachement des communes (E2, produit par le dépôt `sae301-flora-data`) :
    ```
    pip install -r requirements-donnees.txt
-   DATABASE_URL=postgresql://flora:…@127.0.0.1:5432/flora python scripts/importer_e2.py --reference <FLORA-Data>/reference
+   DATABASE_URL=postgresql://flora:…@127.0.0.1:5432/flora python scripts/importer_e2.py --reference <Jimmy-Data>/reference
    ```
    `--verifier` contrôle les fichiers sans rien écrire. Rejouable, en une seule transaction.
 3. Faits précalculés : `python -m flora_data.precalcul`, puis `python -m flora_data.outils.charger_faits`

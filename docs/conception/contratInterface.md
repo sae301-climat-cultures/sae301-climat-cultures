@@ -8,7 +8,7 @@
 
 | Version | Date | Changements | Tag |
 |---|---|---|---|
-| 2.3 (proposée) | 16/12/2026 | Au MVP, E1 et E3 passent par l'API FLORA-Data (§1) ; nouvel échange **E7** : l'API, et la réponse de `/evaluation` (§8 bis). À valider par les deux pôles, puis tag `contrat-v2.3` | — |
+| 2.3 (proposée) | 16/12/2026 | Nouvel échange **E7** : l'API Jimmy-Data (§8 bis). Au MVP, E2, E3 et les résultats précalculés passent par elle (route `/faits`) ; la réponse de `/evaluation` est fixée pour le projet complet. DRIAS (RCP 4.5, RCP 8.5) entre dans le MVP, à côté d'Open-Meteo, sans mélange. À valider par les deux pôles, puis tag `contrat-v2.3` | — |
 | **2.2** | 11/12/2026 | Agrégat `satisfaction_eau` et `sens = min_requis` (proposés le 04/12, §6) ; **gel inclusif** : un jour gèle si `t_min ≤ seuil` (§6) ; **échantillon E1 de référence** et test automatique (§3) ; exemples corrigés avec le vrai point de Melun (`P_48.50_2.70`) | `contrat-v2.2` |
 | figée | 04/12/2026 | `NON_BOUCLE`, jours manquants, égalité de fenêtres, `fact_resume_climat`, rechargement par simulation | `contrat-v1` |
 | proposition v2 | 20/11/2026 | Première rédaction commune DEV / DATA | — |
@@ -25,9 +25,9 @@
 | E4 | DATA → DEV | Référentiel phénologique (cultures, stades, règles) | Tables PostgreSQL |
 | E5 | DATA → DEV | Résultats (faits et vues de restitution) | Tables et vues PostgreSQL |
 | E6 | DATA → DEV | Module de calcul | Paquet Python `flora.calcul` (aujourd'hui `flora_data.moteur` et `flora_data.precalcul`) |
-| E7 (v2.3) | DATA → DEV | API FLORA-Data : séries, bilans et calcul à la demande | HTTP, JSON ou CSV (§8 bis) |
+| E7 (v2.3) | DATA → DEV | API Jimmy-Data : communes, bilans, résultats précalculés ; au projet complet, séries et calcul à la demande | HTTP, JSON ou CSV (§8 bis) |
 
-**Transport (v2.3).** Les formats E1 et E3 ne changent pas. Au MVP, ils ne circulent plus en fichiers : l'API FLORA-Data les sert (`/series`, `/bilans`), au même format, octet pour octet en CSV. Le site n'appelle jamais Open-Meteo directement.
+**Transport (v2.3).** Les formats E1 à E3 et ceux des faits ne changent pas. Au MVP, ils ne circulent plus en fichiers déposés à la main : la commande de chargement du site les demande à l'API Jimmy-Data (§8 bis). Le site n'appelle jamais Open-Meteo ni DRIAS, et ses pages n'appellent jamais l'API au MVP.
 
 Le schéma SQL de référence est `sql/01_schema.sql`. En cas de désaccord entre ce document et le script, **le script fait foi** et ce document est corrigé.
 
@@ -86,7 +86,7 @@ et le contrat divergent, la CI échoue.
 
 ## 4. E2 · Points et communes (DEV → DATA)
 
-Un jeu de fichiers **par source**, car chaque source a sa propre grille : une commune a un point par source (`reference/<SOURCE>/` dans FLORA-Data).
+Un jeu de fichiers **par source**, car chaque source a sa propre grille : une commune a un point par source (`reference/<SOURCE>/` dans Jimmy-Data).
 
 `point_grille.csv`
 
@@ -126,7 +126,7 @@ Un jeu de fichiers **par source**, car chaque source a sa propre grille : une co
 | `n_incoherences` | INTEGER | Jours où `t_moy` sort de `[t_min ; t_max]`, ou `t_min > t_max`, ou `precip < 0`, ou une valeur invraisemblable : température hors `[-60 ; 60]` °C, `precip > 500` mm (presque toujours une erreur d'unité) |
 | `commentaire` | TEXT | Détail des anomalies (20 premières), par exemple `2049-08-15 (t_moy > t_max)`, précédé d'une note si le calendrier du modèle n'a pas de 29 février ou compte 360 jours : ces jours manquent par construction |
 
-Le bilan est le **même pour toutes les sources** (`flora_data/qualite.py` dans FLORA-Data). Il est produit pour chaque horizon de `dim_horizon` que la série couvre au moins un an, et servi aussi par `GET /bilans`. Les valeurs ne sont jamais corrigées.
+Le bilan est le **même pour toutes les sources** (`flora_data/qualite.py` dans Jimmy-Data). Il est produit pour chaque horizon de `dim_horizon` que la série couvre au moins un an, et servi aussi par `GET /bilans`. Les valeurs ne sont jamais corrigées.
 
 ## 6. E4 · Référentiel phénologique (DATA → DEV)
 
@@ -271,14 +271,20 @@ def evaluer(serie: pd.DataFrame, culture: Culture, annee_debut: int, annee_fin: 
 
 **Garanties :** mêmes entrées ⇒ mêmes sorties (aucun aléa) ; une entrée hors format lève une erreur explicite, sans résultat partiel.
 
-## 8 bis. E7 · API FLORA-Data (DATA → DEV, v2.3 proposée)
+## 8 bis. E7 · API Jimmy-Data (DATA → DEV, v2.3 proposée)
 
 | Route | Paramètres | Réponse | Niveau |
 |---|---|---|---|
-| `/series` | `source`, `modele`, `scenario`, `id_point`, `debut`, `fin` (dates), `format` | E1 (§3), CSV ou JSON | MVP |
+| `/points` | `source` | E2 (§4), JSON | MVP |
 | `/bilans` | `source`, `modele`, `scenario`, `id_point`?, `periode`?, `format` | E3 (§5) | MVP |
-| `/evaluation` | `source`, `scenario`, `id_point`, `culture` (`id_culture` de E4), `debut`, `fin` (années de campagne, `1991 ≤ debut ≤ fin ≤ 2050`) | JSON ci-dessous | MVP |
+| `/faits` | `source`, `scenario`, `culture` (`id_culture` de E4), `departement` | Résultats précalculés, un fichier CSV par table de faits, au format de `sql/20_charger_faits.sql` (clés naturelles) | MVP |
+| `/series` | `source`, `modele`, `scenario`, `id_point`, `debut`, `fin` (dates), `format` | E1 (§3), CSV ou JSON | MVP (préparation) ; pages au projet complet |
+| `/evaluation` | `source`, `scenario`, `id_point`, `culture`, `debut`, `fin` (années de campagne, `1991 ≤ debut ≤ fin ≤ 2050`) | JSON ci-dessous | Projet complet |
 | `/cycle` | idem + `modele`, `date_semis` | `TraceCycle` (§8) | Projet complet |
+
+**Règles de `/faits`** : une seule simulation (source × scénario, tous ses modèles) par réponse, jamais deux sources ; mêmes valeurs que le précalcul (même moteur, mêmes paramètres) ; nombre de lignes annoncé dans l'en-tête `X-Lignes`, vérifié au chargement.
+
+Réponse de `/evaluation` (projet complet) :
 
 ```json
 {
@@ -292,11 +298,10 @@ def evaluer(serie: pd.DataFrame, culture: Culture, annee_debut: int, annee_fin: 
 }
 ```
 
-- Les champs par modèle sont ceux de `fact_indicateur` et `fact_semis` (§7.1), calculés par `evaluer()` (§8) et **jamais stockés**.
-- La synthèse suit la règle de `v_verdict_commune` (médiane, la moins favorable en cas d'égalité, `NON_EVALUABLE` ne vote pas) ; le badge suit §7.3.
-- Erreurs : 400 paramètre invalide, 404 point ou simulation inconnus, 429 débit dépassé, 501 fonction absente. Corps : `{"erreur": "<message>"}`.
-- Accès : clé partagée dans un en-tête HTTP ; limite de débit par appelant.
-- Garantie : mêmes paramètres et même référentiel ⇒ même réponse.
+- Les champs par modèle sont ceux de `fact_indicateur` et `fact_semis` (§7.1), calculés par `evaluer()` (§8) et jamais stockés.
+- La synthèse suit la règle de `v_verdict_commune` ; le badge suit §7.3. Avec DRIAS (un seul modèle), `modeles_evalues` vaut 1.
+
+**Pour toutes les routes** : erreurs 400 (paramètre invalide), 404 (point ou simulation inconnus), 429 (débit dépassé), 501 (fonction absente), avec le corps `{"erreur": "<message>"}` ; clé partagée dans un en-tête HTTP ; mêmes paramètres et même référentiel ⇒ même réponse.
 
 ## 9. Responsabilités en cas d'écart
 
