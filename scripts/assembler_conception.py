@@ -18,7 +18,6 @@ from pathlib import Path
 
 DOSSIER = Path(__file__).resolve().parents[1] / "docs" / "conception"
 PARTIES = [  # (fichier, titre de la partie)
-    ("decision-perimetre-mvp.md", "Périmètre : le MVP sur AlwaysData, puis le cloud"),
     ("architecture.md", "Architecture applicative"),
     ("noteConception.md", "Moteur phénologique, lecture multi-échelle et scoring"),
     ("contratInterface.md", "Contrat d'interface DEV ↔ DATA"),
@@ -26,7 +25,7 @@ PARTIES = [  # (fichier, titre de la partie)
     ("rgpd.md", "Données personnelles (RGPD)"),
     ("plan-de-tests.md", "Plan de tests"),
     ("sources-licences.md", "Sources et licences"),
-    ("clientApi.md", "Annexe A · Client de l'API Open-Meteo"),
+    ("clientApi.md", "Annexe A · Client de l'API FLORA-Data"),
     ("avancement-j2.md", "Annexe B · État d'avancement"),
     ("points-ouverts.md", "Annexe C · Décisions et points ouverts"),
 ]

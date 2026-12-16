@@ -1,106 +1,119 @@
-# Client API Open-Meteo — conception
+# Client de l'API FLORA-Data — conception
 
-> SAÉ 3.01 · Groupe FA2 · J2 · 20/11/2026 · Pôle DEV
-> Sortie attendue : séries au format de `contratInterface.md` (E1 à E3).
+> SAÉ 3.01 · Groupe FA2 · J2 · 20/11/2026, refait le 16/12/2026 · Pôle DEV
+> Le site ne parle qu'à notre API FLORA-Data (`architecture.md` §3.4). Open-Meteo n'est appelé que par FLORA-Data, pour remplir son stock de séries (§9).
 
 ## 1. Rôle
 
-Adaptateur Open-Meteo du service FLORA-Data (architecture §3.4). Il récupère, **une seule fois par point × modèle**, les séries journalières de toute la plage utile, les met en cache, puis les exporte au format E1. Il n'est jamais appelé pendant la navigation : l'application lit la base ou le service FLORA-Data, jamais Open-Meteo directement.
+Le client est le module du site qui interroge l'API FLORA-Data (`app/services/flora_data_client.py`). Il sert à ce qui ne peut pas être précalculé : tout le reste est lu dans PostgreSQL.
 
-## 2. Endpoint et paramètres
-
-| | Valeur |
-|---|---|
-| URL (gratuite) | `https://climate-api.open-meteo.com/v1/climate` |
-| URL (avec clé) | `https://customer-climate-api.open-meteo.com/v1/climate` + `apikey` |
-| Méthode | `GET` |
-
-| Paramètre | Valeur | Remarque |
+| | MVP | Projet complet |
 |---|---|---|
-| `latitude`, `longitude` | Centre de la commune ou du point | Ces valeurs viennent du référentiel, **jamais d'une saisie utilisateur** |
-| `start_date`, `end_date` | `1990-07-01` → `2050-12-31` | Plage unique couvrant toutes les périodes, dont la référence 1991-2020 (contratInterface §3). Fin réelle **à vérifier** (T14). |
-| `models` | **Un seul modèle par appel** | Le nommage des variables pour plusieurs modèles n'est pas documenté. On reste sur le format testé au J1. |
-| `daily` | `temperature_2m_min,temperature_2m_max,temperature_2m_mean,precipitation_sum` | 4 variables : pas de surcoût lié au nombre de variables |
-| `timezone` | `Europe/Paris` | Comme au J1 |
-| `cell_selection` | `land` (défaut) | Explicite, pour la reproductibilité |
-| `disable_bias_correction` | `false` (défaut) | Explicite. Limite documentée dans noteConception §8.2. |
+| Courbe climatique d'une commune | `GET /series` : températures et pluie du point de la commune, 7 modèles | Idem, avec le choix de la source et du scénario |
+| Verdict sur une période libre | `GET /evaluation` : blé, une commune, campagnes `[a ; b]` | Toutes les cultures calculées |
+| Saison simulée jour par jour | — | `GET /cycle` |
+| Où est l'API | Second site sur AlwaysData, séries du 77 | Cloud, séries de la France |
 
-L'API renvoie les coordonnées **du point de grille réellement utilisé** (`latitude`, `longitude`) et son altitude (`elevation`). Ce sont elles qui définissent `id_point` (contratInterface §4). Deux communes qui renvoient le même point partagent la même série : **on n'appelle qu'une fois**.
+Le client n'est jamais indispensable : si l'API ne répond pas, la page montre le précalculé et le dit (§6).
 
-## 3. Coût en quota
+## 2. Points d'entrée utilisés
 
-Open-Meteo compte 1 appel par tranche de 14 jours, jusqu'à 10 variables. Une série de ≈ 22 100 jours pèse donc ≈ 1 580 appels.
+Adresse de base : variable d'environnement `FLORA_DATA_URL`. Toutes les requêtes sont des `GET` en HTTPS.
 
-| Volume | Appels pondérés |
-|---|---|
-| 1 point × 1 modèle | ≈ 1 580 |
-| MVP : ≈ 60 points × 7 modèles | ≈ 660 000 |
+| Route | Paramètres | Réponse utilisée |
+|---|---|---|
+| `/sante` | — | `{"statut": "ok", "simulations": n}` : message si le service est arrêté |
+| `/series` | `source`, `modele`, `scenario`, `id_point`, `debut` et `fin` (dates `AAAA-MM-JJ`), `format=json` | Lignes E1 (`date, t_min, t_max, t_moy, precip`), `null` pour une valeur absente. Un modèle par appel : 7 appels par courbe, mis en cache |
+| `/evaluation` | `source`, `scenario`, `id_point`, `culture`, `debut`, `fin` (années de campagne) | Par modèle : verdict, meilleur score, fenêtre de semis, courbe de semis (mêmes champs que `fact_indicateur` et `fact_semis`, contrat §8) ; plus la synthèse entre modèles et le badge de fiabilité |
+| `/cycle` (projet complet) | idem + `date_semis` | `TraceCycle` (contrat §8) |
 
-Limites de l'offre gratuite : 600 appels par minute, 5 000 par heure, 10 000 par jour. Le précalcul doit donc **s'arrêter proprement et reprendre** là où il en était (§5).
+`/points`, `/simulations` et `/bilans` servent à la préparation des données, pas au site.
+
+## 3. Ce qui est envoyé
+
+| Paramètre | D'où il vient | Contrôle avant l'appel |
+|---|---|---|
+| `id_point` | Table `rattachement_commune` de la base, **jamais une saisie** | Présent en base pour la commune et la source |
+| `source`, `scenario`, `modele` | Table `dim_modele` | Simulation `retenu = true` |
+| `culture` | Table `dim_culture` | Culture calculable (MVP : le blé) |
+| `debut`, `fin` | Formulaire de la fiche commune | Entiers, `1991 ≤ debut ≤ fin ≤ 2050` ; sinon message, sans appel |
 
 ## 4. Erreurs
 
-| Cas | Détection | Réaction |
+| Cas | Détection | Réaction du site |
 |---|---|---|
-| Paramètre invalide | HTTP 400, JSON `{"error": true, "reason": "..."}` | Pas de nouvel essai. On journalise `reason` et on passe au suivant. |
-| Quota dépassé | HTTP 429 | On arrête le lot. On reprend plus tard grâce au cache. **Pas de boucle de nouveaux essais** qui brûlerait le quota. |
-| Erreur serveur | HTTP 5xx | 3 essais maximum, avec attente croissante (2 s, 4 s, 8 s), puis abandon de ce point × modèle. |
-| Réseau | Délai dépassé, connexion refusée | Délai de 30 s par appel. Même règle que 5xx. |
-| Réponse incomplète | Tableaux de `daily` de longueurs différentes, `time` absent, variable manquante | Rejet de la réponse. **Rien n'est écrit dans le cache.** |
-| Valeurs incohérentes | `t_min > t_max`, `t_moy` hors de `[t_min ; t_max]`, `precip < 0` | Réponse **conservée telle quelle**. L'anomalie va dans le bilan de complétude (contratInterface §5). On ne corrige jamais. |
+| Paramètre refusé | HTTP 400, `{"erreur": "…"}` | Message « période ou commune non prise en charge » ; journalisé |
+| Point ou simulation inconnus | HTTP 404 | Même message ; journalisé comme anomalie (base et API désaccordées) |
+| Trop de requêtes | HTTP 429 | « Service très demandé, réessayez dans une minute » ; aucun nouvel essai |
+| Fonction pas encore disponible | HTTP 501 | La fonction est masquée, pas d'erreur affichée |
+| Erreur serveur | HTTP 5xx | Précalculé + message ; aucun nouvel essai pendant la page |
+| Réseau | Connexion 1 s, lecture 3 s dépassées | Idem |
+| Réponse invalide | JSON illisible, champs ou longueurs inattendus, réponse de plus de 2 Mo | Rejetée, rien dans le cache, journalisée |
+
+Une page ne fait jamais plus d'un essai : l'utilisateur attend 3 s au plus.
 
 ## 5. Cache
 
 | Règle | Détail |
 |---|---|
-| Emplacement | `cache/openmeteo/`, **hors du dossier servi par Flask** et hors de Git (`.gitignore`) |
-| Clé | Empreinte SHA-256 des paramètres de l'appel, triés et **sans la clé API**. Le nom de fichier ne vient jamais directement des paramètres. |
-| Contenu | Réponse brute de l'API + métadonnées (`params`, `date_appel`, `url_sans_cle`) |
-| Écriture | Dans un fichier temporaire, puis renommage. Un arrêt brutal ne laisse pas de fichier à moitié écrit. |
-| Lecture | Si la clé existe, aucun appel réseau |
-| Expiration | Aucune : les projections CMIP6 sont figées. On vide le cache seulement si les paramètres changent (fin de plage, modèles). |
-| Reprise | Le précalcul parcourt la liste point × modèle et saute tout ce qui est déjà en cache |
+| Outil | Flask-Caching, cache fichier, hors du dossier servi et hors de Git |
+| Clé | Route + paramètres triés (empreinte SHA-256) ; jamais la clé d'accès |
+| Durée | 3 600 s. Les séries ne changent pas, mais le référentiel peut être corrigé |
+| Ce qui n'est pas mis en cache | Les erreurs et les réponses rejetées |
 
-## 6. Export pour DATA
+## 6. Repli quand l'API manque
 
-Pour chaque point × modèle, à partir du cache :
-1. `serie_{id_point}_{modele}_{scenario}.csv` au format de contratInterface §3 (`;`, `.`, UTF-8, champ vide pour une valeur absente) ;
-2. une ligne de `bilan_completude.csv` par horizon (contratInterface §5) ;
-3. `point_grille.csv` et `commune_point.csv` (contratInterface §4).
+- La carte, le verdict, la fenêtre de semis et les stades viennent de la base : ils s'affichent toujours.
+- La courbe climatique et la période libre affichent « Calcul à la demande indisponible pour le moment », dans une zone `role="status"`.
+- `/sante` est interrogé une fois par minute au plus ; le résultat est gardé en cache.
 
 ## 7. Sécurité
 
 | Risque | Mesure |
 |---|---|
-| **Fuite de la clé API** | Clé uniquement dans `.env`. Jamais dans le code, les logs, les messages d'erreur ou le cache. L'URL journalisée est toujours `url_sans_cle`. |
-| **Clé exposée via le dépôt** | `.env` dans `.gitignore`. Un `.env.example` vide est versionné. Si la clé a déjà été commitée un jour, il faut la **régénérer** : la supprimer de Git ne suffit pas. |
-| **Épuisement du quota par un tiers** | Aucun appel API déclenché par une requête web au MVP. Après MVP, si un calcul à la demande est ajouté : seulement pour des combinaisons point × modèle × horizon **présentes en base**, avec une limite de débit par session. |
-| **Parcours de répertoire** | Les noms de fichiers du cache sont des empreintes, jamais des valeurs saisies |
-| **Réponse piégée ou trop grosse** | TLS vérifié (pas de `verify=False`), taille de réponse plafonnée, JSON validé (clés et longueurs attendues) avant toute écriture |
-| **Licence** | Données sous CC BY 4.0 : attribution « Open-Meteo » sur toutes les pages (déjà dans la maquette) |
+| Appel détourné vers un autre serveur | `FLORA_DATA_URL` fixée par l'environnement, jamais par une requête ; TLS vérifié |
+| Abus de l'API par un tiers | Clé d'accès partagée entre le site et l'API (`FLORA_DATA_CLE`, en-tête HTTP), limite de débit côté API |
+| Fuite de la clé | Seulement dans `.env` et les variables d'AlwaysData ; jamais dans les journaux, le cache ou les messages |
+| Injection | Paramètres pris en base ou convertis en entiers bornés ; l'API valide à nouveau contre son catalogue |
+| Réponse piégée | Taille plafonnée, JSON validé avant usage, rendu échappé par Jinja |
 
 ## 8. Plan de test (pytest, sans réseau)
 
-L'API est simulée par des réponses enregistrées. Aucun test ne consomme de quota.
+L'API est simulée : aucun test n'a besoin de FLORA-Data en marche.
 
 | # | Cas | Résultat attendu |
 |---|---|---|
-| 1 | Réponse 200 complète | CSV conforme au contrat, autant de lignes que de jours |
-| 2 | Même appel deux fois | 1 seul appel réseau, le second vient du cache |
-| 3 | HTTP 400 avec `reason` | Aucun nouvel essai, `reason` journalisée, rien dans le cache |
-| 4 | HTTP 429 | Arrêt du lot, rien dans le cache, reprise possible |
-| 5 | 5xx puis 200 | Succès au 2ᵉ essai |
-| 6 | 5xx quatre fois | Abandon après 3 essais |
-| 7 | Tableaux `daily` de longueurs différentes | Réponse rejetée, rien dans le cache |
-| 8 | Une valeur `null` dans `t_min` | Champ vide dans le CSV, complétude de `t_min` < 100 % |
-| 9 | `t_moy > t_max` sur un jour | Valeur conservée, anomalie comptée dans le bilan |
-| 10 | Clé API dans `.env` | Absente des logs, du cache et des messages d'erreur |
-| 11 | Arrêt pendant l'écriture du cache | Aucun fichier partiel lisible |
-| 12 | Deux communes sur le même point | Un seul appel, deux lignes dans `commune_point.csv` |
+| C1 | `/series` répond 200 | Lignes lues, valeurs `null` gardées comme absentes |
+| C2 | Même appel deux fois | Un seul appel réseau, le second vient du cache |
+| C3 | 400, 404 | Message prévu, rien dans le cache |
+| C4 | 429 | Message prévu, aucun nouvel essai |
+| C5 | 501 sur `/evaluation` | Fonction masquée, page en 200 |
+| C6 | Délai dépassé, 5xx | Page en 200 avec le précalculé et le message |
+| C7 | JSON tronqué ou trop gros | Réponse rejetée, rien dans le cache |
+| C8 | `debut > fin`, année hors bornes | Aucun appel, message à l'utilisateur |
+| C9 | Clé d'accès | Envoyée dans l'en-tête, absente des journaux et du cache |
+| C10 | Commune sans point rattaché | Aucun appel |
 
-Un test manuel, avec quota, valide ensuite : la fin réelle de la plage (2050), la structure de la réponse pour chacun des 3 modèles retenus, et le temps de réponse d'un appel de 40 ans.
+Test manuel, sur AlwaysData : temps de réponse de `/evaluation` pour une commune du 77, et mémoire occupée par les deux sites.
 
-## 9. Points ouverts
+## 9. En amont : l'adaptateur Open-Meteo de FLORA-Data
 
-- [ ] Fin réelle de la plage : 2050-01-01 ou 2050-12-31 (T14).
-- [ ] Clé de l'équipe : vérifier que son usage par un projet pédagogique est conforme aux conditions d'Open-Meteo. L'offre gratuite interdit l'usage commercial, mais la clé n'est pas exigée pour un usage non commercial.
+FLORA-Data remplit son stock une seule fois par point × modèle, avec son client Open-Meteo (`flora_data/adaptateurs/openmeteo_client.py`, testé). Le site n'est jamais concerné.
+
+| Sujet | Règle |
+|---|---|
+| Point d'entrée | `https://climate-api.open-meteo.com/v1/climate` (ou l'adresse client avec la clé de l'équipe) |
+| Paramètres | Un modèle par appel ; `daily` = `temperature_2m_min, temperature_2m_max, temperature_2m_mean, precipitation_sum` ; du `1990-07-01` au `2050-12-31` ; `timezone=Europe/Paris` |
+| Coût | 1 appel par tranche de 14 jours : environ 1 580 appels pondérés par série. Offre gratuite : 600 par minute, 5 000 par heure, 10 000 par jour ; clé de l'équipe : environ 5 millions par mois |
+| Stock actuel | 44 793 séries pour la France, dont 623 pour le 77 : aucun appel à refaire pour le MVP ni pour la France |
+| Erreurs | 400 : pas de nouvel essai ; 429 : arrêt du lot, reprise plus tard ; 5xx et réseau : 3 essais (2, 4, 8 s) ; réponse incomplète rejetée ; valeurs incohérentes gardées et comptées dans le bilan E3 |
+| Cache | Empreinte des paramètres sans la clé, écriture atomique, aucune expiration (projections figées) |
+| Clé | Dans `.env` seulement, jamais dans les journaux ni dans l'URL enregistrée |
+
+Le client Open-Meteo de la PR #104 (gestion d'erreurs, cache, journal) suit la même logique ; elle sert de base au client FLORA-Data, dont seules l'adresse et les routes diffèrent.
+
+## 10. Points ouverts
+
+- [ ] Écrire `/evaluation` dans FLORA-Data (aujourd'hui 501) et décrire sa réponse dans le contrat (v2.3).
+- [ ] Ajouter la clé d'accès à l'API FLORA-Data.
+- [ ] Mesurer disque et mémoire des deux sites sur AlwaysData.

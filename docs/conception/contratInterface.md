@@ -8,6 +8,7 @@
 
 | Version | Date | Changements | Tag |
 |---|---|---|---|
+| 2.3 (proposée) | 16/12/2026 | Au MVP, E1 et E3 passent par l'API FLORA-Data (§1) ; nouvel échange **E7** : l'API, et la réponse de `/evaluation` (§8 bis). À valider par les deux pôles, puis tag `contrat-v2.3` | — |
 | **2.2** | 11/12/2026 | Agrégat `satisfaction_eau` et `sens = min_requis` (proposés le 04/12, §6) ; **gel inclusif** : un jour gèle si `t_min ≤ seuil` (§6) ; **échantillon E1 de référence** et test automatique (§3) ; exemples corrigés avec le vrai point de Melun (`P_48.50_2.70`) | `contrat-v2.2` |
 | figée | 04/12/2026 | `NON_BOUCLE`, jours manquants, égalité de fenêtres, `fact_resume_climat`, rechargement par simulation | `contrat-v1` |
 | proposition v2 | 20/11/2026 | Première rédaction commune DEV / DATA | — |
@@ -24,6 +25,9 @@
 | E4 | DATA → DEV | Référentiel phénologique (cultures, stades, règles) | Tables PostgreSQL |
 | E5 | DATA → DEV | Résultats (faits et vues de restitution) | Tables et vues PostgreSQL |
 | E6 | DATA → DEV | Module de calcul | Paquet Python `flora.calcul` (aujourd'hui `flora_data.moteur` et `flora_data.precalcul`) |
+| E7 (v2.3) | DATA → DEV | API FLORA-Data : séries, bilans et calcul à la demande | HTTP, JSON ou CSV (§8 bis) |
+
+**Transport (v2.3).** Les formats E1 et E3 ne changent pas. Au MVP, ils ne circulent plus en fichiers : l'API FLORA-Data les sert (`/series`, `/bilans`), au même format, octet pour octet en CSV. Le site n'appelle jamais Open-Meteo directement.
 
 Le schéma SQL de référence est `sql/01_schema.sql`. En cas de désaccord entre ce document et le script, **le script fait foi** et ce document est corrigé.
 
@@ -266,6 +270,33 @@ def evaluer(serie: pd.DataFrame, culture: Culture, annee_debut: int, annee_fin: 
 - (v2.2) le gel est inclusif : `t_min ≤ seuil_jour` (§6).
 
 **Garanties :** mêmes entrées ⇒ mêmes sorties (aucun aléa) ; une entrée hors format lève une erreur explicite, sans résultat partiel.
+
+## 8 bis. E7 · API FLORA-Data (DATA → DEV, v2.3 proposée)
+
+| Route | Paramètres | Réponse | Niveau |
+|---|---|---|---|
+| `/series` | `source`, `modele`, `scenario`, `id_point`, `debut`, `fin` (dates), `format` | E1 (§3), CSV ou JSON | MVP |
+| `/bilans` | `source`, `modele`, `scenario`, `id_point`?, `periode`?, `format` | E3 (§5) | MVP |
+| `/evaluation` | `source`, `scenario`, `id_point`, `culture` (`id_culture` de E4), `debut`, `fin` (années de campagne, `1991 ≤ debut ≤ fin ≤ 2050`) | JSON ci-dessous | MVP |
+| `/cycle` | idem + `modele`, `date_semis` | `TraceCycle` (§8) | Projet complet |
+
+```json
+{
+  "id_point": "P_48.50_2.70", "culture": 1, "source": "OPEN_METEO", "scenario": "HIGHRESMIP",
+  "debut": 2031, "fin": 2045, "fiabilite": "INDICATIF",
+  "synthese": {"verdict": "VIABLE", "modeles_viables": 6, "modeles_evalues": 7},
+  "modeles": [
+    {"modele": "MRI_AGCM3_2_S", "verdict": "VIABLE", "meilleur_score": 92.0, "jour_semis_optimal": 288,
+     "fenetre": [274, 302], "semis": [{"jour": 274, "score": 88.5, "proba_reussite": 0.93}]}
+  ]
+}
+```
+
+- Les champs par modèle sont ceux de `fact_indicateur` et `fact_semis` (§7.1), calculés par `evaluer()` (§8) et **jamais stockés**.
+- La synthèse suit la règle de `v_verdict_commune` (médiane, la moins favorable en cas d'égalité, `NON_EVALUABLE` ne vote pas) ; le badge suit §7.3.
+- Erreurs : 400 paramètre invalide, 404 point ou simulation inconnus, 429 débit dépassé, 501 fonction absente. Corps : `{"erreur": "<message>"}`.
+- Accès : clé partagée dans un en-tête HTTP ; limite de débit par appelant.
+- Garantie : mêmes paramètres et même référentiel ⇒ même réponse.
 
 ## 9. Responsabilités en cas d'écart
 

@@ -2,7 +2,7 @@
 
 > SAÉ 3.01 · FLORA2050 · groupe FA2 · J2 · mis à jour le 03/12/2026 après audit indépendant
 > Tout ce qui reste à trancher, vérifier ou écrire, **en un seul endroit**. Un point = une ligne = un seul statut.
-> **Périmètre et hébergement : voir d'abord la décision E6 du 14/12/2026**, [`decision-perimetre-mvp.md`](decision-perimetre-mvp.md).
+> **Périmètre et hébergement : décision E6 (§1 sexies)**, décrite aux deux niveaux, MVP et projet complet, dans [`architecture.md` §0](architecture.md).
 > Une décision prise est reportée dans `contratInterface.md`, `noteConception.md` ou le SQL, puis la ligne passe à ✅.
 
 **Légende** : ✅ décidé ou fait · 🟢 proposition prête, à valider · 🟠 décision à prendre, avec recommandation · 🔴 bloque la suite.
@@ -67,11 +67,11 @@ quand ils diffèrent.
 
 **E1 rectifiée le 10/12/2026 (Lord)** : l'application et la base PostgreSQL (faits précalculés, référentiel des seuils) sont sur **AlwaysData**. Ce qui reste en local, c'est **uniquement l'API FLORA-Data** (séries climatiques accumulées, moteur et calcul du précalcul), pour les données qu'on ne trouve pas en ligne.
 
-## 1 sexies. Décision des 14 et 15/12/2026 (Lord) : périmètre et hébergement
+## 1 sexies. Décision des 14 au 16/12/2026 (Lord) : périmètre et hébergement
 
 | N° | Décision | Où c'est écrit |
 |---|---|---|
-| **E6** | **MVP tout sur AlwaysData (offre gratuite, 1 Go) ; phase complète avec la base et l'API FLORA-Data dans le cloud, le site restant sur AlwaysData** (complétée le 15/12). Promis : le 77. En ligne : Île-de-France et Gers, 171 Mo. 3 cultures, Open-Meteo, 7 modèles, 6 périodes. Modifie C5, C9 et C11. | [`decision-perimetre-mvp.md`](decision-perimetre-mvp.md) |
+| **E6** | **MVP** : le blé dans le 77 (507 communes) ; site, base et API FLORA-Data sur AlwaysData (offre gratuite) ; le site interroge FLORA-Data pour la courbe climatique et la période libre. **Projet complet** : la France et les autres cultures ; base et API dans le cloud, site toujours sur AlwaysData. Décidée les 14, 15 et 16/12/2026. Modifie C5, C9 et C11. | [`architecture.md` §0](architecture.md), `clientApi.md` |
 
 ## 1 ter. Ce qui est fait au 04/12/2026 (fin de journée)
 
@@ -126,7 +126,7 @@ Contrôle R8 : blé à Melun sur 2011-2020 → **VIABLE, 7 modèles sur 7**, mei
 | **C6** | Open-Meteo : pour 2 625 points sur 6 399, deux communes du même point diffèrent de plus de 0,5 °C (jusqu'à 8,8 °C), car la maille dépend de l'altitude demandée | MVP : une série par point, affichée comme limite connue (le 77 a peu de relief) | DEV + DATA | 🟠 |
 | **C7** | 450 communes à plus de 7 km de leur point ; 360 communes de Corse sans réserve utile | **Fait le 04/12** (app `454bfc6`) : la fiche commune affiche la distance au-delà de 7 km et prévient quand la règle d'eau n'a pas pu être évaluée (131 points sur 6 399) | DATA | ✅ |
 | **C8** | Serveur WSGI : `requirements.txt` contient gunicorn, le J1 prévoyait uWSGI | AlwaysData, site « Python WSGI » natif (D17) ; à vérifier au déploiement | DEV | 🟠 |
-| **C9** | Volumes en base | Mesurés : 3,9 Go pour la France (§1 ter et `avancement-j2.md`) ; l'offre gratuite fait 1 Go, donc seule la zone du MVP est en ligne (171 Mo), décision E6 | DEV | ✅ |
+| **C9** | Volumes en base | Mesurés : 3,9 Go pour la France (§1 ter et `avancement-j2.md`) ; l'offre gratuite fait 1 Go, donc le MVP se limite au 77 ; la France ira dans le cloud (décision E6) | DEV | ✅ |
 
 ## 3. Données climatiques, licences, sources
 

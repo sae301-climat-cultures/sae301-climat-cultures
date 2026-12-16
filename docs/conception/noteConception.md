@@ -1,7 +1,7 @@
 # Note de conception — moteur phénologique, lecture multi-échelle et scoring
 
 > SAÉ 3.01 « Climat & Cultures » · FLORA2050 · Groupe FA2 · J2
-> Périmètre du MVP : 30 ans et 10 ans, Open-Meteo, un scénario, 3 cultures ([`decision-perimetre-mvp.md`](decision-perimetre-mvp.md)). Le zoom sur 5 ans, la période libre et la saison simulée sont conçus ici mais viennent après.
+> Deux niveaux (`architecture.md` §0). **MVP** : le blé dans le 77, Open-Meteo et un seul scénario, 30 et 10 ans précalculés, période libre calculée à la demande. **Projet complet** : 5 ans, saison simulée jour par jour, autres cultures, DRIAS et ses scénarios. Les tableaux marquent ce qui relève du projet complet.
 > Ce document explique **comment** les résultats sont calculés et **pourquoi**. Les formats échangés entre pôles sont dans `contratInterface.md`. Le découpage technique est dans `architecture.md`.
 
 ---
@@ -35,10 +35,10 @@ Plus la période est courte, plus le hasard pèse. Pour la température annuelle
 |---|---|---|---|
 | **30 ans** (par défaut) | Statistique sur 30 campagnes × n modèles | Précalculé | **Robuste**. C'est le résultat de référence. |
 | 10 ans | Statistique sur 10 campagnes × n modèles | Précalculé | **Indicatif**. Le hasard pèse. |
-| 5 ans (après MVP) | Statistique sur 5 campagnes × n modèles | À précalculer (décision C12) | **Fragile**. À lire comme une tendance, pas comme un résultat. |
-| Période libre `[a ; b]` (après MVP) | Même statistique, sur des années choisies par l'utilisateur | À la demande, par le service de calcul | Badge selon la durée (règle ci-dessous) |
-| 1 an (après MVP) | **Une saison simulée** par modèle, pas une statistique | À la demande (trace d'un cycle) | **Illustration**. Une année simulée n'est pas une prévision de cette année-là. |
-| Mois, semaine, jour (après MVP) | **Zoom dans une saison simulée** : stade en cours, jours critiques, températures | À la demande (trace d'un cycle) | **Illustration** |
+| 5 ans (projet complet) | Statistique sur 5 campagnes × n modèles | À précalculer (décision C12) | **Fragile**. À lire comme une tendance, pas comme un résultat. |
+| Période libre `[a ; b]` (MVP) | Même statistique, sur des années choisies par l'utilisateur | À la demande, par le service de calcul | Badge selon la durée (règle ci-dessous) |
+| 1 an (projet complet) | **Une saison simulée** par modèle, pas une statistique | À la demande (trace d'un cycle) | **Illustration**. Une année simulée n'est pas une prévision de cette année-là. |
+| Mois, semaine, jour (projet complet) | **Zoom dans une saison simulée** : stade en cours, jours critiques, températures | À la demande (trace d'un cycle) | **Illustration** |
 
 **Règle du badge**, la même pour les périodes standard et libres :
 - 30 ans ou plus : Robuste ;
@@ -61,7 +61,7 @@ Sources, scénarios, modèles, périodes, stades, règles : tout montrer d'un co
 | **3. Explorer** (page dédiée) | Scientifique, étudiant | Les modèles, les scénarios et les sources côte à côte, la saison simulée jour par jour | Rien |
 
 **Réglages par défaut**, toujours visibles en une ligne discrète (« Source : … · Scénario : … · 7 modèles · 1991-2020 → 2021-2050 ») et modifiables dans la couche 3 :
-- **une source de référence** : Open-Meteo au MVP, DRIAS si on l'intègre, car il est corrigé sur les observations françaises ;
+- **une source de référence** : Open-Meteo au MVP ; au projet complet, DRIAS, car il est corrigé sur les observations françaises ;
 - **un scénario de référence** : à aligner sur la Trajectoire de réchauffement de référence pour l'adaptation (TRACC), qui sert de référence officielle d'adaptation en France. C'est aussi celle de Climadiag.
 
 **Deux badges, deux questions différentes** (décision du 03/12/2026) :

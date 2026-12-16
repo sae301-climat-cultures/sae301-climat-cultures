@@ -136,7 +136,7 @@ Bug trouvé ainsi et corrigé sur `dev` (`b397d83`) : l'encadré « Moins préci
 | — | Refaire R8 et regarder la carte France sur la nouvelle base | — | **fait** (voir §3) |
 | — | Contrat v2.2 (ex-v1.1 proposée le 04/12, plus gel inclusif et échantillon E1), tag `contrat-v2.2` | DEV + DATA | **fait** le 11/12/2026 |
 | E1 | Hébergement : application et base (précalcul, seuils) sur AlwaysData ; seule l'API FLORA-Data en local (rectifié le 10/12) | — | **fait** le 11/12/2026 : en ligne avec l'Île-de-France et le Gers, 171 Mo |
-| E6 | Périmètre : MVP tout sur AlwaysData, puis base et API dans le cloud avec le site sur AlwaysData ([`decision-perimetre-mvp.md`](decision-perimetre-mvp.md)) | Lord | **décidé** le 14/12/2026, à valider en équipe |
+| E6 | Périmètre : MVP = blé dans le 77, site et API FLORA-Data sur AlwaysData ; projet complet = France, base et API dans le cloud ([`architecture.md` §0](architecture.md)). À faire : route `/evaluation`, client FLORA-Data, second site, données « 77, blé » | Lord | **décidé** le 16/12/2026, à valider en équipe |
 | — | Seuils d'eau du blé et du maïs | DATA | aucun seuil trouvé ; la page le signale |
 | — | Envoi d'e-mail (réinitialisation, prévenance de purge) | — | non branché |
 | — | Fusion de `feat/pipeline-donnees-reelles` dans `main` (dépôt data) | Lord | **faite** le 09/12 (`00817b9`, poussée sur Forgejo) |

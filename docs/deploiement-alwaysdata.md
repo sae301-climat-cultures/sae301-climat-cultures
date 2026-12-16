@@ -2,7 +2,7 @@
 
 Site « Python WSGI » natif, sans Docker (`docker-compose.yml` reste l'environnement de développement).
 L'application et la base (référentiel, faits précalculés, comptes) sont sur AlwaysData (E1, rectifiée le 10/12/2026).
-Seule l'API FLORA-Data reste en local.
+Au MVP, l'API FLORA-Data devient un second site du même compte, avec les séries du 77 (à faire : disque et mémoire à mesurer d'abord) ; le stock complet et le précalcul restent sur le poste de l'équipe.
 
 ## Comment ça marche
 
@@ -68,7 +68,7 @@ GitHub, et c'est GitHub qui charge la base avec le secret `DATABASE_URL` (person
 
 1. Sur le poste qui a le précalcul (`python -m flora_data.precalcul`, dépôt `sae301-flora-data`), extraire la zone :
    l'offre Free d'AlwaysData a **1 Go en tout** (fichiers + base) ; la France complète fait 3,9 Go et ira dans une base
-   dans le cloud, le site restant ici (décision E6, [`decision-perimetre-mvp.md`](conception/decision-perimetre-mvp.md)).
+   dans le cloud, le site restant ici (décision E6, [`architecture.md` §0](conception/architecture.md)).
    ```
    python Outils/extraire_zone.py --depts 75 77 78 91 92 93 94 95 32 --sortie <dossier>
    ```

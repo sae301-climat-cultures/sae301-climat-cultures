@@ -57,9 +57,18 @@ E06 (ou E07) ; le pied de page à E05 et E08.
 Lien d'évitement ; `lang="fr"` ; titres hiérarchisés et sections nommées (`aria-labelledby`) ; libellés liés aux
 champs ; tableaux avec `scope` ; graphiques SVG `role="img"` avec description, et toujours un tableau équivalent
 (carte → tableau des communes) ; messages d'état `role="status"` ; focus visible au clavier ; mise en page fluide.
-Les contrôles à la main sont dans le plan de tests (§8, M-5 à M-8).
+Les contrôles à la main sont dans le plan de tests (§8, M-5 à M-9).
 
-## 6. Évolutions après le J2
+## 6. MVP et projet complet
+
+Les écrans sont ceux du site en ligne. Pour le MVP (`architecture.md` §0) :
+- E01, E02, E03 : la culture proposée est le blé, et le département est le 77 ;
+- E03 : deux blocs à ajouter, servis par l'API FLORA-Data : la courbe climatique de la commune, et une période libre (deux années, puis le verdict et son badge). Sans réponse de l'API, un message remplace ces blocs ;
+- pied de page et E05 : « Données climatiques : Open-Meteo.com, à partir du programme CMIP6, servies par notre API FLORA-Data ». La mention d'Open-Meteo est l'attribution exigée par sa licence (CC BY 4.0) : elle reste.
+
+Projet complet : choix de la culture parmi toutes celles du référentiel, toute la France, choix de la source et du scénario, saison simulée jour par jour (E03, couche 3).
+
+## 7. Évolutions après le J2
 
 - Carte du département : fond des contours communaux (aujourd'hui un point par commune).
 - Comparaison de deux périodes côte à côte sur E03.
