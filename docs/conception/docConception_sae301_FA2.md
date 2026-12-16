@@ -1,6 +1,6 @@
 # Document de conception · FLORA2050 · SAÉ 3.01 · Groupe FA2 · Jalon J2
 
-> Assemblé le 16/12/2026 depuis le commit `2eafe28` par `scripts/assembler_conception.py`.
+> Assemblé le 16/12/2026 depuis le commit `2b8b218` par `scripts/assembler_conception.py`.
 > Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.
 
 ## Sommaire
