@@ -11,7 +11,7 @@ Réglages (variables d'environnement) :
     JIMMY_DATA_URL   adresse de l'API (défaut : http://127.0.0.1:8200, l'API sur le poste)
     JIMMY_DATA_CLE   clé d'accès, envoyée dans l'en-tête X-Cle-API (vide : API ouverte)
 
-Lancer : python -m app.services.jimmy_data_client 77000
+Lancer : python -m app.services.jimmy_data_client 77288        (code INSEE de la commune)
 """
 import csv
 import hashlib
@@ -29,7 +29,7 @@ URL = ADRESSE + "/v1/climate"
 DELAI = (3, 30)               # secondes : connexion, lecture
 ESSAIS = 3                    # nouvel essai seulement sur 5xx ou réseau
 
-COMMUNE = {"id_commune": "77000", "nom": "Melun", "lat": 48.54, "lon": 2.66}
+COMMUNE = {"id_commune": "77288", "nom": "Melun", "lat": 48.54, "lon": 2.66}   # id_commune = code INSEE
 
 
 class ErreurJimmyData(Exception):
@@ -50,12 +50,20 @@ def lire_communes():
     fichier_csv = os.path.join(script_dir, '../../ressources/communes.csv')
     with open(fichier_csv, newline='', encoding='utf-8') as csvfile:
         liste_communes = csv.DictReader(csvfile, delimiter=',', quotechar='|') #DictReader tansforme les lignes en dictionnaires, c'est plus pratique pour accéder à code_commune etc
+        deja_vues = set()
         for ligne in liste_communes:
             #On ne s'intéresse actuellement qu'aux communes du 77
-            if ligne['code_postal']>='77000' and ligne['code_postal']<'78000':
-                nouv_commune={"id_commune": ligne['code_postal'], "nom": ligne['nom_commune'],
-                              "lat": float(ligne['latitude']), "lon": float(ligne['longitude'])}
-                COMMUNES.append(nouv_commune)
+            if ligne['code_departement'] != '77':
+                continue
+            # Code INSEE (celui de la base) : un code postal peut couvrir plusieurs communes.
+            # Le fichier perd le zéro de tête (Ain : 1001) et répète une commune par code postal.
+            code_insee = ligne['code_commune_INSEE'].zfill(5)
+            if code_insee in deja_vues:
+                continue
+            deja_vues.add(code_insee)
+            nouv_commune={"id_commune": code_insee, "nom": ligne['nom_commune_complet'],
+                          "lat": float(ligne['latitude']), "lon": float(ligne['longitude'])}
+            COMMUNES.append(nouv_commune)
     return COMMUNES
 
 COMMUNES = lire_communes()
@@ -63,7 +71,7 @@ COMMUNES = lire_communes()
 
 def id_dans_communes(commune_id):
     """
-    Prend en paramètre l'id d'une commune (son code postal)
+    Prend en paramètre l'id d'une commune (son code INSEE, ex. 77288 pour Melun)
     Renvoie la commune (voir COMMUNE pour l'exemple) si l'id correspond à une des communes de la liste
     Ne renvoie rien si la commune n'est pas trouvée (erreur gérée dans main)
     """
@@ -319,4 +327,4 @@ def main(commune_id, source=SOURCE, scenario=SCENARIO, modeles=None):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "77000")
+    main(sys.argv[1] if len(sys.argv) > 1 else "77288")

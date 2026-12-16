@@ -62,9 +62,9 @@ def test_appel_comme_open_meteo_puis_cache(api):
 
 
 def test_nettoyer_garde_la_commune_et_les_absences(api):
-    commune = {"id_commune": "77300", "nom": "Fontainebleau", "lat": 48.4, "lon": 2.7}
+    commune = {"id_commune": "77186", "nom": "Fontainebleau", "lat": 48.4, "lon": 2.7}
     lignes = jd.nettoyer(REPONSE, "MRI_AGCM3_2_S", commune)
-    assert lignes[0] == {"id_commune": "77300", "date": "2049-01-01", "t_min": -1.23, "t_max": 8.0,
+    assert lignes[0] == {"id_commune": "77186", "date": "2049-01-01", "t_min": -1.23, "t_max": 8.0,
                          "t_moy": 3.0, "precip": 0.0}
     assert lignes[1]["t_moy"] is None
 
@@ -139,9 +139,19 @@ def test_faits_verifie_le_nombre_de_lignes(api):
 
 def test_main_produit_la_serie_et_le_journal(api):
     api["reponses"] = [Rep(corps=REPONSE), Rep(400, {"error": True, "reason": "Unknown model"})]
-    propre, journal = jd.main("77000", modeles=["MRI_AGCM3_2_S", "INCONNU"])
+    propre, journal = jd.main("77288", modeles=["MRI_AGCM3_2_S", "INCONNU"])
     assert list(propre["modeles"]) == ["MRI_AGCM3_2_S"]
     assert journal["INCONNU"] == {"erreur": "HTTP 400 : Unknown model"}
     assert journal["MRI_AGCM3_2_S"]["point"]["id_point"] == "P_48.50_2.70"
     with pytest.raises(IndexError):
         jd.main("99999")
+
+
+def test_communes_par_code_insee():
+    """77000 est le code postal de trois communes : l'id est le code INSEE, unique."""
+    ids = [c["id_commune"] for c in jd.COMMUNES]
+    assert len(ids) == len(set(ids)) and len(ids) > 500
+    assert jd.id_dans_communes("77389")["nom"] == "La Rochette"
+    assert jd.id_dans_communes("77288")["nom"] == "Melun"
+    assert jd.id_dans_communes("77487")["nom"] == "Vaux-le-Pénil"
+    assert jd.id_dans_communes("77000") is None
