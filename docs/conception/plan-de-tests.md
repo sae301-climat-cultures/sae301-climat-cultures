@@ -105,19 +105,14 @@ Fichier : `tests/test_pages.py` (client de test Flask sur la base de CI).
 
 ## 5 bis. Client de l'API Jimmy-Data et chargement
 
-Fichier prévu : `tests/test_jimmy_data_client.py`. L'API est simulée, aucun test ne dépend du réseau. Les cas détaillés sont dans `clientApi.md` §7.
+Fichier : `tests/test_jimmy_data_client.py`, 12 tests. `requests.get` et `time.sleep` sont remplacés par la fixture `api` : aucun test ne dépend du réseau. Les cas « à écrire J3 » attendent la commande de chargement (`scripts/charger_depuis_jimmy_data.py`).
 
-| # | Cas | Attendu | Auto |
-|---|---|---|---|
-| F-1 | Chargement complet (Open-Meteo et DRIAS) sur réponses enregistrées | Lignes attendues par table ; deux sources distinctes | à écrire |
-| F-2 | `/faits` contient deux sources | Refusé, rien chargé | à écrire |
-| F-3 | 404 ou 501 au milieu du chargement | Arrêt, base inchangée | à écrire |
-| F-4 | 429 puis 200 ; 5xx quatre fois | Pause puis succès ; arrêt après 3 essais, base inchangée | à écrire |
-| F-5 | CSV tronqué ou colonne manquante | Refusé, rien chargé | à écrire |
-| F-6 | Clé d'accès | Dans l'en-tête, jamais dans les journaux | à écrire |
-| F-7 | Chargement rejoué deux fois | Même base, pas de doublon | à écrire |
-| F-8 | Page DRIAS | Source et scénario nommés, « un seul modèle », aucune fourchette entre modèles | à écrire |
-
+| # | Cas | Entrée | Attendu | Comment le test échoue | Test réel | État |
+|---|---|---|---|---|---|---|
+| F-1 | Chargement complet d'une zone et d'une culture, pour Open-Meteo puis DRIAS, à partir de réponses enregistrées | Réponses 200 successives sur `/sante`, `/communes` et `/faits/<table>` pour `OPEN_METEO` puis `DRIAS` (à prévoir) | Les 5 étapes du chargement (`clientApi.md` §3 ; `architecture.md` §1) : lignes attendues par table, rattachement commune → point propre à chaque source (`contratInterface.md` §7.1), sans mélanger les deux sources (`architecture.md` §0) | Le futur test échoue si une table n'a pas le bon nombre de lignes, si une commune est rattachée au point de l'autre source, ou si les deux sources sont agrégées ensemble | aucun | à écrire J3 |
+| F-2 | Réponse CSV de `/faits/<table>` contenant deux sources différentes | `Rep(texte="...OPEN_METEO...\n...DRIAS...", entetes={"X-Lignes": "2"})` sur `/faits/<table>` (à prévoir) | Une réponse `/faits/<table>` ne porte que sur une simulation (`contratInterface.md` §8 bis ; `clientApi.md` §3, §6) : refus immédiat, base intacte | Le futur test échoue si le chargement accepte un CSV à deux sources, ou insère les premières lignes avant d'annuler la transaction | aucun | à écrire J3 |
+| F-3 | Erreur HTTP 404 ou 501 au milieu du chargement | Réponses 200 sur `/communes` et les premières tables `/faits`, puis `Rep(404)` ou `Rep(501)` (à prévoir) | Arrêt sans nouvel essai (`clientApi.md` §3, §4) et annulation de toute la transaction : base inchangée (`architecture.md` §7) | Le futur test échoue si le chargement continue sur les tables restantes ou laisse des tables à moitié chargées | aucun | à écrire J3 |
+| F-7 | Rejeu à l'identique d'un chargement déjà fait | Deux jeux identiques de réponses 200 sur `/communes` et `/faits/<table>`, l'un après l'autre (à prévoir) | Chargement idempotent (`clientApi.md` §3 ; `contratInterface.md` §7.1) : la simulation est remplacée entièrement, même nombre de lignes par table, aucun doublon | Le futur test échoue si des lignes sont insérées en double, ou si une contrainte d'unicité échoue au second passage | aucun | à écrire J3 |
 Côté Jimmy-Data (dépôt data) : `/faits` rend exactement le précalcul (même nombre de lignes, mêmes valeurs).
 
 ## 6. RGPD et sécurité
