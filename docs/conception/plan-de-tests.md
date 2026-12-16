@@ -8,7 +8,7 @@
 | Niveau | Ce qu'on vérifie | Outil | Quand |
 |---|---|---|---|
 | Données d'entrée (E1, E2) | Le format du contrat d'interface et les cas limites | pytest, sans base | À chaque PR (CI) |
-| Calcul (pôle DATA) | Moteur phénologique, seuils, bilan hydrique, qualité des séries | pytest, dépôt `sae301-flora-data` | Avant chaque fusion du dépôt data |
+| Calcul (pôle DATA) | Moteur phénologique, seuils, bilan hydrique, qualité des séries | pytest, dépôt `jimmy-data` | Avant chaque fusion du dépôt data |
 | Base de données | Schéma, contraintes, vues, requêtes des pages | pytest + scripts SQL | CI (pytest) ; scripts SQL à la main |
 | Pages | Chaque écran répond et affiche ce qu'il doit | pytest (client Flask) | À chaque PR (CI) |
 | RGPD et sécurité | Comptes, mots de passe, jetons, CSRF, cookies, export, suppression | pytest | À chaque PR (CI) |
@@ -46,9 +46,9 @@ Fichier : `tests/test_import_e2.py` (import des faits précalculés E2).
 | E2-7 | Même `id_point` dans deux sources | Refusé | ✅ |
 | E2-8 | Modèles NEX et DRIAS | Rattachés à la bonne source | ✅ |
 
-## 3. Calcul (dépôt `sae301-flora-data`)
+## 3. Calcul (dépôt `jimmy-data`)
 
-Dossier : `flora_data/tests/` (298 tests, 1 ignoré, au 11/12/2026). Lancement : `python -m pytest -q`.
+Dossier : `jimmy_data/tests/` (298 tests, 1 ignoré, au 11/12/2026). Lancement : `python -m pytest -q`.
 
 | Fichier | Vérifie |
 |---|---|
@@ -60,7 +60,7 @@ Dossier : `flora_data/tests/` (298 tests, 1 ignoré, au 11/12/2026). Lancement :
 | `test_calage.py`, `test_calibration.py` | Calage des modèles sur la période de référence |
 | `test_open_meteo.py`, `test_openmeteo_client.py` | Client de l'API Open-Meteo : réponses, erreurs, nouvelles tentatives, cache |
 | `test_drias.py` | Lecture des séries DRIAS |
-| `test_precalcul.py`, `test_flora_data.py` | Production des faits E2 de bout en bout |
+| `test_precalcul.py`, `test_jimmy_data.py` | Production des faits E2 de bout en bout |
 
 ## 4. Base de données
 

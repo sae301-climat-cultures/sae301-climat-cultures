@@ -14,7 +14,7 @@
 |---|---|---|
 | **C1** | Contrat modifié validé (rattachement commune par source, points à 3 décimales, `modele` à 60 caractères) | `contratInterface.md` ; à figer au tag J2 (T26) |
 | **C2** | **Deux badges** : verdict (Viable / À risque / Pas viable) et fiabilité (Robuste / Indicatif / Fragile / Illustration). La fiabilité ne dépend que de la durée de la période ; les accords entre modèles et sources s'affichent dans une phrase au survol | note §2.3, contrat §7.3 |
-| **C4** | Le moteur vit dans `sae301-flora-data` ; le jeu de tests T20 y est (`flora_data/tests/jeu_test_moteur/`) | `sae301-flora-data` |
+| **C4** | Le moteur vit dans `jimmy-data` ; le jeu de tests T20 y est (`jimmy_data/tests/jeu_test_moteur/`) | `jimmy-data` |
 | **C5** | Tout ce qui peut aller sur AlwaysData y va (application, faits précalculés). Le reste reste en local : modèles et séries, moteur, précalcul, API Jimmy-Data. ~~Budget : large sur 2 Go.~~ **Budget remplacé par E6 (14/12/2026)** : 1 Go en tout pour le MVP, 171 Mo utilisés par la base ; phase complète : base dans le cloud | ce document |
 | **D2** | Une simulation dont la complétude sur un horizon est sous `horizon_vote_min` (93 %) ne vote pas pour cet horizon (`NON_EVALUABLE`) | note §5.3 et §7, `02_donnees_reference.sql` |
 | **D5** | ~~Open-Meteo seul au MVP~~ **Modifiée par E6 (16/12/2026) : DRIAS entre dans le MVP**, à côté d'Open-Meteo, et ses deux simulations passeront à `retenu = true` ; NEX reste en exploration (projet complet) | `03_modeles_nex_drias.sql` |
@@ -45,7 +45,7 @@ quand ils diffèrent.
 | C13 | Open-Meteo, 7 modèles, HighResMIP nommé en clair (D5, D6 confirmés). **Complétée par E6 (16/12/2026)** : DRIAS (RCP 4.5, RCP 8.5) en plus, jamais mélangé. |
 | C14 | Table `fact_resume_climat` (C3) ajoutée. |
 | C15 | Open-Meteo : une série par point, limite affichée (C6). |
-| D16 | Moteur et précalcul en local dans `sae301-flora-data`, export CSV, chargement par `\copy`. |
+| D16 | Moteur et précalcul en local dans `jimmy-data`, export CSV, chargement par `\copy`. |
 | D17 | AlwaysData : site « Python WSGI » natif (C8). |
 | D18 | Pages du MVP : accueil et recherche, carte du département, fiche commune (couches 1 et 2), fiche culture avec sources, sources et licences. |
 | D19 | Comptes et favoris selon `rgpd.md` §9, après les pages ; faits partagés (option (a) de l'énoncé) à justifier dans la note. |
@@ -77,12 +77,12 @@ quand ils diffèrent.
 
 | Décision | Fait | Où |
 |---|---|---|
-| A5 | Le cycle n'est plus coupé à `duree_max_cycle` (gardée à titre indicatif). Il tourne jusqu'à `duree_limite_cycle` = 365 jours (`param_calcul`), une simple garde technique. S'il n'a pas fini, son issue est `NON_BOUCLE`, avec un score de 0. Règle `CYCLE_LONG` par culture (famille `CYCLE`, agrégat `duree_cycle`, non éliminatoire). Le seuil est le P90 de la durée semis-maturité des cycles **qui survivent**, sur 1991-2020, avec les règles du référentiel. Valeurs : blé 308 j, maïs 203 j, tournesol 167 j. Marges absolues : 10 % et 25 % de ce seuil. Pénalité de rendement, jamais une mort. | `flora_data/moteur.py`, `preparer_referentiel.py` ; `01_schema.sql` (`ck_regle_agregat`) |
+| A5 | Le cycle n'est plus coupé à `duree_max_cycle` (gardée à titre indicatif). Il tourne jusqu'à `duree_limite_cycle` = 365 jours (`param_calcul`), une simple garde technique. S'il n'a pas fini, son issue est `NON_BOUCLE`, avec un score de 0. Règle `CYCLE_LONG` par culture (famille `CYCLE`, agrégat `duree_cycle`, non éliminatoire). Le seuil est le P90 de la durée semis-maturité des cycles **qui survivent**, sur 1991-2020, avec les règles du référentiel. Valeurs : blé 308 j, maïs 203 j, tournesol 167 j. Marges absolues : 10 % et 25 % de ce seuil. Pénalité de rendement, jamais une mort. | `jimmy_data/moteur.py`, `preparer_referentiel.py` ; `01_schema.sql` (`ck_regle_agregat`) |
 | A5 (suite) | Gel d'automne : le maïs semé tard meurt avant maturité. Règle `MAIS_GRAIN` stade 4 `GEL_AUTOMNE` `t_min <= -2`, éliminatoire. Sources : Purdue (Nielsen), « 28ºF (-2.2ºC) » ; Iowa State, 07/10/2019, « 28°F or less for a couple hours will result in whole plant death ». Liens testés le 04/12. Sans elle, le P90 du maïs valait 304 jours, en comptant des cycles impossibles. | idem |
 | B6 | Tournesol : `GEL_FLORAISON` `t_min <= -1` au stade 3, d'après NDSU 2021, chapitre 13 (« 30°F or less » à la pollinisation). Les cotylédons tolèrent -3,3 °C. La règle levée-floraison garde -1. **À relire.** | idem |
 | B9 | `profil_score` : 4 familles à poids 1, méthode `DEFAUT`, pour chaque culture. | `04_referentiel_candidat.sql` |
 | C14 | `fact_resume_climat` : jours de gel (`t_min < 0`), jours chauds (`t_max > 25`), cumul de pluie, en moyenne annuelle. | `01_schema.sql` |
-| C11, C12, D16 | Le précalcul couvre la France : 7 modèles, 6 périodes, semis tous les 7 jours, environ 0,12 s par série sur un cœur. Il produit des CSV à clés naturelles. Le script `sql/20_charger_faits.sql` les charge : tables de transit, contrôle du nombre de lignes, rechargement possible. Chargement testé sur PostgreSQL jetable avec 40 points, deux fois de suite. | `flora_data/precalcul.py`, `outils/charger_faits.py` |
+| C11, C12, D16 | Le précalcul couvre la France : 7 modèles, 6 périodes, semis tous les 7 jours, environ 0,12 s par série sur un cœur. Il produit des CSV à clés naturelles. Le script `sql/20_charger_faits.sql` les charge : tables de transit, contrôle du nombre de lignes, rechargement possible. Chargement testé sur PostgreSQL jetable avec 40 points, deux fois de suite. | `jimmy_data/precalcul.py`, `outils/charger_faits.py` |
 
 **Mesures sur la base locale (France entière, 04/12/2026)**
 
@@ -192,5 +192,5 @@ Trouvés en écrivant les résultats attendus de T20. Chaque convention est **ap
 **Ménage et organisation**
 - Plusieurs branches de travail ne sont pas poussées (règle : seul le finalisé l'est) ; avant le tag J2, tout doit être fusionné dans `dev`, dans l'ordre `j2-conception` → `j2-schema-sql` → `docker` → `chore/retrait-client-openmeteo`, la branche `feature/j2-import-e2` s'y ajoutant.
 - `F:\sae301\PrepaJ2\SAE301-FLORA2050` est une copie **périmée** (20/11) : à archiver.
-- Dans `sae301-flora-data`, le venv local n'a pas `rasterio` : 2 tests (`test_reserve_utile_*`) échouent hors Docker.
+- Dans `jimmy-data`, le venv local n'a pas `rasterio` : 2 tests (`test_reserve_utile_*`) échouent hors Docker.
 - Reste du J1 : vérification manuelle des seuils du blé, tag `jalon-1`.

@@ -24,7 +24,7 @@
 | E3 | DEV → DATA | Bilan de complétude des séries | CSV |
 | E4 | DATA → DEV | Référentiel phénologique (cultures, stades, règles) | Tables PostgreSQL |
 | E5 | DATA → DEV | Résultats (faits et vues de restitution) | Tables et vues PostgreSQL |
-| E6 | DATA → DEV | Module de calcul | Paquet Python `flora.calcul` (aujourd'hui `flora_data.moteur` et `flora_data.precalcul`) |
+| E6 | DATA → DEV | Module de calcul | Paquet Python `jimmy_data.calcul` (aujourd'hui `jimmy_data.moteur` et `jimmy_data.precalcul`) |
 | E7 (v2.3) | DATA → DEV | API Jimmy-Data : communes, bilans, résultats précalculés ; au projet complet, séries et calcul à la demande | HTTP, JSON ou CSV (§8 bis) |
 
 **Transport (v2.3).** Les formats E1 à E3 et ceux des faits ne changent pas. Au MVP, ils ne circulent plus en fichiers déposés à la main : la commande de chargement du site les demande à l'API Jimmy-Data (§8 bis). Le site n'appelle jamais Open-Meteo ni DRIAS, et ses pages n'appellent jamais l'API au MVP.
@@ -126,7 +126,7 @@ Un jeu de fichiers **par source**, car chaque source a sa propre grille : une co
 | `n_incoherences` | INTEGER | Jours où `t_moy` sort de `[t_min ; t_max]`, ou `t_min > t_max`, ou `precip < 0`, ou une valeur invraisemblable : température hors `[-60 ; 60]` °C, `precip > 500` mm (presque toujours une erreur d'unité) |
 | `commentaire` | TEXT | Détail des anomalies (20 premières), par exemple `2049-08-15 (t_moy > t_max)`, précédé d'une note si le calendrier du modèle n'a pas de 29 février ou compte 360 jours : ces jours manquent par construction |
 
-Le bilan est le **même pour toutes les sources** (`flora_data/qualite.py` dans Jimmy-Data). Il est produit pour chaque horizon de `dim_horizon` que la série couvre au moins un an, et servi aussi par `GET /bilans`. Les valeurs ne sont jamais corrigées.
+Le bilan est le **même pour toutes les sources** (`jimmy_data/qualite.py` dans Jimmy-Data). Il est produit pour chaque horizon de `dim_horizon` que la série couvre au moins un an, et servi aussi par `GET /bilans`. Les valeurs ne sont jamais corrigées.
 
 ## 6. E4 · Référentiel phénologique (DATA → DEV)
 
@@ -160,7 +160,7 @@ un jour gèle si `t_min ≤ seuil_jour`, comparateur `<=` dans `regle_stade`. Un
 de −2 °C compte comme jour de gel. Raisons : on retient la lecture la plus prudente (règle de l'amorçage), et les
 sources donnent le seuil comme la température **à partir de laquelle** le dégât apparaît. Les valeurs sont comparées
 en millièmes entiers (un −2,0 issu d'un calcul flottant compte aussi) ; une valeur manquante ne compte jamais.
-Vérifié par `flora_data/tests/test_seuil_jour.py` (dépôt data) : journée pile au seuil, juste au-dessus, juste
+Vérifié par `jimmy_data/tests/test_seuil_jour.py` (dépôt data) : journée pile au seuil, juste au-dessus, juste
 en dessous, valeur manquante, année sans gel, et toutes les règles `FROID` du référentiel en `<=`.
 Pour la chaleur, le comparateur reste celui de la source, écrit règle par règle (`>` en général, `>=` pour
 `CHALEUR_FLORAISON` du maïs, seuil 36 °C d'ARVALIS).
@@ -219,7 +219,7 @@ Le nombre de saisons simulées (années × simulations) est affiché à côté d
 
 ## 8. E6 · Module de calcul (DATA → DEV)
 
-Paquet Python `flora.calcul`, sans dépendance à Flask, à PostgreSQL ou au réseau.
+Paquet Python `jimmy_data.calcul`, sans dépendance à Flask, à PostgreSQL ou au réseau.
 
 ```python
 def simuler_cycle(serie: pd.DataFrame, culture: Culture, date_semis: date,

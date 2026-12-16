@@ -1,8 +1,8 @@
 # FLORA2050 : application web et base, identiques en développement (PC A16) et au déploiement.
 #   docker compose up -d --build         base PostgreSQL et application (http://127.0.0.1:8100)
-# Les séries climatiques viennent du service FLORA-Data, dans un dépôt séparé (sae301-flora-data)
-# avec son propre docker compose ; l'application l'appelle sur FLORA_DATA_URL.
-# Variables lues dans .env (jamais commité) : POSTGRES_PASSWORD, SECRET_KEY, FLORA_DATA_URL.
+# Les séries climatiques viennent du service Jimmy-Data, dans un dépôt séparé (jimmy-data)
+# avec son propre docker compose ; l'application l'appelle sur JIMMY_DATA_URL.
+# Variables lues dans .env (jamais commité) : POSTGRES_PASSWORD, SECRET_KEY, JIMMY_DATA_URL.
 
 name: flora2050
 
@@ -30,8 +30,8 @@ services:
     environment:
       SECRET_KEY: ${SECRET_KEY:?définir SECRET_KEY dans .env}
       DATABASE_URL: postgresql+psycopg://flora:${POSTGRES_PASSWORD}@db:5432/flora
-      # FLORA-Data tourne dans son propre compose et publie le port 8200 sur la machine hôte
-      FLORA_DATA_URL: ${FLORA_DATA_URL:-http://host.docker.internal:8200}
+      # Jimmy-Data tourne dans son propre compose et publie le port 8200 sur la machine hôte
+      JIMMY_DATA_URL: ${JIMMY_DATA_URL:-http://host.docker.internal:8200}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:

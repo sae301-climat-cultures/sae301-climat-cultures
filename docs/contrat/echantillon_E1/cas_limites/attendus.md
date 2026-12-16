@@ -59,6 +59,6 @@ Conformément au contrat (§5 et §8), seul `t_min > t_max` déclare un jour man
 ## 3. Points ouverts à valider
 
 1. **Exclusion des jours incohérents (§5 vs §8) :** Le contrat distingue actuellement « jour incohérent » (§5) et « jour manquant » (§8). Si les pôles DEV et DATA décident que tout jour présentant une incohérence du §5 (`precip < 0`, température hors [-60 ; 60], `t_moy` hors [t_min ; t_max]) doit également être exclu du calcul comme jour manquant, les attendus de `serie_P_00.00_00.00_SYNTH_ABERRANT.csv` deviennent : **Gel ≤ 0 = `1` / Gel ≤ -2 = `0` / Pluie = `5.00` / Manquants = `4` / Incohérents = `4`**.
-2. ~~**Identifiants hors contrat**~~ : réglé en revue (11/12/2026), les fichiers suivent maintenant le nommage du contrat. Les tests du dépôt data (`flora_data/tests/test_seuil_jour.py`) construisent leurs séries en mémoire et ne lisent pas ces CSV.
+2. ~~**Identifiants hors contrat**~~ : réglé en revue (11/12/2026), les fichiers suivent maintenant le nommage du contrat. Les tests du dépôt data (`jimmy_data/tests/test_seuil_jour.py`) construisent leurs séries en mémoire et ne lisent pas ces CSV.
 3. **Fenêtre temporelle d'agrégation :** Confirmation que le moteur calcule l'indicateur annuel sur l'année civile (`01/01` au `31/12`) et non sur la campagne climatique (`01/07` au `30/06` évoquée au §3).
 4. **Validation du format décimal à l'ingestion :** Rejet amont des valeurs à plus de 2 décimales (ex. `-1.995`) avant insertion en base `NUMERIC(5,2)` pour éviter tout écart d'arrondi entre Python et PostgreSQL.

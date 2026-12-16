@@ -21,15 +21,15 @@ Application web qui dit à un non-expert si une culture restera viable dans sa c
 
 1. Schéma et données de référence : `DATABASE_URL=… python scripts/migrer.py` applique une seule fois, dans l'ordre,
    `sql/01_schema.sql`, `02_donnees_reference.sql`, `03_modeles_nex_drias.sql` (simulations NEX-GDDP et DRIAS),
-   `04_referentiel_candidat.sql` (référentiel produit par `sae301-flora-data`) et `05_comptes.sql`.
-2. Rattachement des communes (E2, produit par le dépôt `sae301-flora-data`) :
+   `04_referentiel_candidat.sql` (référentiel produit par `jimmy-data`) et `05_comptes.sql`.
+2. Rattachement des communes (E2, produit par le dépôt `jimmy-data`) :
    ```
    pip install -r requirements-donnees.txt
    DATABASE_URL=postgresql://flora:…@127.0.0.1:5432/flora python scripts/importer_e2.py --reference <Jimmy-Data>/reference
    ```
    `--verifier` contrôle les fichiers sans rien écrire. Rejouable, en une seule transaction.
-3. Faits précalculés : `python -m flora_data.precalcul`, puis `python -m flora_data.outils.charger_faits`
-   (dépôt `sae301-flora-data`), qui assemble un script psql autour de `sql/20_charger_faits.sql`.
+3. Faits précalculés : `python -m jimmy_data.precalcul`, puis `python -m jimmy_data.outils.charger_faits`
+   (dépôt `jimmy-data`), qui assemble un script psql autour de `sql/20_charger_faits.sql`.
 
 ```bash
 # Sur une base de test uniquement :

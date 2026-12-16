@@ -1,9 +1,9 @@
-"""Plan d'action 3.3 · Charge les rattachements E2 de FLORA-Data dans la base (contratInterface §4).
+"""Plan d'action 3.3 · Charge les rattachements E2 de Jimmy-Data dans la base (contratInterface §4).
 
 Usage :
-  python scripts/importer_e2.py --reference F:/flora-data/reference                 toutes les sources présentes
-  python scripts/importer_e2.py --reference F:/flora-data/reference --sources NEX_GDDP DRIAS
-  python scripts/importer_e2.py --reference F:/flora-data/reference --verifier       contrôle sans rien écrire
+  python scripts/importer_e2.py --reference F:/jimmy-data/reference                 toutes les sources présentes
+  python scripts/importer_e2.py --reference F:/jimmy-data/reference --sources NEX_GDDP DRIAS
+  python scripts/importer_e2.py --reference F:/jimmy-data/reference --verifier       contrôle sans rien écrire
 La base est lue dans DATABASE_URL (postgresql+psycopg://… ou postgresql://…).
 Entrée, pour chaque source : <reference>/<SOURCE>/point_grille.csv et commune_point.csv (E2, séparateur ;).
 Tables remplies : dim_point_grille, dim_commune, rattachement_commune.
@@ -121,7 +121,7 @@ def sources_presentes(reference: Path) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--reference", required=True, help="dossier reference/ de FLORA-Data")
+    ap.add_argument("--reference", required=True, help="dossier reference/ de Jimmy-Data")
     ap.add_argument("--sources", nargs="*", choices=SOURCES, help="défaut : toutes celles présentes")
     ap.add_argument("--verifier", action="store_true", help="contrôle les fichiers sans écrire dans la base")
     args = ap.parse_args(argv)
