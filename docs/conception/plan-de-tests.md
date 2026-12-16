@@ -129,6 +129,14 @@ Fichier : `tests/test_jimmy_data_client.py`, 12 tests. `requests.get` et `time.s
 
 Côté Jimmy-Data (dépôt data) : `/faits` rend exactement le précalcul (même nombre de lignes, mêmes valeurs).
 
+**Écarts relevés entre la documentation et le code du client**
+
+- **HTTP 429 (F-4)** : `clientApi.md` §4 annonce « pause d'une minute, puis reprise », mais `_get()` lève tout de suite `ErreurQuota`, sans attendre ni retenter. À corriger : `clientApi.md` §4 (dire que `_get()` lève `ErreurQuota` et que la pause et la reprise reviennent à la commande de chargement), ou ajouter la pause dans `_get()`.
+- **Attentes sur 5xx et réseau (F-4)** : `clientApi.md` §4 annonce 3 essais avec des attentes de 2, 4 et 8 s. Avec `ESSAIS = 3` et `time.sleep(2 ** essai)`, `_get()` fait 3 appels séparés par 2 attentes, de 2 s puis 4 s : l'attente de 8 s n'arrive jamais. À corriger : `clientApi.md` §4 (« 3 essais, attentes de 2 puis 4 s »).
+- **Colonnes du CSV de `/faits` (F-5)** : `clientApi.md` §4 (« Réponse invalide ») prévoit de refuser une colonne manquante, mais `faits()` ne vérifie que le nombre de lignes (`X-Lignes`). À corriger : ajouter un contrôle de l'en-tête par table dans `faits()`, ou limiter `clientApi.md` §4 au contrôle de `X-Lignes` au MVP.
+- **Cache du client (F-10)** : `clientApi.md` §5 et `architecture.md` §2 placent le cache dans le projet complet, mais `appeler()` en a déjà un au MVP (`data/cache/`). À corriger : `clientApi.md` §5 (dire que le cache fichier existe dès le MVP).
+- **Comportements non documentés (F-14, F-15)** : `main()` continue modèle par modèle après une erreur, et `serie()` lit les clés suffixées par le modèle ; aucun document ne les décrit. À corriger : `clientApi.md` §1 ou §3 (dire à quoi sert `main()` au MVP et ce qu'il fait d'un modèle en erreur).
+
 ## 6. RGPD et sécurité
 
 Fichier : `tests/test_comptes.py`. Les cas sont ceux de `rgpd.md` §10.
