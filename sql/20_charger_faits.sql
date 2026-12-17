@@ -1,12 +1,12 @@
 -- =============================================================================
 -- FLORA2050 · 20_charger_faits.sql : charge les faits précalculés (décision D16 du 04/12/2026)
 --
--- Les CSV viennent de `python -m flora_data.precalcul` (dépôt sae301-flora-data). Ils portent des clés
+-- Les CSV viennent de `python -m jimmy_data.precalcul` (dépôt jimmy-data). Ils portent des clés
 -- naturelles (id_point, nom de culture, libellé de période, code du modèle, ordre du stade, code de règle) :
--- ce script les traduit en identifiants. Il est appelé par `flora_data.outils.charger_faits`, qui ajoute
+-- ce script les traduit en identifiants. Il est appelé par `jimmy_data.outils.charger_faits`, qui ajoute
 -- les \copy entre la PARTIE 1 et la PARTIE 2 :
 --
---   python -m flora_data.outils.charger_faits --sql <ce fichier> --faits F:/flora-data/export/precalcul/OPEN_METEO/HIGHRESMIP
+--   python -m jimmy_data.outils.charger_faits --sql <ce fichier> --faits F:/jimmy-data/export/precalcul/OPEN_METEO/HIGHRESMIP
 --   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f charger.sql
 --
 -- Rejouable : les faits des simulations chargées (même source, même scénario, mêmes modèles) sont d'abord

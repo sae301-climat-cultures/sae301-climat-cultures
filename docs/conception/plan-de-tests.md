@@ -8,7 +8,7 @@
 | Niveau | Ce qu'on vérifie | Outil | Quand |
 |---|---|---|---|
 | Données d'entrée (E1, E2) | Le format du contrat d'interface et les cas limites | pytest, sans base | À chaque PR (CI) |
-| Calcul (pôle DATA) | Moteur phénologique, seuils, bilan hydrique, qualité des séries | pytest, dépôt `sae301-flora-data` | Avant chaque fusion du dépôt data |
+| Calcul (pôle DATA) | Moteur phénologique, seuils, bilan hydrique, qualité des séries | pytest, dépôt `jimmy-data` | Avant chaque fusion du dépôt data |
 | Base de données | Schéma, contraintes, vues, requêtes des pages | pytest + scripts SQL | CI (pytest) ; scripts SQL à la main |
 | Pages | Chaque écran répond et affiche ce qu'il doit | pytest (client Flask) | À chaque PR (CI) |
 | RGPD et sécurité | Comptes, mots de passe, jetons, CSRF, cookies, export, suppression | pytest | À chaque PR (CI) |
@@ -46,9 +46,9 @@ Fichier : `tests/test_import_e2.py` (import des faits précalculés E2).
 | E2-7 | Même `id_point` dans deux sources | Refusé | ✅ |
 | E2-8 | Modèles NEX et DRIAS | Rattachés à la bonne source | ✅ |
 
-## 3. Calcul (dépôt `sae301-flora-data`)
+## 3. Calcul (dépôt `jimmy-data`)
 
-Dossier : `flora_data/tests/` (298 tests, 1 ignoré, au 11/12/2026). Lancement : `python -m pytest -q`.
+Dossier : `jimmy_data/tests/` (298 tests, 1 ignoré, au 11/12/2026). Lancement : `python -m pytest -q`.
 
 | Fichier | Vérifie |
 |---|---|
@@ -60,7 +60,7 @@ Dossier : `flora_data/tests/` (298 tests, 1 ignoré, au 11/12/2026). Lancement :
 | `test_calage.py`, `test_calibration.py` | Calage des modèles sur la période de référence |
 | `test_open_meteo.py`, `test_openmeteo_client.py` | Client de l'API Open-Meteo : réponses, erreurs, nouvelles tentatives, cache |
 | `test_drias.py` | Lecture des séries DRIAS |
-| `test_precalcul.py`, `test_flora_data.py` | Production des faits E2 de bout en bout |
+| `test_precalcul.py`, `test_jimmy_data.py` | Production des faits E2 de bout en bout |
 
 ## 4. Base de données
 
@@ -189,14 +189,14 @@ python -m pytest -q tests/test_echantillon_e1.py   # format E1 seul, sans base
 
 ## 10. Recette du 11/12/2026 (site en ligne)
 
-Testeur : Lord. Site : https://sae301-climat.alwaysdata.net, version `main` e4949bf.
+Testeur : Lord le 11/12 ; M-3 et M-4 par AG7 le 17/12. Site : https://sae301-climat.alwaysdata.net, version `main` e4949bf.
 
 | # | Résultat | Constat |
 |---|---|---|
 | M-1 | ✅ OK | « Melun » mène directement à la fiche (une seule commune). Les 3 cultures × 2 périodes donnent chacune verdict, fiabilité et fourchette (ex. maïs : ⚠ À risque, 66 à 95, sur 1991-2020 ; ✔ Viable, 73 à 100, sur 2021-2050). Le choix reste sélectionné et dans l'URL. |
 | M-2 | ✅ OK | Fiche → département (même culture et période) → 507 liens vers les communes, qui gardent culture et période. |
-| M-3 | ⏳ à faire | Création de compte et favori : à faire par un membre de l'équipe avec sa propre adresse. |
-| M-4 | ⏳ à faire | Export puis suppression du compte : même testeur que M-3. |
+| M-3 | ✅ OK (17/12, AG7) | Création de compte, ajout d'un favori, déconnexion puis reconnexion : le favori est retrouvé. |
+| M-4 | ✅ OK (17/12, AG7) | Export puis suppression du compte : fichier téléchargé, compte supprimé. Remarque : dans le JSON exporté, chaque favori n'a que le code INSEE, sans le nom de la commune (amélioration, pas un défaut du droit d'accès). |
 | M-5 | ✅ OK (code) | Éléments natifs seulement (liens, boutons, champs, listes) ; aucun `outline: none` : focus visible du navigateur. À confirmer au clavier pendant M-3. |
 | M-6 | ⏳ à faire | NVDA sur la fiche commune. |
 | M-7 | ❌ → ✅ corrigé | Badge « À risque » : contraste 4,24 (< 4,5) → couleur `#9c5d00`, 5,28. Bordure des champs : 1,89 (< 3) → `#7d8573`, 3,84. Les 15 autres couples texte / fond passent (5,1 à 14,3). |

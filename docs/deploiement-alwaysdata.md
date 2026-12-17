@@ -66,7 +66,7 @@ Les migrations sont lancées depuis GitHub : la base AlwaysData doit accepter le
 Les séries (Jimmy-Data, ~180 Go) et le précalcul restent sur le poste de l'équipe ; seule une **archive** part sur
 GitHub, et c'est GitHub qui charge la base avec le secret `DATABASE_URL` (personne ne saisit de mot de passe).
 
-1. Sur le poste qui a le précalcul (`python -m flora_data.precalcul`, dépôt `sae301-flora-data`), extraire la zone :
+1. Sur le poste qui a le précalcul (`python -m jimmy_data.precalcul`, dépôt `jimmy-data`), extraire la zone :
    l'offre Free d'AlwaysData a **1 Go en tout** (fichiers + base) ; la France complète fait 3,9 Go et ira dans une base
    dans le cloud, le site restant ici (décision E6, [`architecture.md` §0](conception/architecture.md)).
    ```

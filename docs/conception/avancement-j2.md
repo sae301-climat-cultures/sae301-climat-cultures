@@ -11,7 +11,7 @@ Ce document dit **ce qui est fait, où, et comment le vérifier**. Les décision
 | Conception (contrat figé `contrat-v1`, note, points ouverts, RGPD, ce document) | `sae301-climat-cultures` | `feature/j2-conception`, **fusionnée dans `dev`** | `a90360e` (dernier merge) |
 | Application : schéma SQL, imports E2, 5 pages, `wsgi.py`, Docker | `sae301-climat-cultures` | `dev` (`feature/j2-schema-sql`, `feature/j2-import-e2`, `feature/j2-pages`, `feature/docker`, `chore/retrait-client-openmeteo` fusionnées, D20) | `a90360e` |
 | Application : comptes et favoris, blé resourcé, eau, avertissement « Moins précis », chaleur du tournesol plafonnée | `sae301-climat-cultures` | `feature/j2-comptes`, **fusionnée dans `dev`** (décision du 04/12 au soir) | `696aaf1` (merge) |
-| Moteur, précalcul, référentiel, bilan hydrique | `sae301-flora-data` | `feat/pipeline-donnees-reelles`, **fusionnée dans `main`** le 09/12 | `075b911` |
+| Moteur, précalcul, référentiel, bilan hydrique | `jimmy-data` | `feat/pipeline-donnees-reelles`, **fusionnée dans `main`** le 09/12 | `075b911` |
 
 Tout est poussé sur **Forgejo** (remote `forgejo`). Rien n'est poussé sur le GitHub `origin`, resté au 20/11. Seule branche de l'application non fusionnée dans `dev` : `feature/j2-backlog`.
 
@@ -19,7 +19,7 @@ Tout est poussé sur **Forgejo** (remote `forgejo`). Rien n'est poussé sur le G
 
 ### 2.1 Moteur et précalcul (dépôt data)
 
-- **Moteur phénologique** (`flora_data/moteur.py`) :
+- **Moteur phénologique** (`jimmy_data/moteur.py`) :
   - vectorisé, il simule tous les semis d'une série d'un coup ;
   - identique à l'oracle T20 (`c2c0a08`) ;
   - issues : OK / RISQUE / CRITIQUE / LETAL / NON_BOUCLE / NON_EVALUABLE ;
@@ -27,19 +27,19 @@ Tout est poussé sur **Forgejo** (remote `forgejo`). Rien n'est poussé sur le G
 - **Agrégats** :
   - `nb_jours`, `max_consecutifs`, `cumul` ;
   - `duree_cycle` (règle `CYCLE_LONG`, décision A5) ;
-  - **`satisfaction_eau`** (nouveau, `32fee71`) : ETR/ETM par stade, calculé par le bilan hydrique FAO-56 de `flora_data/bilan_hydrique.py`. Si la réserve utile du point est inconnue, la règle n'est pas évaluée et le reste du cycle l'est.
-- **Précalcul France** (`flora_data/precalcul.py`) :
+  - **`satisfaction_eau`** (nouveau, `32fee71`) : ETR/ETM par stade, calculé par le bilan hydrique FAO-56 de `jimmy_data/bilan_hydrique.py`. Si la réserve utile du point est inconnue, la règle n'est pas évaluée et le reste du cycle l'est.
+- **Précalcul France** (`jimmy_data/precalcul.py`) :
   - couverture : 7 modèles Open-Meteo HighResMIP, 6 399 points, 6 périodes, semis tous les 7 jours ;
   - durée : environ 2 min par modèle sur la machine de dev (14 min au total le 04/12, 0 erreur) ;
-  - sortie : CSV à clés naturelles dans `F:/flora-data/export/precalcul/OPEN_METEO/HIGHRESMIP/` ;
+  - sortie : CSV à clés naturelles dans `F:/jimmy-data/export/precalcul/OPEN_METEO/HIGHRESMIP/` ;
   - réserve utile lue dans `reference/sol/reserve_utile_point_<SOURCE>.csv`.
 - **Chargement** :
-  - `flora_data.outils.charger_faits` produit un script psql à partir de `sql/20_charger_faits.sql` (tables de transit, ANALYZE, contrôle des comptes, `REFRESH` de `mv_verdict_commune`) ;
+  - `jimmy_data.outils.charger_faits` produit un script psql à partir de `sql/20_charger_faits.sql` (tables de transit, ANALYZE, contrôle des comptes, `REFRESH` de `mv_verdict_commune`) ;
   - France entière : environ 30 min, base de 4,2 Go.
 
 ### 2.2 Référentiel candidat (dépôt data → `sql/04_referentiel_candidat.sql`)
 
-Généré par `python -m flora_data.outils.preparer_referentiel --donnees F:/flora-data`. Il contient 16 règles, toutes `est_test = true`.
+Généré par `python -m jimmy_data.outils.preparer_referentiel --donnees F:/jimmy-data`. Il contient 16 règles, toutes `est_test = true`.
 
 | Culture | Stades | Règles | Nouveau le 04/12 |
 |---|---|---|---|
@@ -92,7 +92,7 @@ Contrôle (modèle CMCC) : à Auch et à Melun (RU ≈ 115 mm), le ratio ne desc
 
 | Quoi | Commande | Résultat |
 |---|---|---|
-| Tests du dépôt data | `cd sae301-flora-data && .venv/Scripts/python.exe -m pytest -q flora_data/tests` | **294 passés, 1 ignoré** (rejoué le 09/12 sur `075b911`) |
+| Tests du dépôt data | `cd jimmy-data && .venv/Scripts/python.exe -m pytest -q jimmy_data/tests` | **294 passés, 1 ignoré** (rejoué le 09/12 sur `075b911`) |
 | Tests de l'application (pages, requêtes, **10 tests RGPD §10**) | `python scripts/tester_avec_pgserver.py` (branche `dev`, venv avec `pgserver`) : PostgreSQL jetable, aucune base existante touchée | 44 passés le 04/12 (pas rejoué le 09/12) |
 | SQL (schéma, contraintes, vues) sur PostgreSQL jetable | `FLORA_BRANCHE=dev python F:/sae301/tester_sql.py` | TOUT PASSE le 04/12 |
 | Base locale France | `F:\sae301\.venv-sql\Scripts\python.exe F:\sae301\base_locale.py creer` (avec `FLORA_APP` = dossier de la branche) | rechargée le 04/12 vers 18 h 30 depuis `dev` : 3,9 Go, `fact_stade` 17,5 M lignes |
@@ -136,10 +136,10 @@ Bug trouvé ainsi et corrigé sur `dev` (`b397d83`) : l'encadré « Moins préci
 | — | Refaire R8 et regarder la carte France sur la nouvelle base | — | **fait** (voir §3) |
 | — | Contrat v2.2 (ex-v1.1 proposée le 04/12, plus gel inclusif et échantillon E1), tag `contrat-v2.2` | DEV + DATA | **fait** le 11/12/2026 |
 | E1 | Hébergement : application et base (précalcul, seuils) sur AlwaysData ; seule l'API Jimmy-Data en local (rectifié le 10/12) | — | **fait** le 11/12/2026 : en ligne avec l'Île-de-France et le Gers, 171 Mo |
-| E6 | Périmètre : MVP = blé dans le 77, Open-Meteo et DRIAS, tout le site sur AlwaysData (base compacte), Jimmy-Data pour le précalcul seulement ; projet complet = France, base et API dans le cloud ([`architecture.md` §0](architecture.md)). À faire : route `/faits` et clé d'accès, précalcul DRIAS, client de chargement, choix de la source dans le site, données « 77, blé » | Lord | **décidé** le 16/12/2026, à valider en équipe |
+| E6 | Périmètre : MVP = blé dans le 77, Open-Meteo et DRIAS, tout le site sur AlwaysData (base compacte), Jimmy-Data pour le précalcul seulement ; carte à la forme de la France, seul le 77 calculé ; projet complet = France et 10 cultures, base et API dans le cloud ([`architecture.md` §0](architecture.md)). À faire : ~~route `/faits` et clé d'accès~~ (faites le 16/12, dépôt `jimmy-data`), précalcul DRIAS, client de chargement, choix de la source dans le site, données « 77, blé » | Lord | **décidé** le 16/12/2026, à valider en équipe |
 | — | Seuils d'eau du blé et du maïs | DATA | aucun seuil trouvé ; la page le signale |
 | — | Envoi d'e-mail (réinitialisation, prévenance de purge) | — | non branché |
 | — | Fusion de `feat/pipeline-donnees-reelles` dans `main` (dépôt data) | Lord | **faite** le 09/12 (`00817b9`, poussée sur Forgejo) |
-| T22, T25 | Maquettes Figma ; relecture croisée du document de conception assemblé | équipe | à faire |
+| T22, T25 | Maquettes Figma ; relecture croisée du document de conception assemblé | équipe | **fait** : maquettes HTML (PR #101) ; Figma, tous les écrans faits (AG7, 17/12/2026) ; relecture croisée le 11/12/2026 |
 | — | Branche `feature/j2-backlog` (backlog de l'équipe, scripts d'issues GitHub) non fusionnée dans `dev` | équipe | pas touchée |
 | — | Pousser `dev` sur le GitHub de l'équipe (D20 : seulement sur demande) | Lord | pas demandé |

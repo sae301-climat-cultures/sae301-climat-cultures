@@ -76,7 +76,7 @@ Ils ne sont pas chargés en base.
 ## D'où viennent les seuils de gel
 
 Les seuils de gel par phase (blé, maïs, tournesol) viennent des fichiers plante du modèle STICS 10.5.0,
-distribution officielle (modèle sous licence CeCILL-C v2.1), extraits par `flora_data.outils.extraire_stics`.
+distribution officielle (modèle sous licence CeCILL-C v2.1), extraits par `jimmy_data.outils.extraire_stics`.
 Maïs `corn` et blé sont confirmés par le livre Quae (Beaudoin et al., 2023, CC BY-NC-ND 4.0). Le tournesol est
 un **prototype** du modèle ; le colza a ses fichiers STICS extraits mais pas de règle en base. Détail dans
 `docs/verification-referentiel-cultures.md` (dépôt Jimmy-Data), §3 bis et 3 ter.

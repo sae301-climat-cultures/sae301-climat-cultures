@@ -28,7 +28,7 @@ NUMERIQUES = ["t_min", "t_max", "t_moy", "precip"]
 SOURCE = "OPEN_METEO"
 SCENARIO = "HIGHRESMIP"          # le seul scénario servi par Open-Meteo (proche du RCP 8.5)
 ENTREE_DEFAUT = "docs/J1/dev/api/serieMelun2049_sae301_FA2.json"
-ID_POINT_DEFAUT = "P_48.50_2.70"   # Melun (77288) dans le fichier E2 Open-Meteo de FLORA-Data
+ID_POINT_DEFAUT = "P_48.50_2.70"   # Melun (77288) dans le fichier E2 Open-Meteo de Jimmy-Data
 SORTIE_DEFAUT = "docs/contrat/echantillon_E1"
 
 
@@ -46,7 +46,7 @@ def id_point(meta, impose=None):
     """
     Identifiant `P_{lat}_{lon}` du contrat (§2) : coordonnées **renvoyées par la source**, 2 décimales pour
     Open-Meteo. Le JSON du J1 ne garde que les coordonnées de l'appel (48.54, 2.66) ; le point réellement
-    servi pour Melun est celui du fichier E2 de FLORA-Data (`reference/OPEN_METEO/commune_point.csv`,
+    servi pour Melun est celui du fichier E2 de Jimmy-Data (`reference/OPEN_METEO/commune_point.csv`,
     77288 -> P_48.50_2.70, à 5,73 km). On le passe donc par `--id-point`.
     """
     if impose:

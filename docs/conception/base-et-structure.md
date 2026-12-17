@@ -43,7 +43,7 @@ Ces tables sont figées par le contrat d'interface v2.2. Elles sont remplies par
 
 ### 1.4 Les résultats du moteur (faits)
 
-Ils sont calculés à l'avance par `flora_data.precalcul` (dépôt data), puis chargés par `sql/20_charger_faits.sql`. Le **grain**, c'est-à-dire ce que représente une ligne, va du plus large au plus fin :
+Ils sont calculés à l'avance par `jimmy_data.precalcul` (dépôt data), puis chargés par `sql/20_charger_faits.sql`. Le **grain**, c'est-à-dire ce que représente une ligne, va du plus large au plus fin :
 
 | Table | Une ligne = | À quoi elle sert |
 |---|---|---|

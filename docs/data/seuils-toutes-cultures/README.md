@@ -1,6 +1,6 @@
 # Seuils de toutes les cultures (mis à jour le 11/12/2026)
 
-> **Copie pour l'équipe.** Ce dossier est produit dans le dépôt FLORA-Data (pôle DATA), où se trouvent aussi les scripts `outils/` cités plus bas. Ne pas modifier ces fichiers ici : signaler la correction au pôle DATA, qui régénère et met la copie à jour.
+> **Copie pour l'équipe.** Ce dossier est produit dans le dépôt Jimmy-Data (pôle DATA), où se trouvent aussi les scripts `outils/` cités plus bas. Ne pas modifier ces fichiers ici : signaler la correction au pôle DATA, qui régénère et met la copie à jour.
 
 Ce dossier contient deux documents, qui ont chacun leur rôle :
 
@@ -126,7 +126,7 @@ Dans le référentiel structuré, la colonne `Justification bornes` n'est repris
 
 ## Régénérer
 
-Depuis la racine du dépôt FLORA-Data (pas celui-ci), avec le venv :
+Depuis la racine du dépôt Jimmy-Data (pas celui-ci), avec le venv :
 
 ```
 python outils/structurer_seuils.py docs/seuils-toutes-cultures/seuils_toutes_cultures.csv docs/seuils-toutes-cultures
@@ -136,4 +136,4 @@ Pour ajouter une valeur : une ligne dans `seuils_toutes_cultures.csv`, avec sa s
 
 Le script contient toutes les règles de classement : quel paramètre donne quel indicateur, quel libellé donne quelle phase. Pour corriger un classement, on change la règle dans le script, puis on régénère. On ne modifie jamais à la main les fichiers du dossier `referentiel/`.
 
-L'ancien tableau v1 et son Excel à un onglet par culture restent dans l'historique git du dépôt FLORA-Data (commit `e8bc29f`). `outils/fusion_seuils.py` est l'outil qui avait fusionné les fichiers du J1 et du J2 en ce tableau.
+L'ancien tableau v1 et son Excel à un onglet par culture restent dans l'historique git du dépôt Jimmy-Data (commit `e8bc29f`). `outils/fusion_seuils.py` est l'outil qui avait fusionné les fichiers du J1 et du J2 en ce tableau.

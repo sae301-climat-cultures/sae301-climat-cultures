@@ -1,7 +1,7 @@
 # Note de conception — moteur phénologique, lecture multi-échelle et scoring
 
 > SAÉ 3.01 « Climat & Cultures » · FLORA2050 · Groupe FA2 · J2
-> Deux niveaux (`architecture.md` §0). **MVP** : le blé dans le 77 ; Open-Meteo (7 modèles, HighResMIP) et DRIAS (1 modèle, RCP 4.5 et RCP 8.5), jamais mélangés ; 30 et 10 ans précalculés. **Projet complet** : 5 ans, période libre, saison simulée jour par jour, autres cultures, NEX-GDDP. Les tableaux marquent ce qui relève du projet complet.
+> Deux niveaux (`architecture.md` §0). **MVP** : le blé dans le 77 ; Open-Meteo (7 modèles, HighResMIP) et DRIAS (1 modèle, RCP 4.5 et RCP 8.5), jamais mélangés ; 30 et 10 ans précalculés. **Projet complet** : la France et les 10 cultures du référentiel ; 5 ans, période libre, saison simulée jour par jour ; toutes les sources et tous leurs modèles (Open-Meteo, DRIAS, NEX-GDDP). Au MVP, seulement les sources dont ses fonctionnalités ont besoin. Les tableaux marquent ce qui relève du projet complet.
 > Ce document explique **comment** les résultats sont calculés et **pourquoi**. Les formats échangés entre pôles sont dans `contratInterface.md`. Le découpage technique est dans `architecture.md`.
 
 ---
@@ -88,7 +88,7 @@ Ce texte va dans la page explicative et dans l'infobulle du badge :
 | **Degrés-jours** | Chaleur accumulée : chaque jour ajoute des degrés-jours selon la méthode de la culture (`SIMPLE` : `max(0, t_moy − t_base)` ; `PLAFOND` et `MIN_MAX` : voir §4). **Le jour du semis n'en ajoute pas** : le premier jour compté est le lendemain. On passe au stade suivant quand le stade a accumulé ses `dj_passage`. |
 | **Règle** | Condition climatique d'un stade, en deux niveaux : un test sur chaque jour, puis une limite sur l'ensemble du stade. Chaque règle appartient à une **famille** : `FROID`, `CHALEUR`, `EAU` ou `CYCLE`. |
 | **Cycle** | Une simulation : un semis, dans une saison simulée, déroulé jusqu'à la récolte ou jusqu'à la mort de la culture |
-| **Campagne** | Année de récolte. Semis d'automne N-1 ⇒ campagne N. |
+| **Campagne** | Année du semis (décision du 17/12/2026 : un cycle appartient à une période par sa date de semis, quelle que soit la saison). |
 | **Période** | Ensemble de campagnes consécutives : 30, 10 ou 5 ans, ou libre |
 | **Simulation** | Une source × un modèle × un scénario (une ligne de `dim_modele`) |
 
@@ -103,11 +103,15 @@ Ce texte va dans la page explicative et dans l'infobulle du badge :
 
 Plus il fait chaud, plus les stades arrivent tôt. Les règles sont donc testées **sur la période réelle du stade dans chaque saison simulée**.
 
+**Les conditions suivent les phases, jamais le calendrier (décision du 17/12/2026).** Une règle est attachée à un stade de la plante, pas à des dates : la vernalisation se compte de la levée à l'épi 1 cm, pas « de décembre à février ». Quand une source donne une période fixe (par exemple l'échaudage « du 1er avril au 30 juin »), on retient la version attachée au stade. Ainsi le moteur reste juste même si les saisons se décalent fortement, à n'importe quel horizon.
+
+**Les besoins de la plante sont des conditions de phase.** Chaque phase vérifie ce dont la culture a besoin à ce moment-là : du froid, de la chaleur, de l'eau. Pour les cultures d'hiver (blé, orge, colza), la phase d'hiver vérifie la **vernalisation** : on compte les jours entre 3 et 10 °C (comparateur `ENTRE`) et on compare au besoin (45 à 60 jours pour le blé) : en dessous de 45, la phase échoue ; de 45 à 60, elle est à risque ; à 60 ou plus, elle passe. Sans cette condition, un blé semé au printemps serait jugé viable alors qu'il ne fait pas d'épi. Elle n'est pas encore dans le référentiel de l'application (à ajouter au J3).
+
 **Une règle, deux niveaux.** Exemple, l'échaudage pendant le remplissage :
 - *le jour* : un jour est critique si `t_max > 25 °C` ;
 - *le stade* : on compte les jours critiques du stade et on compare à la limite `seuil_stade = 4`.
 
-**Journée exactement au seuil (décision du 11/12/2026, contrat v2.2 §6).** Le gel est **inclusif** : un jour gèle si `t_min ≤ seuil_jour` (comparateur `<=`). À −2,0 °C pour un seuil de −2 °C, le jour compte. On retient la lecture la plus prudente, et les sources donnent le seuil comme la température à partir de laquelle le dégât apparaît. Pour la chaleur, le comparateur est celui de chaque source (`>` en général). Tests : `flora_data/tests/test_seuil_jour.py`.
+**Journée exactement au seuil (décision du 11/12/2026, contrat v2.2 §6).** Le gel est **inclusif** : un jour gèle si `t_min ≤ seuil_jour` (comparateur `<=`). À −2,0 °C pour un seuil de −2 °C, le jour compte. On retient la lecture la plus prudente, et les sources donnent le seuil comme la température à partir de laquelle le dégât apparaît. Pour la chaleur, le comparateur est celui de chaque source (`>` en général). Tests : `jimmy_data/tests/test_seuil_jour.py`.
 
 Les agrégats possibles sont `nb_jours`, `max_consecutifs` (plus longue suite de jours critiques) et `cumul` (somme sur le stade). Le comparateur `ENTRE` compte les jours dans une plage, par exemple les jours vernalisants.
 
@@ -164,7 +168,11 @@ Le **poids** vient de `profil_score`. Il vaut 1 si la culture n'a pas encore de 
 
 ### 5.3 Date de semis, fenêtre et verdict
 
-Pour un point, une culture, une période et une simulation, on simule un cycle par campagne et par date de semis. On teste les dates de semis de `semis_min` à `semis_max`, tous les `pas_semis` jours.
+Pour un point, une culture, une période et une simulation, on simule un cycle par campagne et par date de semis. **On teste les dates de semis sur toute l'année**, tous les `pas_semis` jours (décision du 17/12/2026). Pour chaque date, on déroule les phases une à une ; une date est bonne si toutes ses phases passent au vert. Le moteur trouve donc lui-même quand semer, même si les saisons se décalent.
+
+`semis_min` et `semis_max` restent dans `dim_culture`, mais ils ne limitent plus le calcul : ils décrivent la **pratique d'aujourd'hui** (sources ARVALIS, Terres Inovia…). La page les affiche à côté de la fenêtre calculée (« aujourd'hui : du 1er octobre au 30 novembre ; sur 2041-2050 : du 25 octobre au 20 décembre ») et en tire le **décalage** en jours. Sur le passé récent (1991-2020), une fenêtre calculée loin de la pratique d'aujourd'hui signale une erreur dans nos seuils.
+
+Conséquences sur le calcul (à faire au J3) : une période `a..b` prend tous les semis du 1er janvier `a` au 31 décembre `b`, et la série doit aller assez loin pour que ces cycles finissent ; la complétude se mesure du premier semis à la dernière récolte possible, sans date fixe ; les dates moyennes (semis, récolte) se calculent en faisant le tour de l'année, pour une fenêtre qui chevauche le 31 décembre. Le contrat (§3, « plage livrée », qui commence au 1er juillet de l'année `a-1`) sera adapté dans la même version. Le calcul passe d'environ 9 à 52 dates par an.
 - `score(date)` est la moyenne des scores des cycles évaluables ;
 - `proba_reussite(date)` est la part des cycles qui ne sont pas morts.
 
