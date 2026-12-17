@@ -70,18 +70,7 @@ Adresse de base : variable d'environnement `JIMMY_DATA_URL`. Toutes les requête
 
 ## 7. Plan de test (pytest, sans réseau)
 
-L'API est simulée : aucun test n'a besoin de Jimmy-Data en marche.
-
-| # | Cas | Résultat attendu |
-|---|---|---|
-| C1 | Chargement complet sur des réponses enregistrées (Open-Meteo et DRIAS) | Lignes attendues dans chaque table ; deux sources distinctes |
-| C2 | `/faits/<table>` contient deux sources | Refusé, rien chargé |
-| C3 | 404 ou 501 au milieu du chargement | Arrêt, base inchangée |
-| C4 | 429 puis 200 | Pause, puis chargement complet |
-| C5 | 5xx quatre fois | Arrêt après 3 essais, base inchangée |
-| C6 | CSV tronqué ou colonne manquante | Refusé, rien chargé |
-| C7 | Clé d'accès | Dans l'en-tête, jamais dans les journaux |
-| C8 | Chargement rejoué deux fois | Même base, pas de doublon |
+L'API est simulée : aucun test n'a besoin de Jimmy-Data en marche. Les cas de test du client et du chargement (F-1 à F-16) et leur état sont tenus dans `plan-de-tests.md` §5 bis ; la page DRIAS est le cas P-13 (§5). Les écarts relevés entre ce document et le code y sont listés.
 
 Projet complet, en plus : réponse en cache au second appel ; page en 200 avec le précalculé si l'API est absente ou dépasse 3 s ; période libre invalide refusée sans appel.
 

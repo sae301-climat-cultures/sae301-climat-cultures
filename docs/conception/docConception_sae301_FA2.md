@@ -1,6 +1,6 @@
 # Document de conception · FLORA2050 · SAÉ 3.01 · Groupe FA2 · Jalon J2
 
-> Assemblé le 17/12/2026 depuis le commit `ed198e5` par `scripts/assembler_conception.py`.
+> Assemblé le 17/12/2026 depuis le commit `4c7f6b3` par `scripts/assembler_conception.py`.
 > Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.
 
 ## Sommaire
@@ -1280,23 +1280,40 @@ Fichier : `tests/test_pages.py` (client de test Flask sur la base de CI).
 | P-10 | Graduations des courbes | Sans doublon | ✅ |
 | P-11 | Chaque requête appelée par une page existe dans `10_requetes_pages.sql` | ✅ |
 | P-12 | Code INSEE, département ou culture inconnus ; culture ou période inconnue dans l'URL | 404 ; pour les paramètres, « aucun résultat » (vérifié en ligne le 11/12 : 404, 404, 404, 200, 200) | ✋ recette |
+| P-13 | Fiche d'une commune avec DRIAS (RCP 4.5 ou RCP 8.5) | Source et scénario nommés, mention « un seul modèle », ni fourchette entre modèles ni « n modèles sur 7 » (`architecture.md` §0 et §7) | à écrire J3 |
 
 ### 5 bis. Client de l'API Jimmy-Data et chargement
 
-Fichier prévu : `tests/test_jimmy_data_client.py`. L'API est simulée, aucun test ne dépend du réseau. Les cas détaillés sont dans `clientApi.md` §7.
+Fichier : `tests/test_jimmy_data_client.py`, 12 tests. `requests.get` et `time.sleep` sont remplacés par la fixture `api` : aucun test ne dépend du réseau. Les cas « à écrire J3 » attendent la commande de chargement (`scripts/charger_depuis_jimmy_data.py`).
 
-| # | Cas | Attendu | Auto |
-|---|---|---|---|
-| F-1 | Chargement complet (Open-Meteo et DRIAS) sur réponses enregistrées | Lignes attendues par table ; deux sources distinctes | à écrire |
-| F-2 | `/faits` contient deux sources | Refusé, rien chargé | à écrire |
-| F-3 | 404 ou 501 au milieu du chargement | Arrêt, base inchangée | à écrire |
-| F-4 | 429 puis 200 ; 5xx quatre fois | Pause puis succès ; arrêt après 3 essais, base inchangée | à écrire |
-| F-5 | CSV tronqué ou colonne manquante | Refusé, rien chargé | à écrire |
-| F-6 | Clé d'accès | Dans l'en-tête, jamais dans les journaux | à écrire |
-| F-7 | Chargement rejoué deux fois | Même base, pas de doublon | à écrire |
-| F-8 | Page DRIAS | Source et scénario nommés, « un seul modèle », aucune fourchette entre modèles | à écrire |
+| # | Cas | Entrée | Attendu | Comment le test échoue | Test réel | État |
+|---|---|---|---|---|---|---|
+| F-1 | Chargement complet d'une zone et d'une culture, pour Open-Meteo puis DRIAS, à partir de réponses enregistrées | Réponses 200 successives sur `/sante`, `/communes` et `/faits/<table>` pour `OPEN_METEO` puis `DRIAS` (à prévoir) | Les 5 étapes du chargement (`clientApi.md` §3 ; `architecture.md` §1) : lignes attendues par table, rattachement commune → point propre à chaque source (`contratInterface.md` §7.1), sans mélanger les deux sources (`architecture.md` §0) | Le futur test échoue si une table n'a pas le bon nombre de lignes, si une commune est rattachée au point de l'autre source, ou si les deux sources sont agrégées ensemble | aucun | à écrire J3 |
+| F-2 | Réponse CSV de `/faits/<table>` contenant deux sources différentes | `Rep(texte="...OPEN_METEO...\n...DRIAS...", entetes={"X-Lignes": "2"})` sur `/faits/<table>` (à prévoir) | Une réponse `/faits/<table>` ne porte que sur une simulation (`contratInterface.md` §8 bis ; `clientApi.md` §3, §6) : refus immédiat, base intacte | Le futur test échoue si le chargement accepte un CSV à deux sources, ou insère les premières lignes avant d'annuler la transaction | aucun | à écrire J3 |
+| F-3 | Erreur HTTP 404 ou 501 au milieu du chargement | Réponses 200 sur `/communes` et les premières tables `/faits`, puis `Rep(404)` ou `Rep(501)` (à prévoir) | Arrêt sans nouvel essai (`clientApi.md` §3, §4) et annulation de toute la transaction : base inchangée (`architecture.md` §7) | Le futur test échoue si le chargement continue sur les tables restantes ou laisse des tables à moitié chargées | aucun | à écrire J3 |
+| F-4 | Saturation de débit (HTTP 429), puis erreurs serveur 5xx ou réseau répétées | `test_429` : `[Rep(429, {"erreur": "Trop de requêtes"})]`. `test_5xx_et_reseau_trois_essais` : `[Rep(503, None, "indisponible"), ConnectionError(), Rep(corps=REPONSE)]`, puis `[Rep(500, None, "x")] * 3` | `clientApi.md` §4 (« Trop de requêtes », « Erreur serveur, réseau ») : sur 429, pause d'une minute puis reprise ; sur 5xx ou réseau, 3 essais (attentes de 2, 4 et 8 s selon la doc), puis arrêt, base inchangée | `test_429` échoue si `_get()` ne lève plus `ErreurQuota` sur un 429, ou s'il retente (la file ne contient qu'une réponse : un 2ᵉ appel lève `IndexError`). `test_5xx_et_reseau_trois_essais` échoue si `ESSAIS` change ou si `_get()` ne rattrape plus `ConnectionError` | `test_429`, `test_5xx_et_reseau_trois_essais` | partiel : ni pause ni reprise sur 429 (le client lève `ErreurQuota`) ; nombre d'appels limité par la file, sans `assert` explicite ; durées d'attente non vérifiées (`time.sleep` neutralisé) ; base inchangée à couvrir au J3 |
+| F-5 | Réponse CSV de `/faits/<table>` tronquée ou sans les colonnes attendues ; paramètres invalides | `[Rep(texte=csv_ok, entetes={"X-Lignes": "2"})]`, `[Rep(texte=csv_ok, entetes={"X-Lignes": "5"})]`, appel sans zone ni point, appel sur `"pas_une_table"` | `clientApi.md` §4 (« Réponse invalide ») et `contratInterface.md` §8 bis (`X-Lignes` vérifié au chargement) : refus par `ErreurJimmyData` si le nombre de lignes diffère de `X-Lignes` ou si une colonne manque, rien chargé | Le test échoue si `faits()` ne compare plus `X-Lignes` au nombre de lignes reçues, ou ne vérifie plus la table (`TABLES_FAITS`) et la zone (`departement` ou `id_points`) | `test_faits_verifie_le_nombre_de_lignes` | partiel : en-tête `X-Lignes` absent non testé ; contrôle des colonnes absent du code (`faits()`) et du test ; base inchangée à couvrir au J3 |
+| F-6 | Transmission de la clé `JIMMY_DATA_CLE` sans fuite dans les paramètres, le cache ou les journaux | `JIMMY_DATA_CLE="secret"` et `[Rep(corps=REPONSE)]` | `clientApi.md` §6 (« Fuite de la clé ») : clé envoyée seulement dans l'en-tête `X-Cle-API`, absente des paramètres d'URL, du cache et de `data/erreurs/journal_<commune>.json` | Le test échoue si `_entetes()` n'ajoute plus `X-Cle-API`, ou si `appeler()` met la clé dans `params` | `test_cle_dans_l_en_tete` | partiel : seuls `headers` et `params` sont vérifiés ; absence de la clé non contrôlée dans le journal écrit par `main()`, dans `data/cache/` et sur la sortie standard |
+| F-7 | Rejeu à l'identique d'un chargement déjà fait | Deux jeux identiques de réponses 200 sur `/communes` et `/faits/<table>`, l'un après l'autre (à prévoir) | Chargement idempotent (`clientApi.md` §3 ; `contratInterface.md` §7.1) : la simulation est remplacée entièrement, même nombre de lignes par table, aucun doublon | Le futur test échoue si des lignes sont insérées en double, ou si une contrainte d'unicité échoue au second passage | aucun | à écrire J3 |
+| F-8 | Page DRIAS | Déplacé au §5 (P-13) : c'est un test de page, pas du client | — | — | — | — |
+| F-9 | Erreur client 4xx : pas de nouvel essai, motif lisible | `[Rep(400, {"error": True, "reason": "Unknown model 'X' for source OPEN_METEO."})]` | `clientApi.md` §4 (« Paramètre refusé ») : `ErreurParametres` levée tout de suite avec le message de l'API, sans nouvel essai (1 appel) | Le test échoue si `_get()` retente les 4xx, lève une autre exception qu'`ErreurParametres`, ou si `_raison()` ne lit plus `reason` | `test_erreur_4xx_sans_nouvel_essai_et_raison_lisible` | couvert |
+| F-10 | Appel `/v1/climate` compatible Open-Meteo, puis second appel identique servi depuis le cache | `[Rep(corps=REPONSE)]` (une seule réponse pour deux appels à `appeler()`) | `clientApi.md` §2 (`/v1/climate`, paramètres d'Open-Meteo) : GET sur `/v1/climate` avec `models`, `source` et les 4 variables `daily`. Cache : aucune promesse au MVP, le §5 le décrit pour le projet complet (voir écarts) | Le test échoue si l'URL n'est plus `/v1/climate`, si `models`, `source` ou `daily` changent, ou si `appeler()` ne lit ou n'écrit plus le cache | `test_appel_comme_open_meteo_puis_cache` | couvert (cache en avance sur la doc) |
+| F-11 | Échec HTTP 500 jamais écrit en cache | `[Rep(500, None, "x")] * 3 + [Rep(corps=REPONSE)]` | `clientApi.md` §5 (« jamais d'erreur en cache ») : rien n'est écrit dans `data/cache/` après un échec ; l'appel suivant interroge l'API (`depuis_cache == False`) | Le test échoue si `appeler()` écrit dans le cache avant d'avoir reçu une réponse 200 (écriture placée avant `_get()` ou dans un `finally`) | `test_erreur_jamais_en_cache` | couvert |
+| F-12 | Envoi de `source="DRIAS"` et du scénario, sans mélange des sources | `[Rep(corps=REPONSE)]` (`REPONSE` porte `"source": "OPEN_METEO"`) | `clientApi.md` §6 (« Données mélangées ») et `architecture.md` §0 : `source` et `scenario` transmis en paramètres ; une réponse d'une autre source ou d'un autre scénario est refusée | Le test échoue si `appeler()` n'envoie plus `source`, ou n'ajoute plus `scenario` quand il est fourni | `test_drias_envoie_source_et_scenario` | partiel : seuls les paramètres envoyés sont vérifiés ; une réponse `OPEN_METEO` reçue pour une demande DRIAS passe sans erreur |
+| F-13 | `nettoyer()` garde le code INSEE et les valeurs absentes | `REPONSE` (`temperature_2m_min[0] = -1.234`, `temperature_2m_mean[1] = None`) et commune `77186` | `contratInterface.md` §2 (« Valeur absente ») et §3 (E1) : `id_commune` reporté, arrondi à 2 décimales, `None` conservé (jamais `0` ni `-999`) | Le test échoue si `nettoyer()` remplace `None` par une valeur, change l'arrondi, ou n'écrit plus `id_commune` | `test_nettoyer_garde_la_commune_et_les_absences` | couvert |
+| F-14 | Lecture d'une variable quand les clés `daily` sont suffixées par le modèle | `{"time": ["2049-01-01"], "temperature_2m_min_FGOALS_f3_H": [1.0]}` | Aucune règle écrite : format de réponse d'Open-Meteo, repris par `/v1/climate` (voir écarts). `serie()` lit `<variable>_<modele>` quand `<variable>` est absente | Le test échoue si le repli sur la clé suffixée est retiré de `serie()` | `test_cles_suffixees_par_le_modele` | couvert (comportement non documenté) |
+| F-15 | `main()` avec un modèle valide, un modèle en erreur et une commune inconnue | `[Rep(corps=REPONSE), Rep(400, {"error": True, "reason": "Unknown model"})]` sur `"77288"`, puis appel sur `"99999"` | Aucune règle écrite : `clientApi.md` §3 décrit le chargement, qui s'arrête à la première erreur, pas `main()`. Comportement du code : un modèle en erreur est noté dans le journal sans arrêter les autres ; une commune inconnue lève `IndexError` (voir écarts) | Le test échoue si `main()` ne rattrape plus `ErreurJimmyData` modèle par modèle, n'écrit plus l'erreur dans le journal, ou ne lève plus `IndexError` sur une commune inconnue | `test_main_produit_la_serie_et_le_journal` | couvert par rapport au code ; comportement non documenté |
+| F-16 | Commune du 77 trouvée par son code INSEE, code postal `77000` refusé | Lecture de `ressources/communes.csv` (chargé dans `jd.COMMUNES`), aucun appel | `contratInterface.md` §2 (« Code commune : code INSEE, `VARCHAR(5)`, jamais un entier ») : codes INSEE uniques (plus de 500 communes du 77), résolution exacte par code INSEE, `None` pour un code postal | Le test échoue si `lire_communes()` dédoublonne sur une autre colonne que `code_commune_INSEE`, ou si `id_dans_communes()` compare autre chose que le code INSEE | `test_communes_par_code_insee` | couvert (teste les données autant que le client : lit un vrai fichier) |
 
 Côté Jimmy-Data (dépôt data) : `/faits` rend exactement le précalcul (même nombre de lignes, mêmes valeurs).
+
+**Écarts relevés entre la documentation et le code du client**
+
+- **HTTP 429 (F-4)** : `clientApi.md` §4 annonce « pause d'une minute, puis reprise », mais `_get()` lève tout de suite `ErreurQuota`, sans attendre ni retenter. À corriger : `clientApi.md` §4 (dire que `_get()` lève `ErreurQuota` et que la pause et la reprise reviennent à la commande de chargement), ou ajouter la pause dans `_get()`.
+- **Attentes sur 5xx et réseau (F-4)** : `clientApi.md` §4 annonce 3 essais avec des attentes de 2, 4 et 8 s. Avec `ESSAIS = 3` et `time.sleep(2 ** essai)`, `_get()` fait 3 appels séparés par 2 attentes, de 2 s puis 4 s : l'attente de 8 s n'arrive jamais. À corriger : `clientApi.md` §4 (« 3 essais, attentes de 2 puis 4 s »).
+- **Colonnes du CSV de `/faits` (F-5)** : `clientApi.md` §4 (« Réponse invalide ») prévoit de refuser une colonne manquante, mais `faits()` ne vérifie que le nombre de lignes (`X-Lignes`). À corriger : ajouter un contrôle de l'en-tête par table dans `faits()`, ou limiter `clientApi.md` §4 au contrôle de `X-Lignes` au MVP.
+- **Cache du client (F-10)** : `clientApi.md` §5 et `architecture.md` §2 placent le cache dans le projet complet, mais `appeler()` en a déjà un au MVP (`data/cache/`). À corriger : `clientApi.md` §5 (dire que le cache fichier existe dès le MVP).
+- **Comportements non documentés (F-14, F-15)** : `main()` continue modèle par modèle après une erreur, et `serie()` lit les clés suffixées par le modèle ; aucun document ne les décrit. À corriger : `clientApi.md` §1 ou §3 (dire à quoi sert `main()` au MVP et ce qu'il fait d'un modèle en erreur).
 
 ### 6. RGPD et sécurité
 
@@ -1486,18 +1503,7 @@ Adresse de base : variable d'environnement `JIMMY_DATA_URL`. Toutes les requête
 
 ### 7. Plan de test (pytest, sans réseau)
 
-L'API est simulée : aucun test n'a besoin de Jimmy-Data en marche.
-
-| # | Cas | Résultat attendu |
-|---|---|---|
-| C1 | Chargement complet sur des réponses enregistrées (Open-Meteo et DRIAS) | Lignes attendues dans chaque table ; deux sources distinctes |
-| C2 | `/faits/<table>` contient deux sources | Refusé, rien chargé |
-| C3 | 404 ou 501 au milieu du chargement | Arrêt, base inchangée |
-| C4 | 429 puis 200 | Pause, puis chargement complet |
-| C5 | 5xx quatre fois | Arrêt après 3 essais, base inchangée |
-| C6 | CSV tronqué ou colonne manquante | Refusé, rien chargé |
-| C7 | Clé d'accès | Dans l'en-tête, jamais dans les journaux |
-| C8 | Chargement rejoué deux fois | Même base, pas de doublon |
+L'API est simulée : aucun test n'a besoin de Jimmy-Data en marche. Les cas de test du client et du chargement (F-1 à F-16) et leur état sont tenus dans `plan-de-tests.md` §5 bis ; la page DRIAS est le cas P-13 (§5). Les écarts relevés entre ce document et le code y sont listés.
 
 Projet complet, en plus : réponse en cache au second appel ; page en 200 avec le précalculé si l'API est absente ou dépasse 3 s ; période libre invalide refusée sans appel.
 
