@@ -121,6 +121,7 @@ def test_4_export_sans_empreinte_ni_jeton(app):
         d = json.loads(cl.get("/compte/export").data)
     texte = json.dumps(d)
     assert d["email"] == "a@exemple.fr" and len(d["favoris"]) == 1 and d["date_creation"]
+    assert d["favoris"][0]["code_insee"] == "77288" and d["favoris"][0]["commune"]
     assert "argon2" not in texte and "jeton" not in texte and "mdp" not in texte
 
 

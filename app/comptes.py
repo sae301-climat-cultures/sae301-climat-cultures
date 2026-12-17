@@ -259,8 +259,9 @@ def export():
     """Droit d'accès et de portabilité (rgpd.md §6) : e-mail, dates et favoris ; ni empreinte ni jeton."""
     uid = utilisateur_courant()["id_utilisateur"]
     u = _sql("SELECT email, date_creation, derniere_connexion FROM utilisateur WHERE id_utilisateur = :u", u=uid)[0]
-    fav = _sql("""SELECT f.nom, f.date_ajout, v.code_insee, cu.nom AS culture, h.libelle AS periode, v.source_donnees,
-                         v.scenario FROM favori f JOIN vue_partagee v USING (id_vue)
+    fav = _sql("""SELECT f.nom, f.date_ajout, v.code_insee, c.nom AS commune, cu.nom AS culture, h.libelle AS periode,
+                         v.source_donnees, v.scenario FROM favori f JOIN vue_partagee v USING (id_vue)
+                  JOIN dim_commune c USING (code_insee)
                   JOIN dim_culture cu ON cu.id_culture = v.id_culture JOIN dim_horizon h ON h.id_horizon = v.id_horizon
                   WHERE f.id_utilisateur = :u ORDER BY f.date_ajout""", u=uid)
     donnees = {"email": u["email"], "date_creation": u["date_creation"], "derniere_connexion": u["derniere_connexion"],
