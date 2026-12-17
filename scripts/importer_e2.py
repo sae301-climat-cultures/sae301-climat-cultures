@@ -43,7 +43,10 @@ def _lire(chemin: Path, colonnes: list[str]) -> list[dict]:
 
 
 def _nombre(v: str) -> float | None:
-    return float(v) if v not in ("", None) else None
+    """Nombre d'une case CSV, None si elle est vide."""
+    if v is None or v == "":
+        return None
+    return float(v)
 
 
 def lire_source(reference: Path, source: str) -> tuple[list[tuple], list[tuple], list[tuple]]:
@@ -95,19 +98,27 @@ ON CONFLICT (code_insee, source_donnees) DO UPDATE SET id_point = EXCLUDED.id_po
 
 def charger(conn, reference: Path, sources: list[str]) -> dict[str, tuple[int, int]]:
     """Charge les sources dans une transaction ; renvoie {source: (points, communes)}."""
-    lus = {s: lire_source(reference, s) for s in sources}       # tout est contrôlé avant d'écrire
+    # Toutes les sources sont lues et contrôlées avant la première écriture.
+    lus = {}
+    for source in sources:
+        lus[source] = lire_source(reference, source)
     bilan = {}
     with conn.transaction():
         with conn.cursor() as cur:
             cur.execute("SET LOCAL search_path TO flora")
             for source, (points, communes, ratt) in lus.items():
                 # Un id_point appartient à une seule source : refuser plutôt que de rattacher au mauvais point
+                ids = []
+                for point in points:
+                    ids.append(point[0])
                 cur.execute("SELECT id_point, source_donnees FROM dim_point_grille "
-                            "WHERE id_point = ANY(%s) AND source_donnees <> %s", ([p[0] for p in points], source))
+                            "WHERE id_point = ANY(%s) AND source_donnees <> %s", (ids, source))
                 conflits = cur.fetchall()
                 if conflits:
-                    raise ErreurE2(f"{source} : id_point déjà utilisé par une autre source : "
-                                   + ", ".join(f"{i} ({s})" for i, s in conflits[:5]))
+                    exemples = []
+                    for id_point, autre_source in conflits[:5]:
+                        exemples.append(f"{id_point} ({autre_source})")
+                    raise ErreurE2(f"{source} : id_point déjà utilisé par une autre source : " + ", ".join(exemples))
                 cur.executemany(SQL_POINT, points)
                 cur.executemany(SQL_COMMUNE, communes)
                 cur.executemany(SQL_RATTACHEMENT, ratt)
@@ -116,7 +127,12 @@ def charger(conn, reference: Path, sources: list[str]) -> dict[str, tuple[int, i
 
 
 def sources_presentes(reference: Path) -> list[str]:
-    return [s for s in SOURCES if (reference / s / "commune_point.csv").exists()]
+    """Sources qui ont leur fichier commune_point.csv dans le dossier de référence."""
+    presentes = []
+    for source in SOURCES:
+        if (reference / source / "commune_point.csv").exists():
+            presentes.append(source)
+    return presentes
 
 
 def main(argv: list[str] | None = None) -> int:

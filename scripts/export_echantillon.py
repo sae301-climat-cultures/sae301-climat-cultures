@@ -58,7 +58,9 @@ def id_point(meta, impose=None):
 
 def valeur_csv(valeur):
     """Champ vide si la valeur est absente, sinon le nombre avec 2 décimales (NUMERIC(5,2) / (6,2))."""
-    return "" if valeur is None or valeur == "" else f"{float(valeur):.2f}"
+    if valeur is None or valeur == "":
+        return ""
+    return f"{float(valeur):.2f}"
 
 
 def aplatir(donnees, impose=None):
@@ -71,10 +73,19 @@ def aplatir(donnees, impose=None):
     point = id_point(donnees["meta"], impose)
     par_modele = {}
     for modele, bloc in donnees["modeles"].items():
-        lignes = [[point, SOURCE, modele, SCENARIO, l["date"]] + [valeur_csv(l.get(c)) for c in NUMERIQUES]
-                  for l in bloc["serie"]]
-        par_modele[modele] = sorted(lignes, key=lambda l: l[4])
+        lignes = []
+        for jour in bloc["serie"]:
+            ligne = [point, SOURCE, modele, SCENARIO, jour["date"]]
+            for colonne in NUMERIQUES:
+                ligne.append(valeur_csv(jour.get(colonne)))
+            lignes.append(ligne)
+        par_modele[modele] = sorted(lignes, key=_date_de_la_ligne)
     return point, par_modele
+
+
+def _date_de_la_ligne(ligne):
+    """Clé de tri : la date, 5e colonne d'une ligne E1."""
+    return ligne[4]
 
 
 def ecrire_csv(chemin, lignes):
@@ -95,7 +106,10 @@ def controler(chemin):
     Sorties :
         tuple : (nombre de lignes, valeurs vides, jours incohérents, liste des erreurs de garantie)
     """
-    erreurs, vides, incoherences, precedente = [], 0, 0, None
+    erreurs = []
+    vides = 0
+    incoherences = 0
+    precedente = None
     with chemin.open(encoding="utf-8", newline="") as f:
         lecteur = csv.DictReader(f, delimiter=";")
         if lecteur.fieldnames != COLONNES:
@@ -106,9 +120,13 @@ def controler(chemin):
             if precedente and jour != precedente + timedelta(days=1):
                 erreurs.append(f"{l['date']} : attendu {precedente + timedelta(days=1)} (doublon, désordre ou trou)")
             precedente = jour
-            vides += sum(1 for c in NUMERIQUES if l[c] == "")
+            for colonne in NUMERIQUES:
+                if l[colonne] == "":
+                    vides += 1
             if l["t_min"] and l["t_max"] and l["t_moy"]:
-                tmin, tmax, tmoy = float(l["t_min"]), float(l["t_max"]), float(l["t_moy"])
+                tmin = float(l["t_min"])
+                tmax = float(l["t_max"])
+                tmoy = float(l["t_moy"])
                 if tmin > tmax or not tmin <= tmoy <= tmax:
                     incoherences += 1
     return n, vides, incoherences, erreurs

@@ -11,7 +11,10 @@ class Rep:
     def __init__(self, statut=200, corps=None, texte=None, entetes=None):
         self.status_code = statut
         self._corps = corps
-        self.text = texte if texte is not None else json.dumps(corps)
+        # Sans texte donné, le texte de la réponse est le corps écrit en JSON.
+        if texte is None:
+            texte = json.dumps(corps)
+        self.text = texte
         self.headers = entetes or {}
         self.encoding = None
 
@@ -31,11 +34,16 @@ REPONSE = {
 }
 
 
+def ne_pas_attendre(secondes):
+    """Remplace time.sleep : les nouvelles tentatives du client partent sans attendre."""
+    return None
+
+
 @pytest.fixture
 def api(monkeypatch, tmp_path):
     """Fausse API : une file de réponses ; chaque appel est noté."""
     monkeypatch.chdir(tmp_path)                        # cache, sortie et journaux dans un dossier jetable
-    monkeypatch.setattr(jd.time, "sleep", lambda s: None)
+    monkeypatch.setattr(jd.time, "sleep", ne_pas_attendre)
     etat = {"reponses": [], "appels": []}
 
     def faux_get(url, params=None, headers=None, timeout=None):

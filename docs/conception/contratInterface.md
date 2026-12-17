@@ -1,17 +1,17 @@
 # Contrat d'interface DEV ↔ DATA
 
 > SAÉ 3.01 « Climat & Cultures » · FLORA2050 · Groupe FA2
-> Ce document fixe **ce que chaque pôle livre à l'autre** : contenu, format, clés, garanties. Il ne décrit pas la méthode de calcul (voir `noteConception.md`).
+> Ce document fixe ce que chaque pôle livre à l'autre : contenu, format, clés, garanties. Il ne décrit pas la méthode de calcul (voir `noteConception.md`).
 > Toute modification est validée par les deux pôles et donne une nouvelle version, figée par un tag Git.
 >
-> **Version 2.2 du 11/12/2026** · tag Git `contrat-v2.2` · échantillon de référence : `docs/contrat/echantillon_E1/`
+> Version 2.2 du 11/12/2026 · tag Git `contrat-v2.2` · échantillon de référence : `docs/contrat/echantillon_E1/`
 
 | Version | Date | Changements | Tag |
 |---|---|---|---|
-| 2.3 (proposée) | 16/12/2026 | Nouvel échange **E7** : l'API Jimmy-Data (§8 bis). Au MVP, E2, E3 et les résultats précalculés passent par elle (route `/faits`) ; la réponse de `/evaluation` est fixée pour le projet complet. DRIAS (RCP 4.5, RCP 8.5) entre dans le MVP, à côté d'Open-Meteo, sans mélange. **Plage livrée** (§3) : les semis sont testés toute l'année, une période prend les semis du 1er janvier `a` au 31 décembre `b`, et un cycle qui ne finit pas avant la fin de la série ne compte pas (17/12). À valider par les deux pôles, puis tag `contrat-v2.3` | — |
-| **2.2** | 11/12/2026 | Agrégat `satisfaction_eau` et `sens = min_requis` (proposés le 04/12, §6) ; **gel inclusif** : un jour gèle si `t_min ≤ seuil` (§6) ; **échantillon E1 de référence** et test automatique (§3) ; exemples corrigés avec le vrai point de Melun (`P_48.50_2.70`) | `contrat-v2.2` |
+| 2.3 (proposée) | 16/12/2026 | Nouvel échange E7 : l'API Jimmy-Data (§8 bis). Au MVP, E2, E3 et les résultats précalculés passent par elle (route `/faits`) ; la réponse de `/evaluation` est fixée pour le projet complet. DRIAS (RCP 4.5, RCP 8.5) entre dans le MVP, à côté d'Open-Meteo, sans mélange. Plage livrée (§3) : les semis sont testés toute l'année, une période prend les semis du 1er janvier `a` au 31 décembre `b`, et un cycle qui ne finit pas avant la fin de la série ne compte pas (17/12). À valider par les deux pôles, puis tag `contrat-v2.3` | |
+| 2.2 | 11/12/2026 | Agrégat `satisfaction_eau` et `sens = min_requis` (proposés le 04/12, §6) ; gel inclusif : un jour gèle si `t_min ≤ seuil` (§6) ; échantillon E1 de référence et test automatique (§3) ; exemples corrigés avec le vrai point de Melun (`P_48.50_2.70`) | `contrat-v2.2` |
 | figée | 04/12/2026 | `NON_BOUCLE`, jours manquants, égalité de fenêtres, `fact_resume_climat`, rechargement par simulation | `contrat-v1` |
-| proposition v2 | 20/11/2026 | Première rédaction commune DEV / DATA | — |
+| proposition v2 | 20/11/2026 | Première rédaction commune DEV / DATA | |
 
 ---
 
@@ -29,7 +29,7 @@
 
 **Transport (v2.3).** Les formats E1 à E3 et ceux des faits ne changent pas. Au MVP, ils ne circulent plus en fichiers déposés à la main : la commande de chargement du site les demande à l'API Jimmy-Data (§8 bis). Le site n'appelle jamais Open-Meteo ni DRIAS, et ses pages n'appellent jamais l'API au MVP.
 
-Le schéma SQL de référence est `sql/01_schema.sql`. En cas de désaccord entre ce document et le script, **le script fait foi** et ce document est corrigé.
+Le schéma SQL de référence est `sql/01_schema.sql`. En cas de désaccord entre ce document et le script, le script fait foi et ce document est corrigé.
 
 ## 2. Conventions communes
 
@@ -37,16 +37,16 @@ Le schéma SQL de référence est `sql/01_schema.sql`. En cas de désaccord entr
 |---|---|
 | Encodage | UTF-8 sans BOM |
 | CSV | En-tête obligatoire, séparateur `;`, décimale `.`, pas de séparateur de milliers |
-| Valeur absente | Champ **vide** (lu comme NULL par `COPY ... CSV`). Jamais `NULL`, `NA`, `-999` ni `0` |
+| Valeur absente | Champ vide (lu comme NULL par `COPY ... CSV`). Jamais `NULL`, `NA`, `-999` ni `0` |
 | Dates | `AAAA-MM-JJ` dans les fichiers. Dans les tables de résultats, jour de l'année `1`-`365` (calendrier de 365 jours) |
 | Unités | °C, mm, jours, degrés-jours (°C·j). Toujours celles de ce document, jamais converties en route |
 | Code commune | Code INSEE, `VARCHAR(5)`, jamais un entier (zéros en tête, `2A`, `2B`) |
 | Modèle | Code exact de la source de données, par exemple `MRI_AGCM3_2_S` |
-| Identifiant de point | `P_{lat}_{lon}`, coordonnées **renvoyées par la source**, avec autant de décimales que la grille l'exige : 2 pour Open-Meteo (`P_48.50_2.70`), 3 pour NEX-GDDP et DRIAS (`P_48.375_2.625`). Un point appartient à une seule source |
+| Identifiant de point | `P_{lat}_{lon}`, coordonnées renvoyées par la source, avec autant de décimales que la grille l'exige : 2 pour Open-Meteo (`P_48.50_2.70`), 3 pour NEX-GDDP et DRIAS (`P_48.375_2.625`). Un point appartient à une seule source |
 
 ## 3. E1 · Séries climatiques (DEV → DATA)
 
-Fichier `serie_{id_point}_{modele}_{scenario}.csv`, un fichier par point × modèle × scénario, série **continue** sur toute la plage demandée.
+Fichier `serie_{id_point}_{modele}_{scenario}.csv`, un fichier par point × modèle × scénario, série continue sur toute la plage demandée.
 
 | Champ | Type | Unité | Obligatoire |
 |---|---|---|---|
@@ -75,18 +75,18 @@ Les trois premières lignes de l'échantillon de référence. Une valeur absente
 nombres, une ligne par jour, série continue) et y calcule des jours de gel comme le ferait DATA : si l'échantillon
 et le contrat divergent, la CI échoue.
 
-**Plage livrée (v2.3).** Les semis sont testés sur toute l'année, et une campagne est l'année du semis (`noteConception.md` §5.3). Si la plus ancienne période commence à la campagne `a` et la plus récente finit à la campagne `b`, la série couvre du `a-01-01` au `b-12-31`, **prolongée de 400 jours** (la plus longue durée de cycle permise, `duree_max_cycle ≤ 400`) quand la source va jusque-là. Un cycle qui n'a pas fini quand la série s'arrête est **hors calcul** : il ne compte ni comme réussite ni comme échec, et il n'entre pas dans la complétude. Avec les périodes actuelles : du 1991-01-01 au 2050-12-31 pour Open-Meteo, qui s'arrête là (les semis tardifs de 2050 sont donc hors calcul), et du 1991-01-01 au 2052-02-04 pour DRIAS et NEX-GDDP, qui vont jusqu'en 2100. *Avant la v2.3 : du `a-1-07-01` au `b-12-31`, le 1er juillet de l'année précédente couvrant les semis d'automne.*
+**Plage livrée (v2.3).** Les semis sont testés sur toute l'année, et une campagne est l'année du semis (`noteConception.md` §5.3). Si la plus ancienne période commence à la campagne `a` et la plus récente finit à la campagne `b`, la série couvre du `a-01-01` au `b-12-31`, prolongée de 400 jours (la plus longue durée de cycle permise, `duree_max_cycle ≤ 400`) quand la source va jusque-là. Un cycle qui n'a pas fini quand la série s'arrête est hors calcul : il ne compte ni comme réussite ni comme échec, et il n'entre pas dans la complétude. Avec les périodes actuelles : du 1991-01-01 au 2050-12-31 pour Open-Meteo, qui s'arrête là (les semis tardifs de 2050 sont donc hors calcul), et du 1991-01-01 au 2052-02-04 pour DRIAS et NEX-GDDP, qui vont jusqu'en 2100. *Avant la v2.3 : du `a-1-07-01` au `b-12-31`, le 1er juillet de l'année précédente couvrant les semis d'automne.*
 
 **Toutes les sources au même format.** Que la donnée vienne d'Open-Meteo, de DRIAS ou de NEX-GDDP, DEV la convertit en °C et en mm/jour, au format ci-dessus. Le champ `source` dit d'où elle vient.
 
 **Garanties de DEV :**
 - une ligne par jour, sans doublon, triée par date ;
-- les valeurs sont **celles de la source, jamais corrigées** : DEV signale les anomalies dans E3, il ne les répare pas ;
-- les coordonnées de `id_point` sont celles **renvoyées** par la source.
+- les valeurs sont celles de la source, jamais corrigées : DEV signale les anomalies dans E3, il ne les répare pas ;
+- les coordonnées de `id_point` sont celles renvoyées par la source.
 
 ## 4. E2 · Points et communes (DEV → DATA)
 
-Un jeu de fichiers **par source**, car chaque source a sa propre grille : une commune a un point par source (`reference/<SOURCE>/` dans Jimmy-Data).
+Un jeu de fichiers par source, car chaque source a sa propre grille : une commune a un point par source (`reference/<SOURCE>/` dans Jimmy-Data).
 
 `point_grille.csv`
 
@@ -126,11 +126,11 @@ Un jeu de fichiers **par source**, car chaque source a sa propre grille : une co
 | `n_incoherences` | INTEGER | Jours où `t_moy` sort de `[t_min ; t_max]`, ou `t_min > t_max`, ou `precip < 0`, ou une valeur invraisemblable : température hors `[-60 ; 60]` °C, `precip > 500` mm (presque toujours une erreur d'unité) |
 | `commentaire` | TEXT | Détail des anomalies (20 premières), par exemple `2049-08-15 (t_moy > t_max)`, précédé d'une note si le calendrier du modèle n'a pas de 29 février ou compte 360 jours : ces jours manquent par construction |
 
-Le bilan est le **même pour toutes les sources** (`jimmy_data/qualite.py` dans Jimmy-Data). Il est produit pour chaque horizon de `dim_horizon` que la série couvre au moins un an, et servi aussi par `GET /bilans`. Les valeurs ne sont jamais corrigées.
+Le bilan est le même pour toutes les sources (`jimmy_data/qualite.py` dans Jimmy-Data). Il est produit pour chaque horizon de `dim_horizon` que la série couvre au moins un an, et servi aussi par `GET /bilans`. Les valeurs ne sont jamais corrigées.
 
 ## 6. E4 · Référentiel phénologique (DATA → DEV)
 
-Tables `dim_culture`, `dim_stade`, `regle_stade` et `profil_score` du schéma. DEV les lit pour la fiche culture et **ne les écrit jamais**.
+Tables `dim_culture`, `dim_stade`, `regle_stade` et `profil_score` du schéma. DEV les lit pour la fiche culture et ne les écrit jamais.
 
 | Garantie de DATA | Vérifiée par |
 |---|---|
@@ -151,14 +151,14 @@ Champs affichés par la fiche culture :
 Traçabilité = `source_ref`, `source_url`, `source_type`, `methode_obtention`, `verifie_par`, `date_verif`.
 
 **Agrégat d'eau (proposé le 04/12/2026, validé en v2.2)** :
-- `agregat` admet une cinquième valeur, **`satisfaction_eau`**. Elle vaut ΣETR / ΣETM du stade, entre 0 et 1, calculé par le bilan hydrique FAO-56 du module de calcul. Comme `duree_cycle`, elle n'a ni `variable`, ni `comparateur`, ni `seuil_jour` : contrainte `ck_regle_agregat` du schéma, déjà en place sur `dev` (décision E2).
+- `agregat` admet une cinquième valeur, `satisfaction_eau`. Elle vaut ΣETR / ΣETM du stade, entre 0 et 1, calculé par le bilan hydrique FAO-56 du module de calcul. Comme `duree_cycle`, elle n'a ni `variable`, ni `comparateur`, ni `seuil_jour` : contrainte `ck_regle_agregat` du schéma, déjà en place sur `dev` (décision E2).
 - Une telle règle utilise `sens = min_requis`. C'est la première règle réelle à le faire.
 - Si la réserve utile du point est inconnue, la règle n'est pas évaluée : aucune ligne `completude` pour elle. Les autres règles du cycle le sont. La page le signale (requête `precision_commune`).
 
-**Journée exactement au seuil (décision du 11/12/2026, v2.2).** Le test du jour est **inclusif pour le gel** :
+**Journée exactement au seuil (décision du 11/12/2026, v2.2).** Le test du jour est inclusif pour le gel :
 un jour gèle si `t_min ≤ seuil_jour`, comparateur `<=` dans `regle_stade`. Une journée à −2,0 °C pour un seuil
 de −2 °C compte comme jour de gel. Raisons : on retient la lecture la plus prudente (règle de l'amorçage), et les
-sources donnent le seuil comme la température **à partir de laquelle** le dégât apparaît. Les valeurs sont comparées
+sources donnent le seuil comme la température à partir de laquelle le dégât apparaît. Les valeurs sont comparées
 en millièmes entiers (un −2,0 issu d'un calcul flottant compte aussi) ; une valeur manquante ne compte jamais.
 Vérifié par `jimmy_data/tests/test_seuil_jour.py` (dépôt data) : journée pile au seuil, juste au-dessus, juste
 en dessous, valeur manquante, année sans gel, et toutes les règles `FROID` du référentiel en `<=`.
@@ -169,7 +169,7 @@ Pour la chaleur, le comparateur reste celui de la source, écrit règle par règ
 
 ### 7.1 Tables de faits
 
-Toutes les clés partent de `id_point`. On passe à la commune par `rattachement_commune` (`code_insee`, `source_donnees`, `id_point`) : une commune a **un point par source**, et un fait n'est lu qu'avec le point de la source de sa simulation. `dim_commune` ne porte plus de point.
+Toutes les clés partent de `id_point`. On passe à la commune par `rattachement_commune` (`code_insee`, `source_donnees`, `id_point`) : une commune a un point par source, et un fait n'est lu qu'avec le point de la source de sa simulation. `dim_commune` ne porte plus de point.
 
 | Table | Grain (clé primaire) | Usage dans l'application |
 |---|---|---|
@@ -179,7 +179,7 @@ Toutes les clés partent de `id_point`. On passe à la commune par `rattachement
 | `completude` | point × culture × période × simulation × règle | Avertissements « données insuffisantes » |
 | `fact_resume_climat` | point × période × simulation | Résumé climatique (story 3.3) : jours de gel, jours chauds, cumul de pluie, en moyenne annuelle |
 
-Une **période** est une ligne de `dim_horizon` (colonne `id_horizon`) : 30, 10 ou 5 ans, avec son `type_periode` et son rôle (référence ou horizon). Une **simulation** est une ligne de `dim_modele` : source × modèle × scénario. `fact_stade` n'est garantie que pour les périodes de 30 ans. Pour les autres, le détail par stade passe par le module de calcul (E6). Le détail des colonnes est dans `sql/01_schema.sql`. Valeurs que DEV doit savoir interpréter :
+Une période est une ligne de `dim_horizon` (colonne `id_horizon`) : 30, 10 ou 5 ans, avec son `type_periode` et son rôle (référence ou horizon). Une simulation est une ligne de `dim_modele` : source × modèle × scénario. `fact_stade` n'est garantie que pour les périodes de 30 ans. Pour les autres, le détail par stade passe par le module de calcul (E6). Le détail des colonnes est dans `sql/01_schema.sql`. Valeurs que DEV doit savoir interpréter :
 
 | Champ | Valeurs | Affichage attendu |
 |---|---|---|
@@ -187,7 +187,7 @@ Une **période** est une ligne de `dim_horizon` (colonne `id_horizon`) : 30, 10 
 | `score_max`, `score` | 0 à 100 | Toujours avec la fourchette entre modèles, jamais seul |
 | `proba_reussite_max` | 0 à 1 | « récolte dans N saisons simulées sur M » |
 | `debut_fenetre_semis`, `fin_fenetre_semis` | Jour de l'année | Période (« fin septembre à mi-octobre »), jamais une date seule |
-| `date_semis_max` | Jour de l'année | **Jamais affichée seule** |
+| `date_semis_max` | Jour de l'année | Jamais affichée seule |
 | `debut_moyen`, `fin_moyen` (stade) | Jour de l'année | Période de l'année, avec la mention « projection, pas prévision » |
 
 **Garanties de DATA :**
@@ -202,7 +202,7 @@ Une **période** est une ligne de `dim_horizon` (colonne `id_horizon`) : 30, 10 
 | `v_verdict_commune` | `code_insee`, `id_culture`, `id_horizon`, `source_donnees`, `scenario`, `verdict`, `n_modeles`, `n_modeles_accord`, `score_min`, `score_max`, `fenetre_min_debut`, `fenetre_max_fin` | Carte et détail commune |
 | `v_verdict_departement` | `code_dept`, `id_culture`, `id_horizon`, `source_donnees`, `scenario`, `verdict`, `n_communes`, `part_communes` | Bilan départemental |
 
-Les vues ne portent que sur les simulations `dim_modele.retenu = true`, et lisent chaque commune par le point de **la source du modèle** (`rattachement_commune`). DEV ne recalcule jamais une synthèse entre modèles : il lit les vues. Une synthèse porte toujours sur **une source et un scénario** : DEV affiche les deux à côté du verdict, et ne présente jamais côte à côte deux scénarios sans les nommer.
+Les vues ne portent que sur les simulations `dim_modele.retenu = true`, et lisent chaque commune par le point de la source du modèle (`rattachement_commune`). DEV ne recalcule jamais une synthèse entre modèles : il lit les vues. Une synthèse porte toujours sur une source et un scénario : DEV affiche les deux à côté du verdict, et ne présente jamais côte à côte deux scénarios sans les nommer.
 
 ### 7.3 Badge de fiabilité
 
@@ -231,7 +231,7 @@ def evaluer(serie: pd.DataFrame, culture: Culture, annee_debut: int, annee_fin: 
 
 | Entrée / sortie | Format |
 |---|---|
-| `serie` | DataFrame aux colonnes `date, t_min, t_max, t_moy, precip` de E1, pour **une** simulation en **un** point |
+| `serie` | DataFrame aux colonnes `date, t_min, t_max, t_moy, precip` de E1, pour une simulation en un point |
 | `culture` | Objet construit à partir de E4 (culture, stades, règles) |
 | `params` | Contenu de la table `param_calcul` |
 | `profil` | Poids par famille de `profil_score` (1 par défaut) |

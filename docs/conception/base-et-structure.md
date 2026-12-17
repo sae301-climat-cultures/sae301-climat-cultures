@@ -8,11 +8,11 @@ Les définitions exactes (colonnes, contraintes) sont dans `sql/01_schema.sql` e
 
 ## 1. Les tables du schéma `flora`
 
-Le schéma est **en étoile** :
-- au centre, les **faits**, c'est-à-dire les résultats du moteur, calculés à l'avance ;
-- autour, les **dimensions**, qui décrivent ces faits (où, quand, quelle culture, quel modèle climatique).
+Le schéma est en étoile :
+- au centre, les faits, c'est-à-dire les résultats du moteur, calculés à l'avance ;
+- autour, les dimensions, qui décrivent ces faits (où, quand, quelle culture, quel modèle climatique).
 
-Le site ne fait que **lire** ces tables. Seules les tables des comptes (§1.6) sont écrites par l'application.
+Le site ne fait que lire ces tables. Seules les tables des comptes (§1.6) sont écrites par l'application.
 
 ### 1.1 Où : les lieux
 
@@ -26,7 +26,7 @@ Le site ne fait que **lire** ces tables. Seules les tables des comptes (§1.6) s
 
 | Table | Une ligne = | À quoi elle sert |
 |---|---|---|
-| `dim_horizon` | une période de lecture (ex. 2041-2070), sur 30, 10 ou 5 ans | Choix de la période dans les pages. Une période est marquée **référence** : c'est elle qui sert de point de comparaison pour montrer l'évolution. |
+| `dim_horizon` | une période de lecture (ex. 2041-2070), sur 30, 10 ou 5 ans | Choix de la période dans les pages. Une période est marquée référence : c'est elle qui sert de point de comparaison pour montrer l'évolution. |
 | `dim_modele` | une simulation = source × modèle climatique × scénario | Permet d'ajouter une source (DRIAS, NEX-GDDP…) ou un scénario sans toucher aux faits. Le champ « retenu » dit si le modèle vote dans le verdict. |
 
 ### 1.3 Quoi : le référentiel agronomique
@@ -37,19 +37,19 @@ Ces tables sont figées par le contrat d'interface v2.2. Elles sont remplies par
 |---|---|---|
 | `dim_culture` | une culture (blé tendre, maïs…) | Liste des cultures et page « culture ». |
 | `dim_stade` | un stade de développement d'une culture (levée, floraison…), avec ses codes BBCH et le cumul de degrés-jours pour l'atteindre | Déroulé des stades sur la fiche commune. Bornes du calcul phénologique. |
-| `regle_stade` | une règle de risque appliquée à un stade (ex. gel pendant la floraison) | Le cœur du référentiel : variable, seuil du jour et comparateur, agrégat sur le stade, marges risque / critique / létal, **source scientifique et relecteur** (obligatoires pour une règle réelle, la base refuse sinon). Affichée sur la page « sources ». |
+| `regle_stade` | une règle de risque appliquée à un stade (ex. gel pendant la floraison) | Le cœur du référentiel : variable, seuil du jour et comparateur, agrégat sur le stade, marges risque / critique / létal, source scientifique et relecteur (obligatoires pour une règle réelle, la base refuse sinon). Affichée sur la page « sources ». |
 | `profil_score` | une culture × une famille de stress → un poids | Sensibilité de la culture à chaque stress, pour le score. Lue par le moteur (dépôt data), pas par les pages. Elle reste en base pour que le score puisse être vérifié. |
 | `param_calcul` | un paramètre du moteur (clé, valeur, description) | Aucune constante cachée dans le code : les paramètres utilisés sont écrits en base. Lue par le moteur, pas par les pages. Même raison que ci-dessus. |
 
 ### 1.4 Les résultats du moteur (faits)
 
-Ils sont calculés à l'avance par `jimmy_data.precalcul` (dépôt data), puis chargés par `sql/20_charger_faits.sql`. Le **grain**, c'est-à-dire ce que représente une ligne, va du plus large au plus fin :
+Ils sont calculés à l'avance par `jimmy_data.precalcul` (dépôt data), puis chargés par `sql/20_charger_faits.sql`. Le grain, c'est-à-dire ce que représente une ligne, va du plus large au plus fin :
 
 | Table | Une ligne = | À quoi elle sert |
 |---|---|---|
 | `fact_indicateur` | point × culture × période × modèle | Le résumé : verdict (`VIABLE`, `A_RISQUE`, `NON_VIABLE`, `NON_EVALUABLE`), meilleur score, meilleure date de semis, fenêtre de semis, stade et règle bloquants, complétude. C'est ce qu'on voit en premier sur la fiche commune. |
 | `fact_semis` | … × une date de semis | Score et probabilité de réussite pour chaque date de semis testée. Sert à la courbe « quand semer ? ». |
-| `fact_stade` | … × une date de semis × un stade | Pour chaque stade : combien d'années l'atteignent, avec quel niveau de risque, à quelles dates. Sert au déroulé des stades. **C'est la plus grosse table (≈ 700 000 lignes pour l'Île-de-France et le Gers).** |
+| `fact_stade` | … × une date de semis × un stade | Pour chaque stade : combien d'années l'atteignent, avec quel niveau de risque, à quelles dates. Sert au déroulé des stades. C'est la plus grosse table (≈ 700 000 lignes pour l'Île-de-France et le Gers). |
 | `completude` | ligne de `fact_indicateur` × une règle | Part des jours avec des données utilisables pour chaque règle, et statut `CALCULABLE`, `AVEC_RESERVE` ou `INSUFFISANT`. Le site affiche ainsi la fiabilité du résultat au lieu de la cacher. |
 | `fact_resume_climat` | point × période × modèle | Repères climatiques simples : jours de gel, jours chauds, cumul de pluie (moyennes annuelles). |
 
@@ -57,9 +57,9 @@ Ils sont calculés à l'avance par `jimmy_data.precalcul` (dépôt data), puis c
 
 | Vue | À quoi elle sert |
 |---|---|
-| `v_verdict_commune` | Synthèse entre modèles climatiques. Le verdict retenu est le **médian** ; en cas d'égalité, c'est le moins favorable. Seuls les modèles retenus comptent. On ne mélange jamais deux sources ni deux scénarios. |
-| `mv_verdict_commune` | Copie **matérialisée** de la vue précédente : le résultat est stocké au lieu d'être recalculé à chaque page. Sans elle, une page de département prendrait plusieurs secondes. Elle est rafraîchie à chaque chargement de faits. Lue par la carte, la fiche commune et les départements. |
-| `v_verdict_departement` | Répartition des communes d'un département par verdict. On compte les communes, on ne fait **pas** de moyenne des scores. |
+| `v_verdict_commune` | Synthèse entre modèles climatiques. Le verdict retenu est le médian ; en cas d'égalité, c'est le moins favorable. Seuls les modèles retenus comptent. On ne mélange jamais deux sources ni deux scénarios. |
+| `mv_verdict_commune` | Copie matérialisée de la vue précédente : le résultat est stocké au lieu d'être recalculé à chaque page. Sans elle, une page de département prendrait plusieurs secondes. Elle est rafraîchie à chaque chargement de faits. Lue par la carte, la fiche commune et les départements. |
+| `v_verdict_departement` | Répartition des communes d'un département par verdict. On compte les communes, on ne fait pas de moyenne des scores. |
 
 ### 1.6 Les comptes (`sql/05_comptes.sql`)
 
@@ -81,7 +81,7 @@ Ce sont les seules tables écrites par l'application. Le détail RGPD est dans `
 
 ### 1.8 Ce qui prend de la place
 
-Le nombre de tables ne pèse rien. Ce qui compte, c'est le nombre de **lignes** dans `fact_stade` et `fact_semis`.
+Le nombre de tables ne pèse rien. Ce qui compte, c'est le nombre de lignes dans `fact_stade` et `fact_semis`.
 
 | Zone | Taille en base |
 |---|---|
@@ -108,10 +108,10 @@ sae301-climat-cultures/
 ├── sql/  scripts/  tests/  docs/
 ```
 
-**`app/` contient le code.** Ce n'est pas un simple script, c'est un **paquet** : il a une fonction `create_app()`, et non une application créée au chargement du fichier. On l'appelle avec la configuration voulue :
-- les **tests** appellent `create_app(TestConfig)` sur une base de test ;
-- le **développement** utilise la configuration par défaut ;
-- la **production** appelle `create_app(ProdConfig)`.
+**`app/` contient le code.** Ce n'est pas un simple script, c'est un paquet : il a une fonction `create_app()`, et non une application créée au chargement du fichier. On l'appelle avec la configuration voulue :
+- les tests appellent `create_app(TestConfig)` sur une base de test ;
+- le développement utilise la configuration par défaut ;
+- la production appelle `create_app(ProdConfig)`.
 
 C'est l'organisation recommandée par Flask (*application factory*, avec des *blueprints* pour les pages).
 

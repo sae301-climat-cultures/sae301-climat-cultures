@@ -32,45 +32,69 @@ PARTIES = [  # (fichier, titre de la partie)
 SORTIE = DOSSIER / "docConception_sae301_FA2.md"
 
 
-def ancre(titre: str) -> str:
-    return "partie-" + str([f for f, _ in PARTIES].index(titre) + 1)
+def ancre(fichier: str) -> str:
+    """Ancre de la partie qui reprend ce fichier : « partie-3 » pour le 3e fichier de PARTIES."""
+    for numero, (nom, _titre) in enumerate(PARTIES, 1):
+        if nom == fichier:
+            return "partie-" + str(numero)
+    raise ValueError("Fichier absent de PARTIES : " + fichier)
+
+
+def _noms_fichiers() -> set:
+    noms = set()
+    for nom, _titre in PARTIES:
+        noms.add(nom)
+    return noms
+
+
+def _corriger_lien(m) -> str:
+    """Un lien vers un autre fichier assemblé devient un lien vers sa partie ; les autres liens ne changent pas."""
+    if m.group(1) in _noms_fichiers():
+        return "](#" + ancre(m.group(1)) + ")"
+    return m.group(0)
 
 
 def partie(i: int, fichier: str, titre: str) -> str:
+    """Texte d'une partie : le titre du fichier est remplacé par « i. titre » et ses sous-titres descendent d'un niveau."""
     texte = (DOSSIER / fichier).read_text(encoding="utf-8")
-    lignes, dans_code = [], False
-    for l in texte.splitlines():
-        if l.startswith("```"):
+    lignes = []
+    dans_code = False
+    for ligne in texte.splitlines():
+        if ligne.startswith("```"):
             dans_code = not dans_code
-        if not dans_code and re.match(r"^# ", l):
-            continue                                   # le titre du document est remplacé par celui de la partie
-        if not dans_code and re.match(r"^#{2,5} ", l):
-            l = "#" + l
-        lignes.append(l)
+        if not dans_code and re.match(r"^# ", ligne):
+            continue
+        if not dans_code and re.match(r"^#{2,5} ", ligne):
+            ligne = "#" + ligne
+        lignes.append(ligne)
     corps = "\n".join(lignes).strip("\n")
-    noms = {f for f, _ in PARTIES}
-    corps = re.sub(r"\]\(([\w.-]+\.md)(#[^)]*)?\)",
-                   lambda m: f"](#{ancre(m.group(1))})" if m.group(1) in noms else m.group(0), corps)
+    corps = re.sub(r"\]\(([\w.-]+\.md)(#[^)]*)?\)", _corriger_lien, corps)
     return f'<a id="partie-{i}"></a>\n\n# {i}. {titre}\n\n*Source : `docs/conception/{fichier}`*\n\n{corps}\n'
 
 
 def main() -> None:
+    """Écrit docConception_sae301_FA2.md : un en-tête, le sommaire, puis chaque partie."""
     try:
-        version = subprocess.run(["git", "-C", str(DOSSIER), "log", "-1", "--format=%h"], capture_output=True,
-                                 text=True).stdout.strip()
+        resultat = subprocess.run(["git", "-C", str(DOSSIER), "log", "-1", "--format=%h"], capture_output=True,
+                                  text=True)
+        version = resultat.stdout.strip()
     except OSError:
         version = "?"
-    tete = [f"# Document de conception · FLORA2050 · SAÉ 3.01 · Groupe FA2 · Jalon J2",
+    tete = ["# Document de conception · FLORA2050 · SAÉ 3.01 · Groupe FA2 · Jalon J2",
             "",
             f"> Assemblé le {date.today():%d/%m/%Y} depuis le commit `{version}` par `scripts/assembler_conception.py`.",
             "> Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.",
             "",
             "## Sommaire",
             ""]
-    tete += [f"{i}. [{t}](#partie-{i})" for i, (_, t) in enumerate(PARTIES, 1)]
-    corps = [partie(i, f, t) for i, (f, t) in enumerate(PARTIES, 1)]
-    SORTIE.write_text("\n".join(tete) + "\n\n---\n\n" + "\n---\n\n".join(corps), encoding="utf-8", newline="\n")
-    print(f"{SORTIE} : {sum(1 for _ in SORTIE.open(encoding='utf-8'))} lignes")
+    parties = []
+    for numero, (fichier, titre) in enumerate(PARTIES, 1):
+        tete.append(f"{numero}. [{titre}](#partie-{numero})")
+        parties.append(partie(numero, fichier, titre))
+    SORTIE.write_text("\n".join(tete) + "\n\n---\n\n" + "\n---\n\n".join(parties), encoding="utf-8", newline="\n")
+
+    nb_lignes = len(SORTIE.read_text(encoding="utf-8").splitlines())
+    print(f"{SORTIE} : {nb_lignes} lignes")
 
 
 if __name__ == "__main__":

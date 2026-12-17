@@ -1,4 +1,4 @@
-# Client de l'API Jimmy-Data — conception
+# Client de l'API Jimmy-Data : conception
 
 > SAÉ 3.01 · Groupe FA2 · J2 · 20/11/2026, refait le 16/12/2026 · Pôle DEV
 > Le site ne parle qu'à notre API Jimmy-Data (`architecture.md` §3.4), jamais à Open-Meteo ni à DRIAS. Au MVP, le client sert au chargement de la base ; au projet complet, il sert aussi aux pages.
@@ -22,13 +22,13 @@ Adresse de base : variable d'environnement `JIMMY_DATA_URL`. Toutes les requête
 
 | Route | Paramètres | Réponse | Niveau |
 |---|---|---|---|
-| `/sante` | — | `{"statut": "ok", "simulations": n}` | MVP |
-| `/simulations` | — | Liste source × modèle × scénario | MVP |
+| `/sante` | | `{"statut": "ok", "simulations": n}` | MVP |
+| `/simulations` | | Liste source × modèle × scénario | MVP |
 | `/points` | `source` | Points de grille et rattachement des communes (E2) | MVP |
 | `/communes` | `source`, `departement` | Rattachement commune → point (E2), CSV ou JSON | MVP, fait |
-| `/v1/climate` | **Les paramètres d'Open-Meteo** : `latitude`, `longitude`, `start_date`, `end_date`, `models`, `daily` ; en plus `source` et `scenario` (obligatoire pour DRIAS) | **La réponse d'Open-Meteo** (`daily.time` et une liste par variable), servie depuis nos fichiers, sans quota ; en plus `id_point`, `distance_km` | MVP, fait |
+| `/v1/climate` | Les paramètres d'Open-Meteo : `latitude`, `longitude`, `start_date`, `end_date`, `models`, `daily` ; en plus `source` et `scenario` (obligatoire pour DRIAS) | La réponse d'Open-Meteo (`daily.time` et une liste par variable), servie depuis nos fichiers, sans quota ; en plus `id_point`, `distance_km` | MVP, fait |
 | `/bilans` | `source`, `modele`, `scenario`, `format=csv` | Bilan de complétude (E3) | MVP |
-| `/faits` | — | Simulations précalculées : source, scénario, tables, modèles | MVP, fait |
+| `/faits` | | Simulations précalculées : source, scénario, tables, modèles | MVP, fait |
 | `/faits/<table>` | `source`, `scenario`, `departement` ou `id_point`, et au choix `culture`, `modele`, `horizon` | Résultats précalculés d'une table (`fact_indicateur`, `fact_semis`, `fact_stade`, `fact_resume_climat`, `completude`), CSV tel qu'écrit par le précalcul ; en-tête `X-Lignes` | MVP, fait |
 | `/series` | `source`, `modele`, `scenario`, `id_point`, `debut` et `fin` (dates `AAAA-MM-JJ`), `format=json` | Lignes E1 ; un modèle par appel | Projet complet |
 | `/evaluation` | `source`, `scenario`, `id_point`, `culture`, `debut`, `fin` (années) | Verdict et courbe de semis par modèle (contrat §8 bis) | Projet complet |
@@ -39,7 +39,7 @@ Adresse de base : variable d'environnement `JIMMY_DATA_URL`. Toutes les requête
 1. `/sante`, puis `/simulations` : la simulation demandée existe.
 2. `/communes` : communes et points de la zone (E2), importés par `importer_e2.py`.
 3. `/bilans` et `/faits/<table>` pour chaque simulation : Open-Meteo HighResMIP, DRIAS RCP 4.5, DRIAS RCP 8.5.
-4. Tout est écrit dans un dossier de travail, vérifié (en-têtes, nombre de lignes, une seule source par fichier), puis chargé **en une transaction**. Une erreur avant la fin ne change rien à la base en ligne.
+4. Tout est écrit dans un dossier de travail, vérifié (en-têtes, nombre de lignes, une seule source par fichier), puis chargé en une transaction. Une erreur avant la fin ne change rien à la base en ligne.
 5. Le résumé donne le nombre de lignes par table et la taille de la base, à comparer à 1 Go.
 
 ## 4. Erreurs
