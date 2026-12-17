@@ -1,6 +1,6 @@
 # Document de conception · FLORA2050 · SAÉ 3.01 · Groupe FA2 · Jalon J2
 
-> Assemblé le 17/12/2026 depuis le commit `ac5be76` par `scripts/assembler_conception.py`.
+> Assemblé le 17/12/2026 depuis le commit `1fc06c0` par `scripts/assembler_conception.py`.
 > Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.
 
 ## Sommaire
@@ -611,7 +611,7 @@ Restent l'écart entre une maille et une parcelle (bas-fonds, combes), et les nu
 
 | Version | Date | Changements | Tag |
 |---|---|---|---|
-| 2.3 (proposée) | 16/12/2026 | Nouvel échange **E7** : l'API Jimmy-Data (§8 bis). Au MVP, E2, E3 et les résultats précalculés passent par elle (route `/faits`) ; la réponse de `/evaluation` est fixée pour le projet complet. DRIAS (RCP 4.5, RCP 8.5) entre dans le MVP, à côté d'Open-Meteo, sans mélange. À valider par les deux pôles, puis tag `contrat-v2.3` | — |
+| 2.3 (proposée) | 16/12/2026 | Nouvel échange **E7** : l'API Jimmy-Data (§8 bis). Au MVP, E2, E3 et les résultats précalculés passent par elle (route `/faits`) ; la réponse de `/evaluation` est fixée pour le projet complet. DRIAS (RCP 4.5, RCP 8.5) entre dans le MVP, à côté d'Open-Meteo, sans mélange. **Plage livrée** (§3) : les semis sont testés toute l'année, une période prend les semis du 1er janvier `a` au 31 décembre `b`, et un cycle qui ne finit pas avant la fin de la série ne compte pas (17/12). À valider par les deux pôles, puis tag `contrat-v2.3` | — |
 | **2.2** | 11/12/2026 | Agrégat `satisfaction_eau` et `sens = min_requis` (proposés le 04/12, §6) ; **gel inclusif** : un jour gèle si `t_min ≤ seuil` (§6) ; **échantillon E1 de référence** et test automatique (§3) ; exemples corrigés avec le vrai point de Melun (`P_48.50_2.70`) | `contrat-v2.2` |
 | figée | 04/12/2026 | `NON_BOUCLE`, jours manquants, égalité de fenêtres, `fact_resume_climat`, rechargement par simulation | `contrat-v1` |
 | proposition v2 | 20/11/2026 | Première rédaction commune DEV / DATA | — |
@@ -678,7 +678,7 @@ Les trois premières lignes de l'échantillon de référence. Une valeur absente
 nombres, une ligne par jour, série continue) et y calcule des jours de gel comme le ferait DATA : si l'échantillon
 et le contrat divergent, la CI échoue.
 
-**Plage livrée.** Si la plus ancienne période commence à la campagne `a` et la plus récente finit à la campagne `b`, la série couvre du `a-1-07-01` au `b-12-31`. Le 1er juillet de l'année précédente permet de couvrir les semis d'automne. Avec les périodes actuelles, cela donne du 1990-07-01 au 2050-12-31.
+**Plage livrée (v2.3).** Les semis sont testés sur toute l'année, et une campagne est l'année du semis (`noteConception.md` §5.3). Si la plus ancienne période commence à la campagne `a` et la plus récente finit à la campagne `b`, la série couvre du `a-01-01` au `b-12-31`, **prolongée de 400 jours** (la plus longue durée de cycle permise, `duree_max_cycle ≤ 400`) quand la source va jusque-là. Un cycle qui n'a pas fini quand la série s'arrête est **hors calcul** : il ne compte ni comme réussite ni comme échec, et il n'entre pas dans la complétude. Avec les périodes actuelles : du 1991-01-01 au 2050-12-31 pour Open-Meteo, qui s'arrête là (les semis tardifs de 2050 sont donc hors calcul), et du 1991-01-01 au 2052-02-04 pour DRIAS et NEX-GDDP, qui vont jusqu'en 2100. *Avant la v2.3 : du `a-1-07-01` au `b-12-31`, le 1er juillet de l'année précédente couvrant les semis d'automne.*
 
 **Toutes les sources au même format.** Que la donnée vienne d'Open-Meteo, de DRIAS ou de NEX-GDDP, DEV la convertit en °C et en mm/jour, au format ci-dessus. Le champ `source` dit d'où elle vient.
 
