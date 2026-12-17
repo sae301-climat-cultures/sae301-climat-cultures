@@ -71,7 +71,7 @@ quand ils diffèrent.
 
 | N° | Décision | Où c'est écrit |
 |---|---|---|
-| **E6** | **MVP** : le blé dans le 77 (507 communes) ; Open-Meteo et DRIAS (RCP 4.5, RCP 8.5), jamais mélangés ; tout le site sur AlwaysData avec une base compacte, sans aucune série ; la carte garde la forme de la France, seul le 77 y a des résultats ; l'API Jimmy-Data (ex-FLORA-Data) reste sur le poste de l'équipe ou une machine cloud, pour le précalcul, et n'est appelée que par la commande de chargement. **Projet complet** : la France métropolitaine et les 10 cultures du référentiel, NEX-GDDP ; base et API dans le cloud, site toujours sur AlwaysData ; pages qui appellent l'API (période libre, saison simulée). Décidée du 14 au 16/12/2026. Modifie C5, C9, C11, D5 et C13. | [`architecture.md` §0](architecture.md), `clientApi.md` |
+| **E6** | **MVP** : le blé dans le 77 (507 communes) ; Open-Meteo et DRIAS (RCP 4.5, RCP 8.5), jamais mélangés ; tout le site sur AlwaysData avec une base compacte, sans aucune série ; la carte garde la forme de la France, seul le 77 y a des résultats ; l'API Jimmy-Data (ex-FLORA-Data) reste sur le poste de l'équipe ou une machine cloud, pour le précalcul, et n'est appelée que par la commande de chargement. **Projet complet** : la France métropolitaine et les 10 cultures du référentiel, toutes les sources et tous leurs modèles (Open-Meteo, DRIAS, NEX-GDDP) ; base et API dans le cloud, site toujours sur AlwaysData ; pages qui appellent l'API (période libre, saison simulée). Décidée du 14 au 16/12/2026. Modifie C5, C9, C11, D5 et C13. | [`architecture.md` §0](architecture.md), `clientApi.md` |
 
 ## 1 ter. Ce qui est fait au 04/12/2026 (fin de journée)
 
@@ -183,7 +183,7 @@ Trouvés en écrivant les résultats attendus de T20. Chaque convention est **ap
 | **T19** Scoring et calibration | 🟠 | R5 (non concluant), R6 |
 | **T20** Jeu de tests du moteur | ✅ | Jeu T20 + moteur vectorisé ; A1 à A11 tous couverts (A7, A8 ajoutés le 04/12) |
 | **T21** RGPD | 🟠 | Comptes faits et testés (`rgpd.md` §11) ; mot de passe selon la CNIL ; tableau à côté de la carte. Manquent : responsable de traitement, journaux d'AlwaysData, envoi d'e-mail |
-| **T22 / T30** Maquettes | 🔴 | Écrans E01 à E03 dans Figma |
+| **T22 / T30** Maquettes | ✅ | Écrans en HTML (PR #101) et dans Figma, tous les écrans faits (17/12/2026) |
 | **T23** Document de conception | 🟠 | Assemblé (`docConception_sae301_FA2.md`, par `scripts/assembler_conception.py` : architecture, note, contrat, RGPD, sources ; annexes client API, avancement, points ouverts). PDF possible avec Calibre. Reste : relecture d'équipe (T25), maquettes (T22) |
 | **T24** Journal IA | 🔴 | Chacun le sien, gabarit de l'énoncé §7.2 |
 | **T25** Relecture croisée | 🔴 | Après T23 |

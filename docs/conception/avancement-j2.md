@@ -140,6 +140,6 @@ Bug trouvé ainsi et corrigé sur `dev` (`b397d83`) : l'encadré « Moins préci
 | — | Seuils d'eau du blé et du maïs | DATA | aucun seuil trouvé ; la page le signale |
 | — | Envoi d'e-mail (réinitialisation, prévenance de purge) | — | non branché |
 | — | Fusion de `feat/pipeline-donnees-reelles` dans `main` (dépôt data) | Lord | **faite** le 09/12 (`00817b9`, poussée sur Forgejo) |
-| T22, T25 | Maquettes Figma ; relecture croisée du document de conception assemblé | équipe | à faire |
+| T22, T25 | Maquettes Figma ; relecture croisée du document de conception assemblé | équipe | **fait** : maquettes HTML (PR #101) ; Figma, tous les écrans faits (AG7, 17/12/2026) ; relecture croisée le 11/12/2026 |
 | — | Branche `feature/j2-backlog` (backlog de l'équipe, scripts d'issues GitHub) non fusionnée dans `dev` | équipe | pas touchée |
 | — | Pousser `dev` sur le GitHub de l'équipe (D20 : seulement sur demande) | Lord | pas demandé |

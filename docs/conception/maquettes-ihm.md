@@ -68,7 +68,7 @@ Les écrans sont ceux du site en ligne. Pour le MVP (`architecture.md` §0) :
 - toutes les données affichées viennent de la base : aucune page n'appelle l'API Jimmy-Data ;
 - pied de page et E05 : « Données climatiques : Open-Meteo.com, à partir du programme CMIP6, servies par notre API Jimmy-Data ». La mention d'Open-Meteo est l'attribution exigée par sa licence (CC BY 4.0) : elle reste. Quand DRIAS est affiché, sa mention s'ajoute : « DRIAS, données Météo-France, CERFACS, IPSL ».
 
-Projet complet : choix de la culture parmi les 10 du référentiel, toute la France (tous les départements de la carte actifs), NEX-GDDP en plus ; sur E03, la courbe climatique de la commune, la période libre et la saison simulée jour par jour, servies en direct par l'API Jimmy-Data (avec un message si elle ne répond pas).
+Projet complet : choix de la culture parmi les 10 du référentiel, toute la France (tous les départements de la carte actifs), toutes les sources et tous leurs modèles (NEX-GDDP en plus) ; sur E03, la courbe climatique de la commune, la période libre et la saison simulée jour par jour, servies en direct par l'API Jimmy-Data (avec un message si elle ne répond pas).
 
 ## 7. Évolutions après le J2
 

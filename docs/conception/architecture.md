@@ -6,13 +6,13 @@
 
 ## 0. Le MVP et le projet complet
 
-Le périmètre est fixé en deux paliers. **Palier 1, le MVP** : le blé dans le 77. **Palier 2, le projet complet** : la France métropolitaine et les 10 cultures dont nous avons commencé à recenser les seuils. Le code est le même aux deux paliers. Ce qui change, c'est le volume de données, leur hébergement, et ce que le site demande en direct.
+Le périmètre est fixé en deux paliers. **Palier 1, le MVP** : le blé dans le 77. **Palier 2, le projet complet** : la France métropolitaine et les 10 cultures dont nous avons commencé à recenser les seuils. **Sources** : au MVP, on ne prend que les sources dont une fonctionnalité du MVP a besoin (Open-Meteo pour le verdict, DRIAS pour le choix du scénario) ; au projet complet, toutes les sources et tous leurs modèles utilisables : Open-Meteo (7 modèles), DRIAS (tous les couples de modèles du portail, RCP 4.5 et RCP 8.5) et NEX-GDDP (les 32 modèles sur 35 qui ont T min et T max, SSP2-4.5 et SSP5-8.5). Le code est le même aux deux paliers. Ce qui change, c'est le volume de données, leur hébergement, et ce que le site demande en direct.
 
 | | MVP | Projet complet |
 |---|---|---|
 | Territoire | Le 77 : 507 communes, rattachées à 89 points Open-Meteo et 108 points DRIAS. La carte garde déjà la forme de la France : seul le 77 a des résultats, les autres départements sont affichés « pas encore calculé » | France métropolitaine : 34 746 communes |
 | Cultures | Blé tendre d'hiver | Les 10 cultures du référentiel (`docs/data/seuils-toutes-cultures/`) : blé tendre d'hiver, maïs grain, tournesol (déjà calculés), orge d'hiver, colza d'hiver, betterave sucrière, pomme de terre, soja, vigne (raisin de cuve) et olivier. Une culture n'est publiée que quand ses seuils sont relus |
-| Données climatiques | **Open-Meteo** : 7 modèles, scénario HighResMIP (proche du RCP 8.5). **DRIAS** : 1 modèle (CNRM-CM5 descendu par ALADIN63), corrigé sur les observations françaises, scénarios RCP 4.5 et RCP 8.5. Les deux sources ne sont jamais mélangées. | En plus : NEX-GDDP (30 modèles, SSP2-4.5 et SSP5-8.5) |
+| Données climatiques | **Open-Meteo** : 7 modèles, scénario HighResMIP (proche du RCP 8.5). **DRIAS** : 1 modèle (CNRM-CM5 descendu par ALADIN63), corrigé sur les observations françaises, scénarios RCP 4.5 et RCP 8.5. Les deux sources ne sont jamais mélangées. | Toutes les sources et tous leurs modèles utilisables : Open-Meteo (7 modèles), DRIAS (tous les couples de modèles du portail, RCP 4.5 et RCP 8.5) et NEX-GDDP (les 32 modèles sur 35 qui ont T min et T max, SSP2-4.5 et SSP5-8.5) |
 | Périodes | 30 et 10 ans, précalculées | En plus : 5 ans, période libre, évolution année par année, saison simulée jour par jour |
 | Site Flask | AlwaysData, offre gratuite | AlwaysData, inchangé |
 | Base PostgreSQL | AlwaysData, **version compacte** : seulement les résultats précalculés dont les pages ont besoin, sans aucune série | Cloud gratuit (région de l'Union européenne), France entière. Le site ne change que `DATABASE_URL`. |

@@ -11,7 +11,7 @@ Un seul module, `app/services/jimmy_data_client.py`, utilisé à deux niveaux :
 |---|---|---|
 | Qui l'utilise | La commande de chargement (`scripts/charger_depuis_jimmy_data.py`), lancée par l'équipe ou par le workflow de chargement | En plus, les pages du site |
 | Ce qu'il demande | Les communes et leurs points (`/communes`), les bilans de complétude (`/bilans`), les résultats précalculés (`/faits/<table>`) ; des séries au besoin (`/v1/climate`) | En plus : séries d'une commune (`/series`), période libre (`/evaluation`), saison simulée (`/cycle`) |
-| Sources | Open-Meteo (HighResMIP) et DRIAS (RCP 4.5, RCP 8.5), une simulation par appel | En plus, NEX-GDDP |
+| Sources | Open-Meteo (HighResMIP) et DRIAS (RCP 4.5, RCP 8.5), une simulation par appel | Toutes les sources et tous leurs modèles utilisables : Open-Meteo, DRIAS (tous les couples du portail) et NEX-GDDP |
 | Où est l'API | Poste de l'équipe, ou machine cloud | Cloud, à côté de la base |
 
 Au MVP, aucune page n'appelle le client : le site lit tout dans PostgreSQL.
