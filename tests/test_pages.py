@@ -52,9 +52,20 @@ REPONSES = {
 @pytest.fixture
 def client(monkeypatch):
     def lire(nom, **params):
-        return [dict(x) for x in REPONSES[nom]]
+        """Remplace la base : renvoie une copie des lignes prévues dans REPONSES."""
+        lignes = []
+        for ligne in REPONSES[nom]:
+            lignes.append(dict(ligne))
+        return lignes
+
+    def un(nom, **params):
+        lignes = lire(nom, **params)
+        if lignes:
+            return lignes[0]
+        return None
+
     monkeypatch.setattr(routes, "lire", lire)
-    monkeypatch.setattr(routes, "un", lambda nom, **p: (lire(nom, **p) or [None])[0])
+    monkeypatch.setattr(routes, "un", un)
     app = create_app(Config)
     app.config["TESTING"] = True
     return app.test_client()
@@ -101,7 +112,7 @@ def test_fenetre_et_fourchette():
     assert affichage.fenetre(274, 302) == "de début octobre à fin octobre"
     assert affichage.fenetre(280, 283) == "début octobre"
     assert affichage.fourchette(55.4, 88.2, " / 100") == "55 à 88 / 100"
-    assert affichage.fourchette(None, None) == "—"
+    assert affichage.fourchette(None, None) == "-"
 
 
 def test_requetes_appelees_existent():
@@ -115,8 +126,12 @@ def test_requetes_appelees_existent():
 
 
 def test_graduations_sans_doublon():
-    pts = [{"jour_semis": j, "score_median": 50, "score_min": 40, "score_max": 60} for j in range(105, 136, 7)]
-    textes = [g["texte"] for g in affichage.courbe_svg(pts)["graduations"]]
+    pts = []
+    for jour in range(105, 136, 7):
+        pts.append({"jour_semis": jour, "score_median": 50, "score_min": 40, "score_max": 60})
+    textes = []
+    for graduation in affichage.courbe_svg(pts)["graduations"]:
+        textes.append(graduation["texte"])
     assert len(textes) == len(set(textes))
 
 
@@ -130,9 +145,15 @@ def test_avertissement_eau_manquante(client):
 def test_pas_d_avertissement_si_eau_evaluee(client, monkeypatch):
     """Tournesol : règle d'eau présente, pas d'encadré « Moins précis » (bug du 04/12 : macro et variable homonymes)."""
     from app.blueprints.main import routes
-    un = routes.un
-    monkeypatch.setattr(routes, "un", lambda nom, **p: {"eau": True, "froid": True, "chaleur": True}
-                        if nom == "precision_culture" else un(nom, **p))
+    un_normal = routes.un
+
+    def un(nom, **params):
+        # Seule la précision de la culture change : elle a une règle d'eau.
+        if nom == "precision_culture":
+            return {"eau": True, "froid": True, "chaleur": True}
+        return un_normal(nom, **params)
+
+    monkeypatch.setattr(routes, "un", un)
     r = client.get("/culture/1")
     assert "Moins précis" not in r.text and "bilan hydrique simplifié" in r.text
 
@@ -140,10 +161,16 @@ def test_pas_d_avertissement_si_eau_evaluee(client, monkeypatch):
 def test_eau_non_evaluee_faute_de_reserve_utile(client, monkeypatch):
     """C7 : culture avec règle d'eau, mais réserve utile inconnue au point (Corse) : la page le dit."""
     from app.blueprints.main import routes
-    un = routes.un
+    un_normal = routes.un
     faux = {"precision_culture": {"eau": True, "froid": True, "chaleur": True},
             "precision_commune": {"distance_km": 9.4, "eau_evaluee": False}}
-    monkeypatch.setattr(routes, "un", lambda nom, **p: faux.get(nom) or un(nom, **p))
+
+    def un(nom, **params):
+        if nom in faux:
+            return faux[nom]
+        return un_normal(nom, **params)
+
+    monkeypatch.setattr(routes, "un", un)
     r = client.get("/commune/77288?culture=1&horizon=6")
     assert "réserve en eau du sol est inconnue" in r.text and "9.4 km" in r.text
 

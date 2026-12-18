@@ -1,22 +1,22 @@
-# Architecture applicative — FLORA2050
+# Architecture applicative : FLORA2050
 
 > SAÉ 3.01 · Groupe FA2 · J2 · 20/11/2026
-> Décrite en deux paliers, fixés : **palier 1, le MVP** (§0, livré au J3 : le blé dans le 77) et **palier 2, le projet complet** (la France et les 10 cultures du référentiel).
+> Décrite en deux paliers, fixés : palier 1, le MVP (§0, livré au J3 : le blé dans le 77) et palier 2, le projet complet (la France et les 10 cultures du référentiel).
 > Reprend l'architecture du document d'analyse du J1 et l'adapte au modèle phénologique (`contratInterface.md`, `noteConception.md`).
 
 ## 0. Le MVP et le projet complet
 
-Le périmètre est fixé en deux paliers. **Palier 1, le MVP** : le blé dans le 77. **Palier 2, le projet complet** : la France métropolitaine et les 10 cultures dont nous avons commencé à recenser les seuils. **Sources** : au MVP, on ne prend que les sources dont une fonctionnalité du MVP a besoin (Open-Meteo pour le verdict, DRIAS pour le choix du scénario) ; au projet complet, toutes les sources et tous leurs modèles utilisables : Open-Meteo (7 modèles), DRIAS (tous les couples de modèles du portail, RCP 4.5 et RCP 8.5) et NEX-GDDP (les 32 modèles sur 35 qui ont T min et T max, SSP2-4.5 et SSP5-8.5). Le code est le même aux deux paliers. Ce qui change, c'est le volume de données, leur hébergement, et ce que le site demande en direct.
+Le périmètre est fixé en deux paliers. Palier 1, le MVP : le blé dans le 77. Palier 2, le projet complet : la France métropolitaine et les 10 cultures dont nous avons commencé à recenser les seuils. Sources : au MVP, on ne prend que les sources dont une fonctionnalité du MVP a besoin (Open-Meteo pour le verdict, DRIAS pour le choix du scénario) ; au projet complet, toutes les sources et tous leurs modèles utilisables : Open-Meteo (7 modèles), DRIAS (tous les couples de modèles du portail, RCP 4.5 et RCP 8.5) et NEX-GDDP (les 32 modèles sur 35 qui ont T min et T max, SSP2-4.5 et SSP5-8.5). Le code est le même aux deux paliers. Ce qui change, c'est le volume de données, leur hébergement, et ce que le site demande en direct.
 
 | | MVP | Projet complet |
 |---|---|---|
 | Territoire | Le 77 : 507 communes, rattachées à 89 points Open-Meteo et 108 points DRIAS. La carte garde déjà la forme de la France : seul le 77 a des résultats, les autres départements sont affichés « pas encore calculé » | France métropolitaine : 34 746 communes |
 | Cultures | Blé tendre d'hiver | Les 10 cultures du référentiel (`docs/data/seuils-toutes-cultures/`) : blé tendre d'hiver, maïs grain, tournesol (déjà calculés), orge d'hiver, colza d'hiver, betterave sucrière, pomme de terre, soja, vigne (raisin de cuve) et olivier. Une culture n'est publiée que quand ses seuils sont relus |
-| Données climatiques | **Open-Meteo** : 7 modèles, scénario HighResMIP (proche du RCP 8.5). **DRIAS** : 1 modèle (CNRM-CM5 descendu par ALADIN63), corrigé sur les observations françaises, scénarios RCP 4.5 et RCP 8.5. Les deux sources ne sont jamais mélangées. | Toutes les sources et tous leurs modèles utilisables : Open-Meteo (7 modèles), DRIAS (tous les couples de modèles du portail, RCP 4.5 et RCP 8.5) et NEX-GDDP (les 32 modèles sur 35 qui ont T min et T max, SSP2-4.5 et SSP5-8.5) |
+| Données climatiques | Open-Meteo : 7 modèles, scénario HighResMIP (proche du RCP 8.5). DRIAS : 1 modèle (CNRM-CM5 descendu par ALADIN63), corrigé sur les observations françaises, scénarios RCP 4.5 et RCP 8.5. Les deux sources ne sont jamais mélangées. | Toutes les sources et tous leurs modèles utilisables : Open-Meteo (7 modèles), DRIAS (tous les couples de modèles du portail, RCP 4.5 et RCP 8.5) et NEX-GDDP (les 32 modèles sur 35 qui ont T min et T max, SSP2-4.5 et SSP5-8.5) |
 | Périodes | 30 et 10 ans, précalculées | En plus : 5 ans, période libre, évolution année par année, saison simulée jour par jour |
 | Site Flask | AlwaysData, offre gratuite | AlwaysData, inchangé |
-| Base PostgreSQL | AlwaysData, **version compacte** : seulement les résultats précalculés dont les pages ont besoin, sans aucune série | Cloud gratuit (région de l'Union européenne), France entière. Le site ne change que `DATABASE_URL`. |
-| API Jimmy-Data | Sur le poste de l'équipe, ou sur une machine dans le cloud. Elle ne sert qu'au précalcul : **le site ne l'appelle jamais**. | Dans le cloud, à côté de la base. Le site l'appelle pour ce qui ne peut pas être précalculé. |
+| Base PostgreSQL | AlwaysData, version compacte : seulement les résultats précalculés dont les pages ont besoin, sans aucune série | Cloud gratuit (région de l'Union européenne), France entière. Le site ne change que `DATABASE_URL`. |
+| API Jimmy-Data | Sur le poste de l'équipe, ou sur une machine dans le cloud. Elle ne sert qu'au précalcul : le site ne l'appelle jamais. | Dans le cloud, à côté de la base. Le site l'appelle pour ce qui ne peut pas être précalculé. |
 | Client API (§3.4) | Commande de chargement : elle demande à Jimmy-Data les résultats précalculés et les communes, puis charge la base | En plus, des appels en direct depuis les pages : séries, période libre, saison simulée |
 | Taille de la base | Quelques dizaines de Mo (estimé) | 3,9 Go avec 3 cultures et Open-Meteo seul (mesuré) ; environ 10 Go avec 10 cultures (estimé) |
 
@@ -59,19 +59,19 @@ flowchart LR
 ```
 
 Trois chaînes au MVP :
-- **Préparation**, dans Jimmy-Data : téléchargement des séries (une seule fois), simulation des cycles, résultats précalculés. C'est la seule chaîne qui consomme du quota Open-Meteo.
-- **Chargement** : le client demande à Jimmy-Data les résultats d'une zone, d'une culture et d'une source, puis les charge dans PostgreSQL (`sql/20_charger_faits.sql`). Il est lancé par l'équipe ou par le workflow de chargement.
-- **Consultation** : Flask lit la base et rend les pages. Aucun appel externe, aucun calcul pendant la navigation.
+- Préparation, dans Jimmy-Data : téléchargement des séries (une seule fois), simulation des cycles, résultats précalculés. C'est la seule chaîne qui consomme du quota Open-Meteo.
+- Chargement : le client demande à Jimmy-Data les résultats d'une zone, d'une culture et d'une source, puis les charge dans PostgreSQL (`sql/20_charger_faits.sql`). Il est lancé par l'équipe ou par le workflow de chargement.
+- Consultation : Flask lit la base et rend les pages. Aucun appel externe, aucun calcul pendant la navigation.
 
-Au projet complet, s'ajoute une quatrième chaîne, **direct** : les pages demandent à Jimmy-Data, dans le cloud, ce qui dépend d'un choix libre (période libre, saison simulée).
+Au projet complet, s'ajoute une quatrième chaîne, direct : les pages demandent à Jimmy-Data, dans le cloud, ce qui dépend d'un choix libre (période libre, saison simulée).
 
 ## 2. Choix techniques (repris du J1)
 
 | Couche | Choix | Justification |
 |---|---|---|
 | Back | Python 3 + Flask | Léger, compatible avec les 256 Mo de RAM d'AlwaysData. Kit de démarrage du prof. Même langage que le moteur DATA : intégration sans traduction. |
-| Base | PostgreSQL, schéma en étoile, 6 périodes précalculées | MVP : version compacte du 77 (résultats seulement), dans l'offre gratuite d'AlwaysData (**1 Go**, fichiers et base). Projet complet : la France (3,9 Go) dans une base PostgreSQL dans le cloud, lue par le même site. |
-| Accès aux données | SQLAlchemy (déjà en place dans `app/config.py`), pilote psycopg. Requêtes du schéma en étoile **écrites à la main** avec `text()` et des paramètres liés. ORM possible pour les tables applicatives (compte, favoris). | On garde l'outillage de l'équipe tout en écrivant et en expliquant nous-mêmes les jointures en étoile, qui sont évaluées. Les paramètres liés empêchent l'injection SQL. |
+| Base | PostgreSQL, schéma en étoile, 6 périodes précalculées | MVP : version compacte du 77 (résultats seulement), dans l'offre gratuite d'AlwaysData (1 Go, fichiers et base). Projet complet : la France (3,9 Go) dans une base PostgreSQL dans le cloud, lue par le même site. |
+| Accès aux données | SQLAlchemy (déjà en place dans `app/config.py`), pilote psycopg. Requêtes du schéma en étoile écrites à la main avec `text()` et des paramètres liés. ORM possible pour les tables applicatives (compte, favoris). | On garde l'outillage de l'équipe tout en écrivant et en expliquant nous-mêmes les jointures en étoile, qui sont évaluées. Les paramètres liés empêchent l'injection SQL. |
 | Front | Jinja (rendu serveur) + CSS + JS natif | Pas de chaîne de build, HTML sémantique accessible, moins de surface d'attaque. |
 | Graphiques | SVG généré côté serveur (gabarits Jinja) | Aucune bibliothèque JavaScript. Courbe de semis avec la bande entre modèles. Chaque graphique est doublé d'un tableau pour l'accessibilité. |
 | Carte | Même forme aux deux paliers : la France, puis le département, puis la commune. MVP : seul le 77 est cliquable et coloré, les autres départements sont grisés avec la mention « pas encore calculé » ; dans le département, SVG d'un point par commune, sans fond de carte. Projet complet : tous les départements, contours communaux (Admin Express, simplifiés) | Information jamais portée par la couleur seule. Aucune tuile externe, donc aucun appel à un tiers depuis le navigateur. |
@@ -89,10 +89,10 @@ Au projet complet, s'ajoute une quatrième chaîne, **direct** : les pages deman
 
 | | J1 | J2 |
 |---|---|---|
-| Appel API | Par commune | Par **point de grille** (≈ 10 km) |
-| Faits stockés | Par commune | Par **point de grille** |
+| Appel API | Par commune | Par point de grille (≈ 10 km) |
+| Faits stockés | Par commune | Par point de grille |
 | Affichage | Commune | Commune, par jointure `rattachement_commune` (commune × source → point) |
-| Département | Agrégation de points | **Répartition** des communes par verdict |
+| Département | Agrégation de points | Répartition des communes par verdict |
 
 Pourquoi :
 - plusieurs communes partagent le même point : calculer par commune referait le même calcul plusieurs fois et dupliquerait les lignes (507 communes pour 89 points dans le 77) ;
@@ -101,11 +101,11 @@ Pourquoi :
 
 ### 3.2 Le moteur phénologique est un module isolé
 
-Le moteur est un **paquet Python pur**, hébergé dans le dépôt **`jimmy-data`** (décision C4 du 03/12/2026) : il ne sera pas recopié dans le dépôt de l'application. Il ne connaît ni Flask, ni PostgreSQL, ni l'API. Il reçoit une série (format E1 du contrat) et un référentiel, et il renvoie des faits ou la trace d'un cycle (contrat, E5 et E6).
+Le moteur est un paquet Python pur, hébergé dans le dépôt `jimmy-data` (décision C4 du 03/12/2026) : il ne sera pas recopié dans le dépôt de l'application. Il ne connaît ni Flask, ni PostgreSQL, ni l'API. Il reçoit une série (format E1 du contrat) et un référentiel, et il renvoie des faits ou la trace d'un cycle (contrat, E5 et E6).
 
 Conséquences :
-- **testable seul** avec pytest et des séries synthétiques, sans base ni réseau ;
-- **une seule implémentation** des règles de noteConception §3 à §5, utilisée par le précalcul et, plus tard, par la vue « saison simulée » ;
+- testable seul avec pytest et des séries synthétiques, sans base ni réseau ;
+- une seule implémentation des règles de noteConception §3 à §5, utilisée par le précalcul et, plus tard, par la vue « saison simulée » ;
 - DEV et DATA travaillent en parallèle : DATA développe le moteur sur l'échantillon de séries, DEV développe l'application sur des faits d'exemple au bon format.
 
 ### 3.3 Les tables de détail sont précalculées
@@ -142,18 +142,18 @@ flowchart LR
 | `GET /faits/<table>` | Résultats précalculés d'une zone, d'une culture et d'une simulation | CSV tel qu'écrit par le précalcul, en-tête `X-Lignes` | oui, chargement | fait (16/12) ; lit les fichiers, ou une base avec `JIMMY_DATA_FAITS=base` |
 | `GET /v1/climate` | Mêmes paramètres et même réponse que l'API Climate d'Open-Meteo, depuis nos séries | JSON Open-Meteo | préparation ; pages au projet complet | fait (16/12) |
 | `GET /communes` | Rattachement commune → point | CSV ou JSON (E2) | oui, chargement | fait (16/12) |
-| `GET /evaluation` | Verdict, fenêtre et courbe de semis pour une **période libre** | JSON, mêmes champs que `fact_indicateur` et `fact_semis` | non, projet complet | à écrire (répond 501) |
-| `GET /cycle` | Trace d'une **saison simulée** (année, puis zoom mois, semaine, jour) | JSON `TraceCycle` (contrat E6) | non, projet complet | à écrire |
+| `GET /evaluation` | Verdict, fenêtre et courbe de semis pour une période libre | JSON, mêmes champs que `fact_indicateur` et `fact_semis` | non, projet complet | à écrire (répond 501) |
+| `GET /cycle` | Trace d'une saison simulée (année, puis zoom mois, semaine, jour) | JSON `TraceCycle` (contrat E6) | non, projet complet | à écrire |
 
 **Dépôt séparé.** Jimmy-Data vit dans son propre dépôt (`jimmy-data`), à côté de celui de l'application. On ne mélange pas le code de production de l'application web avec les briques d'extraction et leurs centaines de Go de données. Les deux dépôts ne se parlent que par le contrat d'interface (E1 à E3) et par cette API. Chacun a son `docker compose` : l'application joint Jimmy-Data sur `JIMMY_DATA_URL`.
 
 Règles :
-- **les adaptateurs** convertissent unités, noms de variables et grilles. Tout ce qui sort est au format E1 ;
-- **les séries sont stockées une fois**, en Parquet (compact, lecture rapide par point). Plus aucun appel externe après le téléchargement ;
-- **un seul contrôle qualité pour toutes les sources** : bilan E3 par point × simulation × période, sans jamais corriger une valeur ;
-- **une commune a un point par source**, car chaque source a sa grille (table de rattachement commune × source) ;
-- **les réponses à la demande sont mises en cache** : même requête, même réponse, sans recalcul ;
-- **sécurité** : paramètres validés contre la liste des points, des simulations et des cultures connus, limite de débit par client, clé d'accès partagée avec le site seul (à ajouter), pas de chemin de fichier construit à partir d'une saisie, accès en lecture seule aux séries.
+- les adaptateurs convertissent unités, noms de variables et grilles. Tout ce qui sort est au format E1 ;
+- les séries sont stockées une fois, en Parquet (compact, lecture rapide par point). Plus aucun appel externe après le téléchargement ;
+- un seul contrôle qualité pour toutes les sources : bilan E3 par point × simulation × période, sans jamais corriger une valeur ;
+- une commune a un point par source, car chaque source a sa grille (table de rattachement commune × source) ;
+- les réponses à la demande sont mises en cache : même requête, même réponse, sans recalcul ;
+- sécurité : paramètres validés contre la liste des points, des simulations et des cultures connus, limite de débit par client, clé d'accès partagée avec le site seul (à ajouter), pas de chemin de fichier construit à partir d'une saisie, accès en lecture seule aux séries.
 
 **Hébergement (décision E6).** MVP : sur le poste de l'équipe, ou sur une machine dans le cloud, avec tout le stock de séries ; seul le client de chargement la joint. Projet complet : dans le cloud, à côté de la base, joignable par le site avec une clé.
 
@@ -173,7 +173,7 @@ Le contrat ne garantit le détail par stade que pour 30 ans. Il est stocké pour
 
 ## 4. Organisation du code
 
-On garde la structure déjà en place dans le dépôt (factory Flask et blueprints). **Le moteur n'est plus dans ce dépôt** : il vit dans `jimmy-data` avec ses tests (décision C4) ; l'application ne lit que les faits précalculés. Les adaptateurs de données sont aussi dans Jimmy-Data (§3.4).
+On garde la structure déjà en place dans le dépôt (factory Flask et blueprints). Le moteur n'est plus dans ce dépôt : il vit dans `jimmy-data` avec ses tests (décision C4) ; l'application ne lit que les faits précalculés. Les adaptateurs de données sont aussi dans Jimmy-Data (§3.4).
 
 ```
 wsgi.py                     # Point d'entrée WSGI (ProdConfig : AlwaysData, Docker). En dev : flask --app "app:create_app()" run
@@ -207,7 +207,7 @@ jimmy_data/
 Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` = modèle.
 
 **Points à régler dans le code existant :**
-- **SQLite en développement.** `DevConfig` pointe sur `sqlite:///dev.db`, mais le schéma (`sql/`) utilise des fonctions propres à PostgreSQL (`percentile_disc` dans les vues, index partiels, expressions régulières dans les contraintes). Il faut aussi une base PostgreSQL en développement (locale ou AlwaysData), lue depuis `DATABASE_URL`. Il faut également ajouter `SQLAlchemy` (ou `Flask-SQLAlchemy`) et `psycopg` à `requirements.txt`, qui ne les contient pas encore.
+- SQLite en développement. `DevConfig` pointe sur `sqlite:///dev.db`, mais le schéma (`sql/`) utilise des fonctions propres à PostgreSQL (`percentile_disc` dans les vues, index partiels, expressions régulières dans les contraintes). Il faut aussi une base PostgreSQL en développement (locale ou AlwaysData), lue depuis `DATABASE_URL`. Il faut également ajouter `SQLAlchemy` (ou `Flask-SQLAlchemy`) et `psycopg` à `requirements.txt`, qui ne les contient pas encore.
 - `requirements.txt` contient gunicorn, alors que le J1 prévoyait uWSGI sur AlwaysData. Les deux peuvent fonctionner : à vérifier sur AlwaysData et à noter dans ce document.
 
 ## 5. Pages et données lues

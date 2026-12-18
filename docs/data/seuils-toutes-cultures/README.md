@@ -1,13 +1,13 @@
 # Seuils de toutes les cultures (mis à jour le 11/12/2026)
 
-> **Copie pour l'équipe.** Ce dossier est produit dans le dépôt Jimmy-Data (pôle DATA), où se trouvent aussi les scripts `outils/` cités plus bas. Ne pas modifier ces fichiers ici : signaler la correction au pôle DATA, qui régénère et met la copie à jour.
+> Copie pour l'équipe. Ce dossier est produit dans le dépôt Jimmy-Data (pôle DATA), où se trouvent aussi les scripts `outils/` cités plus bas. Ne pas modifier ces fichiers ici : signaler la correction au pôle DATA, qui régénère et met la copie à jour.
 
 Ce dossier contient deux documents, qui ont chacun leur rôle :
 
 | Document | Rôle | Fichiers |
 |---|---|---|
-| **Agrégat de recherche** | **Pour le rendu.** Toutes les valeurs trouvées pendant la SAÉ (J1 et J2), **chacune avec sa source** : organisme, titre, URL, citation, date de consultation. C'est le fichier qu'on complète quand on trouve une nouvelle valeur | `seuils_toutes_cultures.xlsx` (onglets « A lire », « Tous les seuils », puis un par culture) et `seuils_toutes_cultures.csv` (409 lignes) |
-| **Référentiel structuré** | **Ce qu'on utilise concrètement.** Tiré de l'agrégat par `outils/structurer_seuils.py`, avec des codes fermés et une ligne par valeur chiffrée. On ne le modifie jamais à la main | `referentiel/referentiel_seuils.xlsx`, et les CSV `seuils`, `sources`, `notes`, `listes` |
+| Agrégat de recherche | Pour le rendu. Toutes les valeurs trouvées pendant la SAÉ (J1 et J2), chacune avec sa source : organisme, titre, URL, citation, date de consultation. C'est le fichier qu'on complète quand on trouve une nouvelle valeur | `seuils_toutes_cultures.xlsx` (onglets « A lire », « Tous les seuils », puis un par culture) et `seuils_toutes_cultures.csv` (409 lignes) |
+| Référentiel structuré | Ce qu'on utilise concrètement. Tiré de l'agrégat par `outils/structurer_seuils.py`, avec des codes fermés et une ligne par valeur chiffrée. On ne le modifie jamais à la main | `referentiel/referentiel_seuils.xlsx`, et les CSV `seuils`, `sources`, `notes`, `listes` |
 
 | Fichier du référentiel | Contenu |
 |---|---|
@@ -36,22 +36,22 @@ Les 409 lignes de l'agrégat sont toutes reprises : 327 dans `seuils.csv`, 82 da
 
 Une ligne se lit comme une phrase :
 
-> `BLE-030` : **pour le blé** (`culture_code`), **le gel** (`indicateur`), mesuré sur **la température minimale** (`variable_meteo`), **pendant la montaison** (`phase`), cause des dégâts à **−2 °C** (`valeur`, `unite`) **sous abri** (`mesure`). Source **S009** (`id_source`), **une seule source** (`statut`).
+> `BLE-030` : pour le blé (`culture_code`), le gel (`indicateur`), mesuré sur la température minimale (`variable_meteo`), pendant la montaison (`phase`), cause des dégâts à −2 °C (`valeur`, `unite`) sous abri (`mesure`). Source S009 (`id_source`), une seule source (`statut`).
 
 | Colonne | Ce qu'elle dit |
 |---|---|
 | `id_seuil` | Identifiant stable : code culture + numéro (`BLE-001`) |
 | `culture_code`, `culture` | La culture (10 codes : BLE, ORGE, MAIS, COLZA, TOURNESOL, SOJA, BETTERAVE, POMME_DE_TERRE, VIGNE, OLIVIER) |
-| `indicateur` | **Quoi** : ce que mesure le seuil, parmi 22 codes (liste ci-dessous). Remplace les 138 noms de paramètres d'origine |
+| `indicateur` | Quoi : ce que mesure le seuil, parmi 22 codes (liste ci-dessous). Remplace les 138 noms de paramètres d'origine |
 | `variable_meteo` | Sur quelle donnée journalière on compare : `t_min`, `t_max`, `t_moy`, `t_sol`… (vide si ce n'est pas une température) |
-| `phase`, `phase_fin` | **Quand** : la phase du cycle, parmi 12 codes. Remplace les 202 libellés de stade d'origine. `phase_fin` n'est rempli que pour un intervalle (ex. degrés-jours de `SEMIS` à `FLORAISON`) |
+| `phase`, `phase_fin` | Quand : la phase du cycle, parmi 12 codes. Remplace les 202 libellés de stade d'origine. `phase_fin` n'est rempli que pour un intervalle (ex. degrés-jours de `SEMIS` à `FLORAISON`) |
 | `niveau` | `LETAL` si la valeur tue la plante ou l'organe ; vide sinon |
 | `valeur`, `valeur_min`, `valeur_max` | La valeur, et la fourchette quand elle existe |
 | `unite` | Unité normalisée (10 unités : `°C`, `°C·j`, `mm`, `jours`…) ; `unite_origine` garde le libellé d'origine quand il disait plus |
 | `base_dj`, `plafond_dj` | Pour les degrés-jours : température de base et plafond (ex. base 6, plafond 30) |
 | `mesure` | `ABRI` (station météo) ou `CHAMP` quand la source le précise : la culture est plus froide que l'abri (ARVALIS : −4 °C sous abri ≈ −6 à −7 °C au champ) |
 | `conditions` | Précision de la source (variété, région, BBCH…) |
-| `statut` | **Accord des sources**, parmi 4 codes : `CONCORDANTE`, `SOURCE_UNIQUE`, `CONTRADICTOIRE`, `ESTIMATION` |
+| `statut` | Accord des sources, parmi 4 codes : `CONCORDANTE`, `SOURCE_UNIQUE`, `CONTRADICTOIRE`, `ESTIMATION` |
 | `nature_bornes` | `VALEUR_SEULE`, `FOURCHETTE_SOURCEE`, ou `FOURCHETTE_STADE_PROCHE` (fourchette publiée pour un stade voisin, expliquée dans `justification_bornes`) |
 | `id_source`, `citation` | Le document (voir `sources.csv`) et le passage cité |
 | `verifie_par`, `date_verif` | Qui a vérifié, et quand |
@@ -80,7 +80,7 @@ La description de chaque code est dans `listes.csv` et dans l'onglet `listes` du
 | `raison` | Lignes | Ce que c'est |
 |---|---|---|
 | `SANS_SOURCE` | 32 | Valeur chiffrée sans document, surtout la fiche résumé par culture du J1. À rattacher à une source avant tout usage |
-| `NON_SOURCEE` | 28 | Jeu d'amorçage du prof (betterave, pomme de terre, soja…). **Ne pas utiliser dans un calcul** |
+| `NON_SOURCEE` | 28 | Jeu d'amorçage du prof (betterave, pomme de terre, soja…). Ne pas utiliser dans un calcul |
 | `QUALITATIF` | 16 | Information utile mais sans seuil chiffré (périodes de semis, stades sensibles à l'eau) |
 | `NON_TROUVEE` | 6 | Valeur cherchée mais pas trouvée |
 
@@ -92,19 +92,19 @@ Jusqu'au 10/12, ces trois cultures n'avaient que les valeurs de l'amorçage du p
 
 | Amorçage | Betterave | Pomme de terre | Soja |
 |---|---|---|---|
-| Besoin en eau | 650 → **550 à 750 mm** (FAO) | 600 → **500 à 700 mm** (FAO) | 550 → **450 à 700 mm** (FAO) |
-| Gel | −4 → **−5 °C** sur jeunes plantes (KWS, Réussir) ; pertes de 1 à 25 % entre −2 et −5 °C, plus fortes sous −5,5 °C (ITB, via Terre-net) | −2 → **−1 à −2 °C** (OMAFRA, Ontario) | 0 → **−2,8 °C** toléré peu de temps après la levée (RAP Québec, 2021) |
-| Chaleur | 30 → **30 °C** en fin de cycle : baisse du sucre (FAO) | 28 → **30 °C** : arrêt de croissance (Manitoba Agriculture, FAO) | 35 → **35 °C** : croissance ralentie (FAO) |
-| Température de base | 3 → **0 °C** (Lemaire et al. 2008, avec l'ITB) ; 1 °C pour l'apparition des feuilles (Milford 1985) ; 10 °C dans la convention américaine (Nebraska) : contradictoire ; germination efficace à 7-10 °C (FAO) | 7 → **7 °C** (Manitoba Agriculture) | 10 → **10 °C** (FAO) **contre 6 °C** (Terres Inovia) : contradictoire |
-| Optimum | 18-22 → **20-25 °C** le jour en fin de cycle (FAO) | 15-20 → **18-20 °C** en moyenne journalière (FAO) ; 21 °C (Manitoba) | 20-30 → croissance ralentie sous **18 °C** (FAO) |
-| Degrés-jours à maturité | 2400 → semis-levée **120 à 150 °C·j** et levée-récolte **2 400 à 2 800 °C·j**, base 0 (Larousse agricole, Lemaire et al.) ; 1 278 à 1 611 °C·j en base 10 (Nebraska) | 1500 → levée-maturité **1 833 à 2 167 °C·j** en base 7,2 (Nebraska, converti des °F) ; 850 à 1 000 P-days (Manitoba, autre unité) | 1500 → **1 300 à 1 400** pour les variétés très précoces, base non précisée (Terres Inovia, via Réussir) |
+| Besoin en eau | 650 → 550 à 750 mm (FAO) | 600 → 500 à 700 mm (FAO) | 550 → 450 à 700 mm (FAO) |
+| Gel | −4 → −5 °C sur jeunes plantes (KWS, Réussir) ; pertes de 1 à 25 % entre −2 et −5 °C, plus fortes sous −5,5 °C (ITB, via Terre-net) | −2 → −1 à −2 °C (OMAFRA, Ontario) | 0 → −2,8 °C toléré peu de temps après la levée (RAP Québec, 2021) |
+| Chaleur | 30 → 30 °C en fin de cycle : baisse du sucre (FAO) | 28 → 30 °C : arrêt de croissance (Manitoba Agriculture, FAO) | 35 → 35 °C : croissance ralentie (FAO) |
+| Température de base | 3 → 0 °C (Lemaire et al. 2008, avec l'ITB) ; 1 °C pour l'apparition des feuilles (Milford 1985) ; 10 °C dans la convention américaine (Nebraska) : contradictoire ; germination efficace à 7-10 °C (FAO) | 7 → 7 °C (Manitoba Agriculture) | 10 → 10 °C (FAO) contre 6 °C (Terres Inovia) : contradictoire |
+| Optimum | 18-22 → 20-25 °C le jour en fin de cycle (FAO) | 15-20 → 18-20 °C en moyenne journalière (FAO) ; 21 °C (Manitoba) | 20-30 → croissance ralentie sous 18 °C (FAO) |
+| Degrés-jours à maturité | 2400 → semis-levée 120 à 150 °C·j et levée-récolte 2 400 à 2 800 °C·j, base 0 (Larousse agricole, Lemaire et al.) ; 1 278 à 1 611 °C·j en base 10 (Nebraska) | 1500 → levée-maturité 1 833 à 2 167 °C·j en base 7,2 (Nebraska, converti des °F) ; 850 à 1 000 P-days (Manitoba, autre unité) | 1500 → 1 300 à 1 400 pour les variétés très précoces, base non précisée (Terres Inovia, via Réussir) |
 
 Les pages de la FAO (« Crop information ») ont été retirées du site fao.org. Elles ont été lues sur archive.org, et l'URL de l'archive est dans la colonne `url`. Les degrés-jours dépendent de la base choisie : une valeur n'est comparable qu'à une autre de même base (colonnes `base_dj` et `plafond_dj` du référentiel). Les valeurs du Nebraska sont publiées en °F·j et ont été converties (÷ 1,8). Il manque encore une source française récente (ITB, Arvalis), dont les sites refusent la lecture automatique.
 
 ## Ce qui a changé de la v1 (09/12) à la v2 (11/12)
 
-- **Deux colonnes ajoutées** : `Nature des bornes` et `Justification bornes`.
-- **7 fourchettes sourcées** :
+- Deux colonnes ajoutées : `Nature des bornes` et `Justification bornes`.
+- 7 fourchettes sourcées :
 
 | Culture | Seuil | Fourchette | Source |
 |---|---|---|---|
@@ -116,11 +116,11 @@ Les pages de la FAO (« Crop information ») ont été retirées du site fao.org
 | Tournesol | chaleur à la floraison | 33 à 35 °C | Terres Inovia |
 | Vigne | gel à la pointe verte | −4 à −2 °C | MAPAQ |
 
-- **Eau du colza et du maïs** : meilleure source, ligne marquée « qualitative ».
-- **Tournesol, semis → floraison** : 1 040 °C·j, estimation calculée.
-- **Vigne** : fenêtre de l'indice de Huglin déplacée dans `valeur`.
-- **Tournesol, degrés-jours à maturité** : passé à « vérifiée ».
-- **11/12/2026** : `verifie_par` complété par Lord sur toutes les lignes.
+- Eau du colza et du maïs : meilleure source, ligne marquée « qualitative ».
+- Tournesol, semis → floraison : 1 040 °C·j, estimation calculée.
+- Vigne : fenêtre de l'indice de Huglin déplacée dans `valeur`.
+- Tournesol, degrés-jours à maturité : passé à « vérifiée ».
+- 11/12/2026 : `verifie_par` complété par Lord sur toutes les lignes.
 
 Dans le référentiel structuré, la colonne `Justification bornes` n'est reprise que pour les 7 fourchettes de stade voisin. Ailleurs, elle répétait le même texte générique, et elle contredisait parfois `Nature des bornes`. `nature_bornes` est donc recalculée à partir des valeurs : fourchette présente ou non.
 

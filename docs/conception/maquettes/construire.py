@@ -16,7 +16,11 @@ from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
 RACINE = ICI.parents[2]
-SITE = (sys.argv[1] if len(sys.argv) > 1 else "https://sae301-climat.alwaysdata.net").rstrip("/")
+# Le site à copier : celui donné en argument, sinon le site déployé.
+SITE = "https://sae301-climat.alwaysdata.net"
+if len(sys.argv) > 1:
+    SITE = sys.argv[1]
+SITE = SITE.rstrip("/")
 
 # (fichier, chemin sur le site, code écran, titre)
 ECRANS = [
@@ -161,7 +165,16 @@ def relier(m):
     return m.group(0)
 
 
+def position_ecran(code):
+    """Rang de l'écran dans ECRANS (E01 est au rang 0)."""
+    for i, ecran in enumerate(ECRANS):
+        if ecran[2] == code:
+            return i
+    raise ValueError("Écran inconnu : " + code)
+
+
 def annoter(html, code, titre, fichier):
+    """Page copiée du site, rendue autonome (liens locaux, sans jeton CSRF) avec le bandeau et les notes."""
     html = html.replace('href="/static/style.css"', 'href="style.css"')
     html = re.sub(r'(href|action)="(/[^"]*|\?[^"]*)"', relier, html)
     html = re.sub(r'<input type="hidden" name="csrf_token" value="[^"]*">', "", html)
@@ -169,13 +182,22 @@ def annoter(html, code, titre, fichier):
     for avant, n in reperes:
         if avant in html:
             html = html.replace(avant, f'<span class="repere" aria-hidden="true">{n}</span>{avant}', 1)
-    items = "".join(
-        f'<li><span class="repere">{n}</span> <strong>{t}</strong><br>{x}</li>' if n else f"<li><strong>{t}</strong><br>{x}</li>"
-        for n, t, x in notes)
-    ordre = [e[2] for e in ECRANS]
-    i = ordre.index(code)
-    prec = f'<a href="{ECRANS[i - 1][0]}">← {ECRANS[i - 1][2]}</a>' if i else ""
-    suiv = f'<a href="{ECRANS[i + 1][0]}">{ECRANS[i + 1][2]} →</a>' if i + 1 < len(ECRANS) else ""
+    # Panneau de notes : une note avec un numéro renvoie au repère du même numéro dans l'écran.
+    items = ""
+    for n, t, x in notes:
+        if n:
+            items += f'<li><span class="repere">{n}</span> <strong>{t}</strong><br>{x}</li>'
+        else:
+            items += f"<li><strong>{t}</strong><br>{x}</li>"
+
+    # Liens vers l'écran précédent et le suivant, sauf au début et à la fin de la liste.
+    i = position_ecran(code)
+    prec = ""
+    if i > 0:
+        prec = f'<a href="{ECRANS[i - 1][0]}">← {ECRANS[i - 1][2]}</a>'
+    suiv = ""
+    if i + 1 < len(ECRANS):
+        suiv = f'<a href="{ECRANS[i + 1][0]}">{ECRANS[i + 1][2]} →</a>'
     bandeau = (f'<div class="bandeau-maquette"><a href="index.html">Maquettes IHM</a> · <strong>{code} · {titre}</strong>'
                f'<span>{prec} {suiv}</span></div>')
     panneau = f'<aside class="notes-maquette" aria-label="Notes de maquette"><h2>{code} · {titre}</h2><ol>{items}</ol></aside>'

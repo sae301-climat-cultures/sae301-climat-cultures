@@ -42,11 +42,19 @@ def app(base, monkeypatch):
     from app.config import Config
     liens = []
 
+    def garder_lien(email, lien):
+        """Remplace l'envoi d'e-mail : le lien est gardé pour que le test le suive."""
+        liens.append(lien)
+
+    def detail_fixe(nom, **params):
+        """Remplace la lecture du résultat d'une commune par un résultat connu."""
+        return dict(DETAIL)
+
     class C(Config):
         DATABASE_URL = URL
         TESTING = True
-        ENVOI_LIEN = staticmethod(lambda email, lien: liens.append(lien))
-    monkeypatch.setattr(comptes, "un", lambda nom, **p: dict(DETAIL))
+        ENVOI_LIEN = staticmethod(garder_lien)
+    monkeypatch.setattr(comptes, "un", detail_fixe)
     a = create_app(C)
     a.liens = liens
     with base.begin() as c:

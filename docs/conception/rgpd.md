@@ -1,11 +1,11 @@
-# Conception RGPD — FLORA2050
+# Conception RGPD : FLORA2050
 
 > SAÉ 3.01 · Groupe FA2 · J2 · Tâche T21
 > Périmètre : le compte utilisateur et les favoris (F9, après MVP), et tout ce que l'application conserve sur un visiteur. Ce document est à valider en équipe avant le développement de F9.
 
 ## 1. Principe directeur
 
-**L'application est entièrement utilisable sans compte.** Le compte ne sert qu'à retrouver ses favoris. On collecte donc le **strict minimum** pour ce service, et rien d'autre.
+**L'application est entièrement utilisable sans compte.** Le compte ne sert qu'à retrouver ses favoris. On collecte donc le strict minimum pour ce service, et rien d'autre.
 
 ## 2. Données personnelles traitées
 
@@ -31,11 +31,11 @@
 | Réinitialisation du mot de passe | Récupérer l'accès au compte | Exécution du service (6.1.b) |
 | Journaux techniques | Sécurité de l'application | Intérêt légitime (6.1.f) |
 
-Il n'y a aucune finalité commerciale, aucune revente, aucun profilage et aucun transfert hors de l'Union européenne prévus. AlwaysData, hébergeur français, est le **sous-traitant** de l'hébergement : localisation des données à vérifier et à mentionner.
+Il n'y a aucune finalité commerciale, aucune revente, aucun profilage et aucun transfert hors de l'Union européenne prévus. AlwaysData, hébergeur français, est le sous-traitant de l'hébergement : localisation des données à vérifier et à mentionner.
 
-**À compléter avant la mise en ligne (article 28 du RGPD)** : (1) le **responsable de traitement** (l'équipe, l'IUT ?) à nommer ; (2) le **contrat ou les conditions de sous-traitance** d'AlwaysData à référencer (les conditions générales du service, à relire) ; (3) la **durée de conservation des journaux techniques** de l'hébergeur ; (4) ~~la longueur minimale du mot de passe~~ : fixée, voir §5.
+**À compléter avant la mise en ligne (article 28 du RGPD)** : (1) le responsable de traitement (l'équipe, l'IUT ?) à nommer ; (2) le contrat ou les conditions de sous-traitance d'AlwaysData à référencer (les conditions générales du service, à relire) ; (3) la durée de conservation des journaux techniques de l'hébergeur ; (4) ~~la longueur minimale du mot de passe~~ : fixée, voir §5.
 
-**Délégué à la protection des données (DPO) : aucun, décidé le 17/12/2026.** L'article 37 du RGPD ne l'impose qu'aux organismes publics, aux traitements qui suivent des personnes à grande échelle et aux données sensibles à grande échelle ; un site qui ne garde qu'un e-mail et des favoris n'entre dans aucun de ces cas. **Référents RGPD : le pôle DATA (Lord, Simon et Wesley)**, décidé le 17/12/2026 : ils vérifient que le site reste conforme à ce document et répondent aux demandes des utilisateurs. Restent à fixer : le responsable de traitement (point 1) et l'adresse de contact affichée sur la page Confidentialité.
+**Délégué à la protection des données (DPO) : aucun, décidé le 17/12/2026.** L'article 37 du RGPD ne l'impose qu'aux organismes publics, aux traitements qui suivent des personnes à grande échelle et aux données sensibles à grande échelle ; un site qui ne garde qu'un e-mail et des favoris n'entre dans aucun de ces cas. Référents RGPD : le pôle DATA (Lord, Simon et Wesley), décidé le 17/12/2026 : ils vérifient que le site reste conforme à ce document et répondent aux demandes des utilisateurs. Restent à fixer : le responsable de traitement (point 1) et l'adresse de contact affichée sur la page Confidentialité.
 
 **API Jimmy-Data** : au MVP, seule la commande de chargement l'appelle ; elle ne reçoit aucune donnée d'internaute. Au projet complet, le site l'appellera : elle garde l'adresse IP de l'appelant (le site) une minute en mémoire pour limiter le débit, puis l'oublie, et n'écrit aucun journal de requêtes.
 
@@ -45,18 +45,18 @@ Il n'y a aucune finalité commerciale, aucune revente, aucun profilage et aucun 
 
 ## 4. Cookies
 
-- **Un seul cookie : le cookie de session Flask**, strictement nécessaire à la connexion. Il est exempté de consentement : **pas de bandeau cookies**.
-- **Aucun outil de mesure d'audience, aucun traceur tiers.** Si l'équipe en ajoute un plus tard, la question du consentement se repose.
-- **Cartes et polices.** Les tuiles OpenStreetMap et les polices doivent être servies sans dépôt de traceur. Les polices sont auto-hébergées (Inter), plutôt que chargées depuis un service tiers qui verrait l'adresse IP des visiteurs.
+- Un seul cookie : le cookie de session Flask, strictement nécessaire à la connexion. Il est exempté de consentement : pas de bandeau cookies.
+- Aucun outil de mesure d'audience, aucun traceur tiers. Si l'équipe en ajoute un plus tard, la question du consentement se repose.
+- Cartes et polices. Les tuiles OpenStreetMap et les polices doivent être servies sans dépôt de traceur. Les polices sont auto-hébergées (Inter), plutôt que chargées depuis un service tiers qui verrait l'adresse IP des visiteurs.
 
 ## 5. Sécurité
 
 | Mesure | Détail |
 |---|---|
-| Mot de passe | Haché avec **argon2id** (paquet `argon2-cffi`), jamais stocké ni journalisé en clair. Longueur (fixée le 04/12/2026, `app/comptes.py`) : **12 caractères avec majuscules, minuscules, chiffres et caractères spéciaux, ou 14 caractères avec majuscules, minuscules et chiffres**, soit environ 80 bits d'entropie, d'après la recommandation de la CNIL (délibération 2022-100, <https://www.cnil.fr/fr/mots-de-passe-une-nouvelle-recommandation-pour-maitriser-sa-securite>, lien testé le 04/12). |
+| Mot de passe | Haché avec argon2id (paquet `argon2-cffi`), jamais stocké ni journalisé en clair. Longueur (fixée le 04/12/2026, `app/comptes.py`) : 12 caractères avec majuscules, minuscules, chiffres et caractères spéciaux, ou 14 caractères avec majuscules, minuscules et chiffres, soit environ 80 bits d'entropie, d'après la recommandation de la CNIL (délibération 2022-100, <https://www.cnil.fr/fr/mots-de-passe-une-nouvelle-recommandation-pour-maitriser-sa-securite>, lien testé le 04/12). |
 | Messages de connexion | Toujours « e-mail ou mot de passe incorrect », jamais « ce compte n'existe pas », pour ne pas révéler quels e-mails sont inscrits. Même règle pour « mot de passe oublié ». |
 | Tentatives de connexion | Limitées (par exemple 5 essais, puis attente croissante), pour freiner la force brute. |
-| Jeton de réinitialisation | Aléatoire (`secrets.token_urlsafe`), à usage unique, valable 1 heure. **Seule son empreinte est stockée.** |
+| Jeton de réinitialisation | Aléatoire (`secrets.token_urlsafe`), à usage unique, valable 1 heure. Seule son empreinte est stockée. |
 | Cookie de session | `HttpOnly`, `Secure`, `SameSite=Lax`. Nouvel identifiant de session à la connexion. |
 | Formulaires | Jeton CSRF (Flask-WTF) sur tous les formulaires qui modifient des données. |
 | Transport | HTTPS uniquement (certificat AlwaysData). |
@@ -71,18 +71,18 @@ Il n'y a aucune finalité commerciale, aucune revente, aucun profilage et aucun 
 | Information | Page « Confidentialité » liée dans le pied de page et sur le formulaire d'inscription (§8) | 9.1 |
 | Accès et portabilité | Bouton « Télécharger mes données » : un fichier JSON avec l'e-mail, les dates et les favoris | 9.6 |
 | Rectification | Modifier son e-mail et son mot de passe | 9.4 |
-| Effacement | Bouton « Supprimer mon compte », avec confirmation par mot de passe. Suppression **immédiate et définitive** du compte, de ses favoris et de ses jetons, par cascade. | 9.5 |
+| Effacement | Bouton « Supprimer mon compte », avec confirmation par mot de passe. Suppression immédiate et définitive du compte, de ses favoris et de ses jetons, par cascade. | 9.5 |
 | Opposition, limitation | Sans objet en pratique : il suffit de supprimer son compte. Contact de l'équipe indiqué dans la page Confidentialité. | – |
 
-**Vues partagées et effacement.** Le résultat d'une vue mise en favori est stocké une seule fois dans `vue_partagee`. Ce résultat ne contient **aucune donnée personnelle** : c'est un calcul pour une commune, une culture et une période. Il n'est relié à personne. Supprimer un compte supprime les **favoris**, qui sont les pointeurs, mais pas la vue partagée. Elle reste utile aux autres et ne permet pas de retrouver qui l'a consultée.
+**Vues partagées et effacement.** Le résultat d'une vue mise en favori est stocké une seule fois dans `vue_partagee`. Ce résultat ne contient aucune donnée personnelle : c'est un calcul pour une commune, une culture et une période. Il n'est relié à personne. Supprimer un compte supprime les favoris, qui sont les pointeurs, mais pas la vue partagée. Elle reste utile aux autres et ne permet pas de retrouver qui l'a consultée.
 
 ## 7. Comptes inactifs
 
-Un compte sans connexion depuis **2 ans** (choix de l'équipe, à valider) est supprimé. Un e-mail de prévenance est envoyé 30 jours avant. Cette règle passe par une tâche planifiée ; pour la SAÉ, un script lancé à la main suffit.
+Un compte sans connexion depuis 2 ans (choix de l'équipe, à valider) est supprimé. Un e-mail de prévenance est envoyé 30 jours avant. Cette règle passe par une tâche planifiée ; pour la SAÉ, un script lancé à la main suffit.
 
 ## 8. Information des utilisateurs
 
-Il faut une page **Confidentialité**, accessible depuis le pied de page, qui indique :
+Il faut une page Confidentialité, accessible depuis le pied de page, qui indique :
 - qui est responsable du traitement : l'équipe du projet pédagogique, avec un contact ;
 - les données collectées, pourquoi, et combien de temps (§2, §3) ;
 - l'hébergeur et le lieu d'hébergement ;
@@ -133,7 +133,7 @@ CREATE TABLE reinitialisation (
 | 1 | Inscription | `mdp_hash` commence par `$argon2id$`, le mot de passe n'apparaît ni en base ni dans les logs |
 | 2 | Connexion avec un e-mail inconnu | Même message et même code HTTP qu'avec un mauvais mot de passe |
 | 3 | 6 tentatives ratées de suite | La 6ᵉ est refusée avant même la vérification du mot de passe |
-| 4 | Export de mes données | Le JSON contient l'e-mail, les dates et les favoris, et **aucune** empreinte de mot de passe ni jeton |
+| 4 | Export de mes données | Le JSON contient l'e-mail, les dates et les favoris, et aucune empreinte de mot de passe ni jeton |
 | 5 | Suppression du compte | Plus aucune ligne dans `utilisateur`, `favori` ni `reinitialisation` pour cet utilisateur. La `vue_partagee` existe toujours. |
 | 6 | Jeton de réinitialisation utilisé deux fois | Le 2ᵉ usage est refusé |
 | 7 | Jeton de plus d'une heure | Refusé |
@@ -166,7 +166,7 @@ Branche `dev` du dépôt application (fusion `696aaf1`). Fichiers : `sql/05_comp
 | Aucun cookie sans compte (test 9), site entier sans compte (test 10) | fait, testé, et vérifié sur la base France |
 | Échecs de connexion : empreinte SHA-256 de l'e-mail, ni adresse ni IP | fait (`echec_connexion`) |
 | Purge des comptes inactifs depuis 2 ans | `flask --app "app:create_app()" comptes-inactifs`, à planifier |
-| E-mail de réinitialisation et de prévenance avant purge | **non branché** (pas de serveur d'envoi) |
+| E-mail de réinitialisation et de prévenance avant purge | non branché (pas de serveur d'envoi) |
 | Alternative en tableau à la carte (accessibilité) | fait : la page département liste les communes et leurs verdicts dans un tableau |
 | Responsable de traitement, journaux de l'hébergeur | à compléter (voir §3) ; hébergeur : AlwaysData (E1 rectifiée le 10/12) |
 

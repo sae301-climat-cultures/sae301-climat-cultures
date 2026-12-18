@@ -45,38 +45,48 @@ class ErreurQuota(ErreurJimmyData):
 
 
 def lire_communes():
-    COMMUNES = []
-    script_dir = os.path.dirname(__file__)  # Script directory
-    fichier_csv = os.path.join(script_dir, '../../ressources/communes.csv')
-    with open(fichier_csv, newline='', encoding='utf-8') as csvfile:
-        liste_communes = csv.DictReader(csvfile, delimiter=',', quotechar='|') #DictReader tansforme les lignes en dictionnaires, c'est plus pratique pour accéder à code_commune etc
+    """Lit ressources/communes.csv et renvoie les communes du 77, une seule fois chacune.
+
+    Retour : liste de dictionnaires {id_commune, nom, lat, lon}, id_commune étant le code INSEE.
+    """
+    communes_lues = []
+    dossier = os.path.dirname(__file__)
+    fichier_csv = os.path.join(dossier, "../../ressources/communes.csv")
+    with open(fichier_csv, newline="", encoding="utf-8") as fichier:
+        # DictReader donne chaque ligne en dictionnaire : on lit les colonnes par leur nom.
+        lecteur = csv.DictReader(fichier, delimiter=",", quotechar="|")
         deja_vues = set()
-        for ligne in liste_communes:
-            #On ne s'intéresse actuellement qu'aux communes du 77
-            if ligne['code_departement'] != '77':
+        for ligne in lecteur:
+            # Le MVP ne traite que le 77.
+            if ligne["code_departement"] != "77":
                 continue
-            # Code INSEE (celui de la base) : un code postal peut couvrir plusieurs communes.
-            # Le fichier perd le zéro de tête (Ain : 1001) et répète une commune par code postal.
-            code_insee = ligne['code_commune_INSEE'].zfill(5)
+            # On identifie une commune par son code INSEE, pas par son code postal (un code postal
+            # couvre parfois plusieurs communes). Le fichier perd le zéro de tête (Ain : 1001) et
+            # répète une commune pour chacun de ses codes postaux.
+            code_insee = ligne["code_commune_INSEE"].zfill(5)
             if code_insee in deja_vues:
                 continue
             deja_vues.add(code_insee)
-            nouv_commune={"id_commune": code_insee, "nom": ligne['nom_commune_complet'],
-                          "lat": float(ligne['latitude']), "lon": float(ligne['longitude'])}
-            COMMUNES.append(nouv_commune)
-    return COMMUNES
+            commune = {
+                "id_commune": code_insee,
+                "nom": ligne["nom_commune_complet"],
+                "lat": float(ligne["latitude"]),
+                "lon": float(ligne["longitude"]),
+            }
+            communes_lues.append(commune)
+    return communes_lues
 
 COMMUNES = lire_communes()
 
 
 def id_dans_communes(commune_id):
-    """
-    Prend en paramètre l'id d'une commune (son code INSEE, ex. 77288 pour Melun)
-    Renvoie la commune (voir COMMUNE pour l'exemple) si l'id correspond à une des communes de la liste
-    Ne renvoie rien si la commune n'est pas trouvée (erreur gérée dans main)
+    """Cherche une commune par son code INSEE (77288 pour Melun).
+
+    Retour : la commune (même forme que COMMUNE), ou None si elle n'est pas dans la liste ;
+    main() transforme ce None en erreur.
     """
     for commune in COMMUNES:
-        if commune['id_commune']==commune_id:
+        if commune["id_commune"] == commune_id:
             return commune
     return None
 
@@ -88,9 +98,12 @@ MODELES = {
     "MPI_ESM1_2_XR": "couple",
     "FGOALS_f3_H": "atmosphere seule",
 }
-SOURCE, SCENARIO = "OPEN_METEO", None      # DRIAS : modèle CNRM-CERFACS-CNRM-CM5_CNRM-ALADIN63, RCP45 ou RCP85
+# Pour DRIAS : modèle CNRM-CERFACS-CNRM-CM5_CNRM-ALADIN63, scénario RCP45 ou RCP85.
+SOURCE = "OPEN_METEO"
+SCENARIO = None
 
-DEBUT, FIN = "2049-01-01", "2049-12-31"
+DEBUT = "2049-01-01"
+FIN = "2049-12-31"
 
 # Variables du contrat d'interface (t_min, t_max, t_moy, precip)
 CONTRAT = {
@@ -100,7 +113,9 @@ CONTRAT = {
     "precip": "precipitation_sum",
 }
 
-VARIABLES_APPEL = list(CONTRAT.values())
+VARIABLES_APPEL = []
+for _nom_api in CONTRAT.values():
+    VARIABLES_APPEL.append(_nom_api)
 
 CACHE_DIR = os.path.join("data", "cache")
 SORTIE_DIR = "sortie"
@@ -108,21 +123,30 @@ ERREUR_DIR = os.path.join("data", "erreurs")
 
 
 def empreinte(params):
-    return hashlib.sha256(json.dumps(params, sort_keys=True).encode()).hexdigest()[:16]
+    """Nom de fichier du cache : 16 caractères tirés des paramètres de l'appel (mêmes paramètres, même nom)."""
+    texte = json.dumps(params, sort_keys=True)
+    return hashlib.sha256(texte.encode()).hexdigest()[:16]
 
 
 def _entetes():
+    """En-têtes HTTP : la clé d'accès si JIMMY_DATA_CLE est réglée, sinon rien."""
     cle = os.environ.get("JIMMY_DATA_CLE", "")
-    return {"X-Cle-API": cle} if cle else {}
+    if cle:
+        return {"X-Cle-API": cle}
+    return {}
 
 
 def _raison(rep):
     """Message d'erreur de l'API : {"reason"} (route /v1/climate, comme Open-Meteo) ou {"erreur"}."""
     try:
         corps = rep.json()
-        return corps.get("reason") or corps.get("erreur") or rep.text[:200]
     except ValueError:
         return rep.text[:200]
+    if corps.get("reason"):
+        return corps["reason"]
+    if corps.get("erreur"):
+        return corps["erreur"]
+    return rep.text[:200]
 
 
 def _get(url, params):
@@ -147,7 +171,10 @@ def _get(url, params):
 
 
 def appeler(modele, commune=COMMUNE, source=SOURCE, scenario=SCENARIO):
-    """Retourne (data, depuis_cache, temps_s, code_http)."""
+    """Demande la série d'un modèle pour une commune, en passant par le cache disque.
+
+    Retour : (data, depuis_cache, temps_s, code_http).
+    """
     params = {
         "latitude": commune["lat"],
         "longitude": commune["lon"],
@@ -160,7 +187,9 @@ def appeler(modele, commune=COMMUNE, source=SOURCE, scenario=SCENARIO):
     }
     if scenario:
         params["scenario"] = scenario
-    chemin = os.path.join(CACHE_DIR, empreinte({"url": URL, **params}) + ".json")
+    cle_cache = dict(params)
+    cle_cache["url"] = URL
+    chemin = os.path.join(CACHE_DIR, empreinte(cle_cache) + ".json")
     if os.path.exists(chemin):
         with open(chemin, encoding="utf-8") as f:
             return json.load(f), True, 0.0, None
@@ -176,55 +205,113 @@ def appeler(modele, commune=COMMUNE, source=SOURCE, scenario=SCENARIO):
 
 
 def serie(daily, nom, modele):
-    """Les cles peuvent etre suffixees par le modele selon la forme de la requete."""
-    return daily.get(nom) or daily.get(f"{nom}_{modele}") or []
+    """Valeurs d'une variable. Selon la requête, la clé est « nom » ou « nom_modèle »."""
+    if daily.get(nom):
+        return daily[nom]
+    if daily.get(nom + "_" + modele):
+        return daily[nom + "_" + modele]
+    return []
 
 
 def nettoyer(data, modele, commune=COMMUNE):
     """JSON propre : une ligne par jour, noms du contrat."""
     d = data["daily"]
-    temps = d["time"]
-    cols = {cle: serie(d, nom, modele) for cle, nom in CONTRAT.items()}
+    colonnes = {}
+    for cle, nom in CONTRAT.items():
+        colonnes[cle] = serie(d, nom, modele)
     lignes = []
-    for i, jour in enumerate(temps):
+    for i, jour in enumerate(d["time"]):
         ligne = {"id_commune": commune["id_commune"], "date": jour}
-        for cle, valeurs in cols.items():
-            v = valeurs[i] if i < len(valeurs) else None
-            ligne[cle] = None if v is None else round(v, 2)
+        for cle, valeurs in colonnes.items():
+            # Une série plus courte que les dates, ou une valeur nulle, donne une case vide.
+            valeur = None
+            if i < len(valeurs) and valeurs[i] is not None:
+                valeur = round(valeurs[i], 2)
+            ligne[cle] = valeur
         lignes.append(ligne)
     return lignes
 
 
+def _valides(lignes, cle):
+    """Valeurs non nulles d'une colonne."""
+    valeurs = []
+    for ligne in lignes:
+        if ligne[cle] is not None:
+            valeurs.append(ligne[cle])
+    return valeurs
+
+
+def _moyenne(valeurs):
+    """Moyenne arrondie à 2 décimales, None pour une liste vide."""
+    if not valeurs:
+        return None
+    return round(sum(valeurs) / len(valeurs), 2)
+
+
+def _compter(valeurs, est_compte):
+    """Nombre de valeurs pour lesquelles est_compte(valeur) est vrai."""
+    total = 0
+    for valeur in valeurs:
+        if est_compte(valeur):
+            total += 1
+    return total
+
+
+def _gele(t):
+    """Jour de gel : t_min sous 0 °C."""
+    return t < 0
+
+
+def _depasse_30(t):
+    """Jour chaud : t_max au-dessus de 30 °C."""
+    return t > 30
+
+
+def _incoherente(ligne):
+    """Vrai si les trois températures existent et que t_moy n'est pas entre t_min et t_max."""
+    if ligne["t_min"] is None or ligne["t_moy"] is None or ligne["t_max"] is None:
+        return False
+    return not (ligne["t_min"] <= ligne["t_moy"] <= ligne["t_max"])
+
+
 def analyser(data, modele, lignes):
+    """Bilan d'une série pour le journal : valeurs absentes, jours incohérents, quelques moyennes."""
     d = data["daily"]
-    nulls = {}
+    absentes = {}
     for nom in VARIABLES_APPEL:
-        vals = serie(d, nom, modele)
-        nulls[nom] = f"{sum(v is None for v in vals)}/{len(vals)}" if vals else "absente"
+        valeurs = serie(d, nom, modele)
+        if valeurs:
+            nb_nulles = valeurs.count(None)
+            absentes[nom] = str(nb_nulles) + "/" + str(len(valeurs))
+        else:
+            absentes[nom] = "absente"
 
-    def valides(cle):
-        return [l[cle] for l in lignes if l[cle] is not None]
+    tmin = _valides(lignes, "t_min")
+    tmax = _valides(lignes, "t_max")
+    precip = _valides(lignes, "precip")
 
-    tmin, tmax, precip = valides("t_min"), valides("t_max"), valides("precip")
-    incoherences = sum(
-        1 for l in lignes
-        if None not in (l["t_min"], l["t_moy"], l["t_max"])
-        and not (l["t_min"] <= l["t_moy"] <= l["t_max"])
-    )
+    precip_total = None
+    if precip:
+        precip_total = round(sum(precip), 1)
+
+    point = {}
+    for cle in ("id_point", "distance_km", "source", "scenario"):
+        point[cle] = data.get(cle)
+
     return {
-        "cles": sorted(k for k in d.keys()),
+        "cles": sorted(d.keys()),
         "unites": data.get("daily_units", {}),
         "nb_jours": len(d["time"]),
         "premier": d["time"][0],
         "dernier": d["time"][-1],
-        "nulls": nulls,
-        "incoherences": incoherences,
-        "tmin_moy": round(sum(tmin) / len(tmin), 2) if tmin else None,
-        "tmax_moy": round(sum(tmax) / len(tmax), 2) if tmax else None,
-        "precip_total": round(sum(precip), 1) if precip else None,
-        "jours_gel": sum(1 for t in tmin if t < 0),
-        "jours_sup30": sum(1 for t in tmax if t > 30),
-        "point": {k: data.get(k) for k in ("id_point", "distance_km", "source", "scenario")},
+        "nulls": absentes,
+        "incoherences": _compter(lignes, _incoherente),
+        "tmin_moy": _moyenne(tmin),
+        "tmax_moy": _moyenne(tmax),
+        "precip_total": precip_total,
+        "jours_gel": _compter(tmin, _gele),
+        "jours_sup30": _compter(tmax, _depasse_30),
+        "point": point,
     }
 
 
@@ -265,25 +352,37 @@ def faits(table, source=SOURCE, scenario="HIGHRESMIP", departement=None, id_poin
         params["modele"] = ",".join(modeles)
     if horizon:
         params["horizon"] = horizon
-    rep = _get(f"{ADRESSE}/faits/{table}", params)
+    rep = _get(ADRESSE + "/faits/" + table, params)
     rep.encoding = "utf-8"
     texte = rep.text
-    lignes = list(csv.reader(io.StringIO(texte), delimiter=";"))
+    # On compte les lignes avec le lecteur CSV (un champ peut contenir un retour à la ligne).
+    nb_lignes = 0
+    for _ligne in csv.reader(io.StringIO(texte), delimiter=";"):
+        nb_lignes += 1
+    nb_donnees = nb_lignes - 1          # sans l'en-tête
     annonce = rep.headers.get("X-Lignes")
-    if annonce is None or int(annonce) != len(lignes) - 1:
-        raise ErreurJimmyData(f"Réponse tronquée : {len(lignes) - 1} lignes reçues, {annonce} annoncées.")
-    return texte, len(lignes) - 1
+    if annonce is None or int(annonce) != nb_donnees:
+        raise ErreurJimmyData(f"Réponse tronquée : {nb_donnees} lignes reçues, {annonce} annoncées.")
+    return texte, nb_donnees
 
 
 def main(commune_id, source=SOURCE, scenario=SCENARIO, modeles=None):
+    """Télécharge la série de chaque modèle pour une commune, écrit la série propre et le journal.
+
+    Retour : (série propre, journal par modèle). Un modèle en erreur est noté dans le journal,
+    les autres continuent.
+    """
     os.makedirs(CACHE_DIR, exist_ok=True)
     os.makedirs(SORTIE_DIR, exist_ok=True)
     os.makedirs(ERREUR_DIR, exist_ok=True)
     commune = id_dans_communes(commune_id)
     if commune is None:
         raise IndexError("Cet id est invalide : Cette commune ne fait pas partie des communes traitées dans cette version de l'application.")
-    resultats, series, meta_appels = {}, {}, {}
-    modeles = modeles or MODELES
+    resultats = {}
+    series = {}
+    meta_appels = {}
+    if not modeles:
+        modeles = MODELES
     for modele in modeles:
         famille = MODELES.get(modele, "")
         print(f"-> {modele} ({famille}) ...", end=" ", flush=True)
@@ -296,7 +395,10 @@ def main(commune_id, source=SOURCE, scenario=SCENARIO, modeles=None):
         lignes = nettoyer(data, modele, commune)
         series[modele] = {"famille": famille, "serie": lignes}
         resultats[modele] = analyser(data, modele, lignes)
-        meta_appels[modele] = "cache" if cache else f"HTTP {code} en {duree:.2f}s"
+        if cache:
+            meta_appels[modele] = "cache"
+        else:
+            meta_appels[modele] = f"HTTP {code} en {duree:.2f}s"
         print(meta_appels[modele])
 
     # ---------- JSON propre ----------
@@ -307,7 +409,7 @@ def main(commune_id, source=SOURCE, scenario=SCENARIO, modeles=None):
             "scenario": scenario,
             "licence": "Open-Meteo : CC BY 4.0 - https://open-meteo.com/ ; DRIAS : Licence Ouverte (Météo-France)",
             "periode": {"debut": DEBUT, "fin": FIN},
-            "variables_api": {cle: nom for cle, nom in CONTRAT.items()},
+            "variables_api": dict(CONTRAT),
             "unites": {"t_min": "degC", "t_max": "degC", "t_moy": "degC", "precip": "mm"},
             "correction_biais": "celle de la source",
             "genere_le": datetime.now().isoformat(timespec="seconds"),
@@ -327,4 +429,7 @@ def main(commune_id, source=SOURCE, scenario=SCENARIO, modeles=None):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "77288")
+    code = "77288"
+    if len(sys.argv) > 1:
+        code = sys.argv[1]
+    main(code)

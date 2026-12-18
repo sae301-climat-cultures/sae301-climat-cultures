@@ -45,7 +45,15 @@ def attendus_cas_limites():
         r"^\|\s*`(serie_P_00\.00_00\.00_SYNTH_[A-Z0-9]+\.csv)`\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|",
         flags=re.M,
     )
-    return {m.group(1): (int(m.group(2)), int(m.group(3))) for m in motif.finditer(texte)}
+    attendus = {}
+    for m in motif.finditer(texte):
+        attendus[m.group(1)] = (int(m.group(2)), int(m.group(3)))
+    return attendus
+
+
+def nom_du_fichier(chemin):
+    """Identifiant lisible d'un cas paramétré : le nom du fichier."""
+    return chemin.name
 
 
 def verifier_format_csv(chemin, motif_nom, source_attendue):
@@ -79,7 +87,7 @@ def test_echantillon_present():
     assert FICHIERS, "docs/contrat/echantillon_E1 est vide : lancer scripts/export_echantillon.py"
 
 
-@pytest.mark.parametrize("chemin", FICHIERS, ids=lambda p: p.name)
+@pytest.mark.parametrize("chemin", FICHIERS, ids=nom_du_fichier)
 def test_format_e1(chemin):
     verifier_format_csv(chemin, NOM, "OPEN_METEO")
 
@@ -89,35 +97,46 @@ def jours_de_gel(chemin, seuil=0.0):
 
     Un jour sans t_min ou sans t_max, ou avec t_min > t_max, est manquant (§8) et ne compte jamais.
     """
+    total = 0
     with chemin.open(encoding="utf-8", newline="") as f:
-        return sum(1 for l in csv.DictReader(f, delimiter=";")
-                   if l["t_min"] != "" and l["t_max"] != ""
-                   and float(l["t_min"]) <= float(l["t_max"])
-                   and float(l["t_min"]) <= seuil)
+        for l in csv.DictReader(f, delimiter=";"):
+            if l["t_min"] == "" or l["t_max"] == "":
+                continue
+            t_min = float(l["t_min"])
+            if t_min > float(l["t_max"]):
+                continue
+            if t_min <= seuil:
+                total += 1
+    return total
 
 
 def test_calcul_des_jours_de_gel_par_data():
-    gel = {NOM.match(p.name).group(2): (jours_de_gel(p), jours_de_gel(p, -2.0)) for p in FICHIERS}
+    gel = {}
+    for chemin in FICHIERS:
+        modele = NOM.match(chemin.name).group(2)
+        gel[modele] = (jours_de_gel(chemin), jours_de_gel(chemin, -2.0))
     # Valeurs de Melun 2049 (point P_48.50_2.70), comptées dans le fichier le 11/12/2026 (gel : t_min <= 0 ; gel fort : t_min <= -2)
     assert gel == {"CMCC_CM2_VHR4": (8, 0), "FGOALS_f3_H": (34, 17), "MPI_ESM1_2_XR": (38, 21), "MRI_AGCM3_2_S": (21, 6)}
 
 
 def test_coherence_cas_limites_et_attendus():
     assert FICHIERS_CAS_LIMITES, f"{DOSSIER_CAS_LIMITES} est vide"
-    sur_disque = {p.name for p in FICHIERS_CAS_LIMITES}
+    sur_disque = set()
+    for chemin in FICHIERS_CAS_LIMITES:
+        sur_disque.add(chemin.name)
     dans_markdown = set(attendus_cas_limites())
     assert sur_disque == dans_markdown, (
-        f"Désynchronisation disque / attendus.md — manquants dans md : {sur_disque - dans_markdown}, "
+        f"Désynchronisation disque / attendus.md, manquants dans md : {sur_disque - dans_markdown}, "
         f"absents du disque : {dans_markdown - sur_disque}"
     )
 
 
-@pytest.mark.parametrize("chemin", FICHIERS_CAS_LIMITES, ids=lambda p: p.name)
+@pytest.mark.parametrize("chemin", FICHIERS_CAS_LIMITES, ids=nom_du_fichier)
 def test_format_cas_limites(chemin):
     verifier_format_csv(chemin, NOM, "SYNTHETIQUE")
 
 
-@pytest.mark.parametrize("chemin", FICHIERS_CAS_LIMITES, ids=lambda p: p.name)
+@pytest.mark.parametrize("chemin", FICHIERS_CAS_LIMITES, ids=nom_du_fichier)
 def test_calcul_des_jours_de_gel_cas_limites(chemin):
     attendus = attendus_cas_limites()
     assert chemin.name in attendus, f"{chemin.name} absent de {ATTENDUS_CAS_LIMITES}"

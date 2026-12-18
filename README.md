@@ -1,8 +1,8 @@
-# FLORA2050 — Climat & Cultures
+# FLORA2050 : Climat & Cultures
 
 SAÉ 3.01 · BUT Informatique · IUT de Créteil-Vitry · Groupe FA2
 
-Application web qui dit à un non-expert si une culture restera viable dans sa commune d'ici 2050, **quand la semer** et **pourquoi** : le cycle de la plante est simulé stade par stade sur des projections climatiques (Open-Meteo, CMIP6), et chaque verdict s'explique phase par phase, avec la fourchette entre modèles.
+Application web qui dit à un non-expert si une culture restera viable dans sa commune d'ici 2050, quand la semer et pourquoi : le cycle de la plante est simulé stade par stade sur des projections climatiques (Open-Meteo, CMIP6), et chaque verdict s'explique phase par phase, avec la fourchette entre modèles.
 
 ## Où trouver quoi
 

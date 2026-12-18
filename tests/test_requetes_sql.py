@@ -20,7 +20,10 @@ PARAMS = {"dept": "77", "commune": "77288", "culture": 1, "horizon": 6, "source"
 def requetes() -> dict[str, str]:
     texte = (RACINE / "sql" / "10_requetes_pages.sql").read_text(encoding="utf-8")
     blocs = re.split(r"^-- name: (\w+)\s*$", texte, flags=re.M)
-    return {blocs[i]: blocs[i + 1].strip().rstrip(";") for i in range(1, len(blocs), 2)}
+    par_nom = {}
+    for i in range(1, len(blocs), 2):
+        par_nom[blocs[i]] = blocs[i + 1].strip().rstrip(";")
+    return par_nom
 
 
 JEU = """
@@ -81,9 +84,21 @@ def connexion():
 
 
 def lancer(connexion, nom, **autres):
+    """Lance la requête `nom` avec les paramètres du jeu de test ; `autres` en remplace certains."""
     from sqlalchemy import text
-    with connexion.begin_nested():          # une erreur n'empêche pas les requêtes suivantes
-        return connexion.execute(text(requetes()[nom]), {**PARAMS, **autres}).mappings().all()
+    params = dict(PARAMS)
+    params.update(autres)
+    # Point de sauvegarde : une requête en erreur n'empêche pas les suivantes.
+    with connexion.begin_nested():
+        return connexion.execute(text(requetes()[nom]), params).mappings().all()
+
+
+def colonne(lignes, nom):
+    """Valeurs d'une colonne, dans l'ordre des lignes."""
+    valeurs = []
+    for ligne in lignes:
+        valeurs.append(ligne[nom])
+    return valeurs
 
 
 def test_toutes_les_requetes_s_executent(connexion):
@@ -92,7 +107,9 @@ def test_toutes_les_requetes_s_executent(connexion):
 
 
 def test_carte(connexion):
-    lignes = {l["code_insee"]: l for l in lancer(connexion, "carte_communes")}
+    lignes = {}
+    for ligne in lancer(connexion, "carte_communes"):
+        lignes[ligne["code_insee"]] = ligne
     assert lignes["77288"]["verdict"] == "VIABLE" and lignes["77288"]["n_modeles"] == 3   # modèle 4 ignoré
     assert lignes["77100"]["verdict"] == "NON_VIABLE"
 
@@ -106,12 +123,12 @@ def test_detail_commune(connexion):
 
 def test_evolution_reference(connexion):
     lignes = lancer(connexion, "evolution_reference")
-    assert [l["periode"] for l in lignes] == ["1991-2020", "2021-2050"]
+    assert colonne(lignes, "periode") == ["1991-2020", "2021-2050"]
 
 
 def test_courbe_semis(connexion):
     lignes = lancer(connexion, "courbe_semis")
-    assert [l["jour_semis"] for l in lignes] == [281, 288, 295]
+    assert colonne(lignes, "jour_semis") == [281, 288, 295]
     assert lignes[1]["score_min"] == 81 and lignes[1]["score_max"] == 83 and lignes[1]["n_modeles"] == 3
 
 
@@ -121,19 +138,23 @@ def test_deroule_stades(connexion):
 
 
 def test_repartition_departement(connexion):
-    parts = {l["verdict"]: float(l["part_communes"]) for l in lancer(connexion, "repartition_departement")}
+    parts = {}
+    for ligne in lancer(connexion, "repartition_departement"):
+        parts[ligne["verdict"]] = float(ligne["part_communes"])
     assert parts == {"VIABLE": 0.667, "NON_VIABLE": 0.333}
 
 
 def test_fiche_culture_signale_les_lignes_de_test(connexion):
     lignes = lancer(connexion, "fiche_culture")
-    assert len(lignes) == 2 and all(l["est_test"] for l in lignes)
+    assert len(lignes) == 2
+    for ligne in lignes:
+        assert ligne["est_test"]
 
 
 def test_recherche_commune_neutralise_les_jokers(connexion):
-    assert [l["nom"] for l in lancer(connexion, "liste_communes")] == ["Melun"]
+    assert colonne(lancer(connexion, "liste_communes"), "nom") == ["Melun"]
     assert lancer(connexion, "liste_communes", debut_nom="%") == []       # % n'est pas un joker
-    assert [l["nom"] for l in lancer(connexion, "liste_communes", debut_nom="commune_")] == ["Commune_test"]
+    assert colonne(lancer(connexion, "liste_communes", debut_nom="commune_"), "nom") == ["Commune_test"]
     assert lancer(connexion, "liste_communes", debut_nom="commune_x") == []
 
 

@@ -1,4 +1,4 @@
-# Plan de tests d'ensemble — FLORA2050
+# Plan de tests d'ensemble : FLORA2050
 
 > SAÉ 3.01 · Groupe FA2 · J2 · 11/12/2026
 > Rassemble tous les tests du projet : ce que chacun vérifie, où il se trouve, et s'il tourne seul (CI) ou à la main.
@@ -17,7 +17,7 @@
 
 **Règle** : une PR vers `dev` ne peut être fusionnée que si la CI est verte. La CI (`ci.yml`) crée un PostgreSQL vide, applique toutes les migrations (`scripts/migrer.py`), vérifie qu'une deuxième passe n'a « rien à appliquer », puis lance `pytest tests`.
 
-Les valeurs agronomiques des jeux de test sont **fictives** (`est_test = true`) : un test vérifie un calcul, pas la vérité agronomique.
+Les valeurs agronomiques des jeux de test sont fictives (`est_test = true`) : un test vérifie un calcul, pas la vérité agronomique.
 
 ## 2. Données d'entrée : contrat E1 et cas limites
 
@@ -75,7 +75,7 @@ Dossier : `jimmy_data/tests/` (298 tests, 1 ignoré, au 11/12/2026). Lancement :
 | B-7 | Contraintes du schéma : lignes valides acceptées, invalides refusées, cascade | `tests/sql/test_contraintes.sql` | ✋ psql, base de test |
 | B-8 | Synthèse entre modèles (médiane basse, NON_EVALUABLE ne vote pas, modèle non retenu ignoré, sources non mélangées) et vue matérialisée identique à la vue | `tests/sql/test_vues.sql` | ✋ psql, base de test |
 
-Commande pour B-7 et B-8 (base de **test** uniquement, le schéma est recréé) :
+Commande pour B-7 et B-8 (base de test uniquement, le schéma est recréé) :
 
 ```
 psql "$DATABASE_URL_TEST" -v ON_ERROR_STOP=1 -f sql/01_schema.sql -f sql/02_donnees_reference.sql -f tests/sql/test_contraintes.sql
@@ -117,7 +117,7 @@ Fichier : `tests/test_jimmy_data_client.py`, 12 tests. `requests.get` et `time.s
 | F-5 | Réponse CSV de `/faits/<table>` tronquée ou sans les colonnes attendues ; paramètres invalides | `[Rep(texte=csv_ok, entetes={"X-Lignes": "2"})]`, `[Rep(texte=csv_ok, entetes={"X-Lignes": "5"})]`, appel sans zone ni point, appel sur `"pas_une_table"` | `clientApi.md` §4 (« Réponse invalide ») et `contratInterface.md` §8 bis (`X-Lignes` vérifié au chargement) : refus par `ErreurJimmyData` si le nombre de lignes diffère de `X-Lignes` ou si une colonne manque, rien chargé | Le test échoue si `faits()` ne compare plus `X-Lignes` au nombre de lignes reçues, ou ne vérifie plus la table (`TABLES_FAITS`) et la zone (`departement` ou `id_points`) | `test_faits_verifie_le_nombre_de_lignes` | partiel : en-tête `X-Lignes` absent non testé ; contrôle des colonnes absent du code (`faits()`) et du test ; base inchangée à couvrir au J3 |
 | F-6 | Transmission de la clé `JIMMY_DATA_CLE` sans fuite dans les paramètres, le cache ou les journaux | `JIMMY_DATA_CLE="secret"` et `[Rep(corps=REPONSE)]` | `clientApi.md` §6 (« Fuite de la clé ») : clé envoyée seulement dans l'en-tête `X-Cle-API`, absente des paramètres d'URL, du cache et de `data/erreurs/journal_<commune>.json` | Le test échoue si `_entetes()` n'ajoute plus `X-Cle-API`, ou si `appeler()` met la clé dans `params` | `test_cle_dans_l_en_tete` | partiel : seuls `headers` et `params` sont vérifiés ; absence de la clé non contrôlée dans le journal écrit par `main()`, dans `data/cache/` et sur la sortie standard |
 | F-7 | Rejeu à l'identique d'un chargement déjà fait | Deux jeux identiques de réponses 200 sur `/communes` et `/faits/<table>`, l'un après l'autre (à prévoir) | Chargement idempotent (`clientApi.md` §3 ; `contratInterface.md` §7.1) : la simulation est remplacée entièrement, même nombre de lignes par table, aucun doublon | Le futur test échoue si des lignes sont insérées en double, ou si une contrainte d'unicité échoue au second passage | aucun | à écrire J3 |
-| F-8 | Page DRIAS | Déplacé au §5 (P-13) : c'est un test de page, pas du client | — | — | — | — |
+| F-8 | Page DRIAS | Déplacé au §5 (P-13) : c'est un test de page, pas du client | | | | |
 | F-9 | Erreur client 4xx : pas de nouvel essai, motif lisible | `[Rep(400, {"error": True, "reason": "Unknown model 'X' for source OPEN_METEO."})]` | `clientApi.md` §4 (« Paramètre refusé ») : `ErreurParametres` levée tout de suite avec le message de l'API, sans nouvel essai (1 appel) | Le test échoue si `_get()` retente les 4xx, lève une autre exception qu'`ErreurParametres`, ou si `_raison()` ne lit plus `reason` | `test_erreur_4xx_sans_nouvel_essai_et_raison_lisible` | couvert |
 | F-10 | Appel `/v1/climate` compatible Open-Meteo, puis second appel identique servi depuis le cache | `[Rep(corps=REPONSE)]` (une seule réponse pour deux appels à `appeler()`) | `clientApi.md` §2 (`/v1/climate`, paramètres d'Open-Meteo) : GET sur `/v1/climate` avec `models`, `source` et les 4 variables `daily`. Cache : aucune promesse au MVP, le §5 le décrit pour le projet complet (voir écarts) | Le test échoue si l'URL n'est plus `/v1/climate`, si `models`, `source` ou `daily` changent, ou si `appeler()` ne lit ou n'écrit plus le cache | `test_appel_comme_open_meteo_puis_cache` | couvert (cache en avance sur la doc) |
 | F-11 | Échec HTTP 500 jamais écrit en cache | `[Rep(500, None, "x")] * 3 + [Rep(corps=REPONSE)]` | `clientApi.md` §5 (« jamais d'erreur en cache ») : rien n'est écrit dans `data/cache/` après un échec ; l'appel suivant interroge l'API (`depuis_cache == False`) | Le test échoue si `appeler()` écrit dans le cache avant d'avoir reçu une réponse 200 (écriture placée avant `_get()` ou dans un `finally`) | `test_erreur_jamais_en_cache` | couvert |
@@ -131,11 +131,11 @@ Côté Jimmy-Data (dépôt data) : `/faits` rend exactement le précalcul (même
 
 **Écarts relevés entre la documentation et le code du client**
 
-- **HTTP 429 (F-4)** : `clientApi.md` §4 annonce « pause d'une minute, puis reprise », mais `_get()` lève tout de suite `ErreurQuota`, sans attendre ni retenter. À corriger : `clientApi.md` §4 (dire que `_get()` lève `ErreurQuota` et que la pause et la reprise reviennent à la commande de chargement), ou ajouter la pause dans `_get()`.
-- **Attentes sur 5xx et réseau (F-4)** : `clientApi.md` §4 annonce 3 essais avec des attentes de 2, 4 et 8 s. Avec `ESSAIS = 3` et `time.sleep(2 ** essai)`, `_get()` fait 3 appels séparés par 2 attentes, de 2 s puis 4 s : l'attente de 8 s n'arrive jamais. À corriger : `clientApi.md` §4 (« 3 essais, attentes de 2 puis 4 s »).
-- **Colonnes du CSV de `/faits` (F-5)** : `clientApi.md` §4 (« Réponse invalide ») prévoit de refuser une colonne manquante, mais `faits()` ne vérifie que le nombre de lignes (`X-Lignes`). À corriger : ajouter un contrôle de l'en-tête par table dans `faits()`, ou limiter `clientApi.md` §4 au contrôle de `X-Lignes` au MVP.
-- **Cache du client (F-10)** : `clientApi.md` §5 et `architecture.md` §2 placent le cache dans le projet complet, mais `appeler()` en a déjà un au MVP (`data/cache/`). À corriger : `clientApi.md` §5 (dire que le cache fichier existe dès le MVP).
-- **Comportements non documentés (F-14, F-15)** : `main()` continue modèle par modèle après une erreur, et `serie()` lit les clés suffixées par le modèle ; aucun document ne les décrit. À corriger : `clientApi.md` §1 ou §3 (dire à quoi sert `main()` au MVP et ce qu'il fait d'un modèle en erreur).
+- HTTP 429 (F-4) : `clientApi.md` §4 annonce « pause d'une minute, puis reprise », mais `_get()` lève tout de suite `ErreurQuota`, sans attendre ni retenter. À corriger : `clientApi.md` §4 (dire que `_get()` lève `ErreurQuota` et que la pause et la reprise reviennent à la commande de chargement), ou ajouter la pause dans `_get()`.
+- Attentes sur 5xx et réseau (F-4) : `clientApi.md` §4 annonce 3 essais avec des attentes de 2, 4 et 8 s. Avec `ESSAIS = 3` et `time.sleep(2 ** essai)`, `_get()` fait 3 appels séparés par 2 attentes, de 2 s puis 4 s : l'attente de 8 s n'arrive jamais. À corriger : `clientApi.md` §4 (« 3 essais, attentes de 2 puis 4 s »).
+- Colonnes du CSV de `/faits` (F-5) : `clientApi.md` §4 (« Réponse invalide ») prévoit de refuser une colonne manquante, mais `faits()` ne vérifie que le nombre de lignes (`X-Lignes`). À corriger : ajouter un contrôle de l'en-tête par table dans `faits()`, ou limiter `clientApi.md` §4 au contrôle de `X-Lignes` au MVP.
+- Cache du client (F-10) : `clientApi.md` §5 et `architecture.md` §2 placent le cache dans le projet complet, mais `appeler()` en a déjà un au MVP (`data/cache/`). À corriger : `clientApi.md` §5 (dire que le cache fichier existe dès le MVP).
+- Comportements non documentés (F-14, F-15) : `main()` continue modèle par modèle après une erreur, et `serie()` lit les clés suffixées par le modèle ; aucun document ne les décrit. À corriger : `clientApi.md` §1 ou §3 (dire à quoi sert `main()` au MVP et ce qu'il fait d'un modèle en erreur).
 
 ## 6. RGPD et sécurité
 
