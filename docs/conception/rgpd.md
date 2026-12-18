@@ -35,7 +35,7 @@ Il n'y a ni usage commercial, ni revente, ni profilage, ni transfert hors de l'U
 
 | Rôle | Qui |
 |---|---|
-| Responsables de traitement | Simon Jamain, Ethan Scelles et Manoah Gille (équipe FA2, SAÉ 3.01, IUT de Créteil-Vitry) |
+| Responsables de traitement | Simon Jamain, Ethan Scelles et Manoah Gille (équipe Magensia) |
 | Contact pour toutes les demandes | magensia.enterprise@gmail.com, affiché sur la page Confidentialité |
 | Référents RGPD | Le pôle DATA (Ethan Scelles, Simon Jamain et Manoah Gille) : ils vérifient que le site respecte ce document et répondent aux demandes |
 | Délégué à la protection des données | Aucun. L'article 37 ne l'impose qu'aux organismes publics et aux traitements à grande échelle ou de données sensibles |

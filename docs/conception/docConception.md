@@ -1,6 +1,6 @@
 # Document de conception : Magensia
 
-SAÉ 3.01, groupe FA2, jalon 2.
+Version du 18/12/2026, équipe FA2.
 
 Ce document résume la conception du site. Chaque partie renvoie au document qui donne le détail.
 
@@ -33,7 +33,7 @@ Ce que le site ne fait pas :
 
 ## 2. Périmètre
 
-| | MVP (J3) | Projet complet |
+| | MVP | Projet complet |
 |---|---|---|
 | Territoire | Le 77 (507 communes) | France métropolitaine |
 | Cultures | Blé tendre d'hiver | Les 10 cultures du référentiel |
@@ -71,7 +71,7 @@ Détail : [`architecture.md`](architecture.md).
 |---|---|---|---|
 | Site | Flask, gabarits Jinja, une feuille de style, SVG dessiné côté serveur | Framework JavaScript (React) | Pages simples, aucun calcul côté navigateur, moins de code à maintenir |
 | Base | PostgreSQL, schéma en étoile | Base orientée documents | Requêtes par commune, culture et période ; contraintes pour refuser une donnée mal sourcée |
-| Hébergement | AlwaysData, offre gratuite | VPS, Heroku | Imposé par la SAÉ, PostgreSQL inclus, HTTPS fourni |
+| Hébergement | AlwaysData, offre gratuite | VPS, Heroku | Gratuit, PostgreSQL inclus, HTTPS fourni, hébergeur français |
 | Données climatiques | Notre API Jimmy-Data, alimentée une fois par Open-Meteo et DRIAS | Appeler Open-Meteo depuis le site | Pas de quota pendant la navigation, mêmes séries pour tous, une seule façon de lire les sources |
 | Unité de calcul | Point de grille (environ 10 km), affiché par commune | Calcul par commune | 89 points pour 507 communes dans le 77 : le même calcul n'est pas refait |
 | Résultats | Précalculés | Calcul à chaque visite | Pages en moins d'une seconde, aucune charge sur le serveur gratuit |
@@ -171,7 +171,7 @@ Détail : [`rgpd.md`](rgpd.md).
 | Base et requêtes des pages | pytest sur un PostgreSQL vide, migrations comprises | Chaque PR |
 | Pages, comptes, client de l'API | pytest, client Flask, API simulée | Chaque PR |
 | Déploiement | Contrôle des pages en ligne | Chaque mise en production |
-| Parcours, accessibilité | Recette à la main | Avant chaque jalon |
+| Parcours, accessibilité | Recette à la main | Avant chaque livraison |
 
 Une PR ne se fusionne que si la CI est verte.
 

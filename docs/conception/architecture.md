@@ -48,7 +48,7 @@ flowchart LR
 
 Trois chaînes :
 1. Préparation, dans Jimmy-Data : téléchargement des séries (une seule fois), contrôle qualité, simulation des cycles, résultats précalculés.
-2. Chargement : le workflow `charger-donnees.yml` récupère les communes, les bilans et les faits d'une zone, d'une culture et d'une simulation, puis les écrit dans PostgreSQL en une transaction (`scripts/charger_donnees.py`, `sql/20_charger_faits.sql`). Une erreur ne change rien à la base en ligne. Les données lui arrivent dans une release GitHub `donnees-*`, préparée depuis Jimmy-Data. Le client de l'API (`app/services/jimmy_data_client.py`) lit déjà `/communes` et `/faits` ; le chargement du MVP s'en sert au J3 pour tout demander à l'API, sans passer par une release.
+2. Chargement : le workflow `charger-donnees.yml` récupère les communes, les bilans et les faits d'une zone, d'une culture et d'une simulation, puis les écrit dans PostgreSQL en une transaction (`scripts/charger_donnees.py`, `sql/20_charger_faits.sql`). Une erreur ne change rien à la base en ligne. Les données lui arrivent dans une release GitHub `donnees-*`, préparée depuis Jimmy-Data. Le client de l'API (`app/services/jimmy_data_client.py`) lit déjà `/communes` et `/faits` ; le chargement du MVP s'en servira pour tout demander à l'API, sans passer par une release.
 3. Consultation : Flask lit la base et rend les pages. Aucun appel extérieur, aucun calcul pendant la navigation.
 
 ### Projet complet
