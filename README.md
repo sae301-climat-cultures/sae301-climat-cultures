@@ -9,12 +9,14 @@ Application web qui dit à un non-expert si une culture restera viable dans sa c
 | Dossier | Contenu |
 |---|---|
 | `docs/J1/` | Rendu du jalon J1, tel que rendu (tag `J1`) |
-| `docs/conception/` | Architecture aux deux niveaux, MVP et projet complet ([`architecture.md`](docs/conception/architecture.md) §0), contrat d'interface, note de conception (moteur, lecture multi-échelle, scoring, sources), architecture, client API ; rôle de chaque table et organisation du code : [`base-et-structure.md`](docs/conception/base-et-structure.md) |
+| `docs/conception/` | Document de conception ([`docConception.md`](docs/conception/docConception.md)), qui renvoie aux documents détaillés : architecture, modèle de données, calcul des indicateurs, contrat d'interface, client API, maquettes, RGPD, plan de tests, sources |
+| `docs/suivi/` | Journal des décisions, état d'avancement, limites connues |
+| `docs/contrat/` | Échantillon E1 au format du contrat |
 | `docs/data/` | Dictionnaire des données (`dictionnaire_donnees.xlsx`) et seuils de toutes les cultures avec leurs sources (`seuils-toutes-cultures/`) |
 | `backlog/` | Backlog priorisé (`backlog.md`) et sa source (`backlog.csv`, une issue GitHub par ligne) |
 | `sql/` | Création du schéma en étoile et données de référence (PostgreSQL) |
 | `tests/` | Tests (contraintes SQL, puis moteur et client API) |
-| `scripts/` | `migrer.py` (schéma), `importer_e2.py` (communes), `tester_avec_pgserver.py` (tests sur un PostgreSQL jetable), `assembler_conception.py` |
+| `scripts/` | `migrer.py` (schéma), `importer_e2.py` (communes), `charger_donnees.py` (chargement des faits), `export_echantillon.py` (échantillon E1), `tester_avec_pgserver.py` (tests sur un PostgreSQL jetable) |
 | `.github/workflows/` | CI (tests sur base vide) et déploiement continu sur AlwaysData |
 
 ## Base de données
@@ -52,4 +54,4 @@ Aucun identifiant dans le dépôt : copier `.env.example` en `.env` (ignoré par
 
 ## Données
 
-Projections climatiques : [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). Projection ≠ prévision.
+Projections climatiques : [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) et DRIAS (Météo-France, CERFACS, IPSL, Licence Ouverte). Une projection n'est pas une prévision.

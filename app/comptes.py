@@ -1,4 +1,4 @@
-"""Comptes et favoris (décision D19 du 04/12/2026), selon docs/conception/rgpd.md.
+"""Comptes et favoris, selon docs/conception/rgpd.md.
 
 L'application reste entièrement utilisable sans compte ; le compte ne sert qu'à retrouver ses favoris.
 Mot de passe : argon2id ; longueur selon la recommandation CNIL (délibération 2022-100, 80 bits d'entropie :
@@ -298,7 +298,7 @@ def supprimer_favori(id_vue):
 @bp.route("/export")
 @connexion_requise
 def export():
-    """Droit d'accès et de portabilité (rgpd.md §6) : e-mail, dates et favoris ; ni empreinte ni jeton."""
+    """Droit d'accès et de portabilité (rgpd.md §7) : e-mail, dates et favoris ; ni empreinte ni jeton."""
     uid = utilisateur_courant()["id_utilisateur"]
     u = _sql("SELECT email, date_creation, derniere_connexion FROM utilisateur WHERE id_utilisateur = :u", u=uid)[0]
     fav = _sql("""SELECT f.nom, f.date_ajout, v.code_insee, c.nom AS commune, cu.nom AS culture, h.libelle AS periode,
@@ -372,7 +372,7 @@ def _mdp_correct(uid: int, mdp: str | None) -> bool:
 
 
 def supprimer_inactifs(annees: int = 2) -> int:
-    """Comptes sans connexion depuis `annees` ans (rgpd.md §7), à lancer à la main : flask --app ... comptes-inactifs.
+    """Comptes sans connexion depuis `annees` ans (rgpd.md §8), à lancer à la main : flask --app ... comptes-inactifs.
     L'e-mail de prévenance 30 jours avant n'est pas branché (pas de serveur d'envoi)."""
     return len(_sql("DELETE FROM utilisateur WHERE coalesce(derniere_connexion, date_creation) "
                     "< now() - make_interval(years => :a) RETURNING 1", a=annees))
