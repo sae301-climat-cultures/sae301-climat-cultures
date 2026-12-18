@@ -1,6 +1,6 @@
 # Document de conception · Magensia · SAÉ 3.01 · Groupe FA2 · Jalon J2
 
-> Assemblé le 18/12/2026 depuis le commit `cd05a69` par `scripts/assembler_conception.py`.
+> Assemblé le 18/12/2026 depuis le commit `7a6c4c1` par `scripts/assembler_conception.py`.
 > Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.
 
 ## Sommaire
@@ -1359,6 +1359,8 @@ Fichier : `tests/test_comptes.py`. Les cas sont ceux de `rgpd.md` §10.
 
 ### 8. Recette manuelle (avant chaque jalon)
 
+Chaque test est passé au jalon où ce qu'il vérifie existe : M-9 au J3 avec DRIAS, M-6 pendant le travail sur l'accessibilité, après le MVP.
+
 | # | Parcours | Attendu |
 |---|---|---|
 | M-1 | Accueil → recherche « Melun » → fiche commune → changer culture et horizon | Le verdict et la fourchette changent ; l'URL garde les choix |
@@ -1390,12 +1392,12 @@ Testeur : Lord le 11/12 ; M-3 et M-4 par AG7 le 17/12. Site : https://sae301-cli
 | M-1 | ✅ OK | « Melun » mène directement à la fiche (une seule commune). Les 3 cultures × 2 périodes donnent chacune verdict, fiabilité et fourchette (ex. maïs : ⚠ À risque, 66 à 95, sur 1991-2020 ; ✔ Viable, 73 à 100, sur 2021-2050). Le choix reste sélectionné et dans l'URL. |
 | M-2 | ✅ OK | Fiche → département (même culture et période) → 507 liens vers les communes, qui gardent culture et période. |
 | M-3 | ✅ OK (17/12, AG7) | Création de compte, ajout d'un favori, déconnexion puis reconnexion : le favori est retrouvé. |
-| M-4 | ✅ OK (17/12, AG7) | Export puis suppression du compte : fichier téléchargé, compte supprimé. Remarque : dans le JSON exporté, chaque favori n'a que le code INSEE, sans le nom de la commune (amélioration, pas un défaut du droit d'accès). |
+| M-4 | ✅ OK (17/12, AG7) | Export puis suppression du compte : fichier téléchargé, compte supprimé. Remarque : dans le JSON exporté, chaque favori n'a que le code INSEE, sans le nom de la commune. Corrigé le 17/12 (PR #111) : l'export donne aussi le nom. |
 | M-5 | ✅ OK (code) | Éléments natifs seulement (liens, boutons, champs, listes) ; aucun `outline: none` : focus visible du navigateur. À confirmer au clavier pendant M-3. |
-| M-6 | ⏳ à faire | NVDA sur la fiche commune. |
+| M-6 | Prévu pour l'accessibilité (après le MVP) | NVDA sur la fiche commune. Pas demandé au J2 : l'accessibilité est notée après le MVP. Le verdict a déjà un libellé et une icône en plus de la couleur (contrat §7.1). |
 | M-7 | ❌ → ✅ corrigé | Badge « À risque » : contraste 4,24 (< 4,5) → couleur `#9c5d00`, 5,28. Bordure des champs : 1,89 (< 3) → `#7d8573`, 3,84. Les 15 autres couples texte / fond passent (5,1 à 14,3). |
 | M-8 | ❌ → ✅ corrigé | À 360 px, la fiche commune débordait (largeur 467 px, tableaux trop larges). Après correction (tableaux qui défilent seuls, en-tête et listes qui passent à la ligne) : 360 px sur l'accueil, le département, la fiche commune et le compte. |
-| M-9 | ⏳ à faire | Quand DRIAS sera précalculé et le choix de la source ajouté au site. |
+| M-9 | Prévu au J3 (MVP) | Quand DRIAS sera précalculé et le choix de la source ajouté au site. |
 
 ---
 
