@@ -1,16 +1,14 @@
-# Base de données et organisation du code
+# Modèle de données
 
-Mis à jour le 11/12/2026. Ce document résume :
-- le rôle de chaque table du schéma `flora` ;
-- pourquoi le code est rangé dans un dossier `app/`, avec un fichier `wsgi.py` à côté.
-
-Les définitions exactes (colonnes, contraintes) sont dans `sql/01_schema.sql` et `sql/05_comptes.sql`. Les requêtes des pages sont dans `sql/10_requetes_pages.sql`.
+Ce document donne le rôle de chaque table du schéma `flora`. Les définitions exactes (colonnes, contraintes) sont dans `sql/01_schema.sql` et `sql/05_comptes.sql`. Les requêtes des pages sont dans `sql/10_requetes_pages.sql`.
 
 ## 1. Les tables du schéma `flora`
 
 Le schéma est en étoile :
 - au centre, les faits, c'est-à-dire les résultats du moteur, calculés à l'avance ;
-- autour, les dimensions, qui décrivent ces faits (où, quand, quelle culture, quel modèle climatique).
+- autour, les dimensions, qui décrivent ces faits : où, quand, quelle culture, quelle simulation climatique.
+
+Grain de la table principale `fact_indicateur` : une ligne par point de grille, culture, période et simulation.
 
 Le site ne fait que lire ces tables. Seules les tables des comptes (§1.6) sont écrites par l'application.
 
@@ -31,7 +29,7 @@ Le site ne fait que lire ces tables. Seules les tables des comptes (§1.6) sont 
 
 ### 1.3 Quoi : le référentiel agronomique
 
-Ces tables sont figées par le contrat d'interface v2.2. Elles sont remplies par les migrations 02 à 04.
+Elles sont décrites dans le contrat d'interface (échange E4) et remplies par les migrations 02 à 04.
 
 | Table | Une ligne = | À quoi elle sert |
 |---|---|---|
@@ -86,40 +84,9 @@ Le nombre de tables ne pèse rien. Ce qui compte, c'est le nombre de lignes dans
 | Zone | Taille en base |
 |---|---|
 | MVP : le 77, blé, Open-Meteo et DRIAS, version compacte (résultats seulement) | quelques dizaines de Mo (estimé) |
-| Île-de-France + Gers, 3 cultures (en ligne le 11/12/2026) | 171 Mo (mesuré) |
+| Île-de-France + Gers, 3 cultures (base de démonstration du J2) | 171 Mo (mesuré) |
 | Projet complet : France entière, 3 cultures | ≈ 3,9 Go (mesuré) |
 
-L'offre gratuite d'AlwaysData est limitée à 1 Go, fichiers et base ensemble. Le MVP y tient largement. Pour la France entière, la base passe dans le cloud (le site reste sur AlwaysData) au lieu de réduire les tables : on garde ainsi le détail par modèle (décision E6, [`architecture.md` §0](architecture.md)).
+L'offre gratuite d'AlwaysData est limitée à 1 Go, fichiers et base ensemble. Le MVP y tient largement. Pour la France entière, on ne réduit pas les tables : les résultats restent dans Jimmy-Data, qui les sert au site par son API, et la base d'AlwaysData ne garde que les comptes et les favoris ([`architecture.md`](architecture.md) §1). Le détail par modèle est ainsi gardé.
 
-## 2. Pourquoi un dossier `app/` et un fichier `wsgi.py` à côté
-
-```
-sae301-climat-cultures/
-├── app/                 le code de l'application (un paquet Python)
-│   ├── __init__.py      create_app() : fabrique l'application
-│   ├── config.py        configurations (développement, tests, production)
-│   ├── db.py            accès à la base, requêtes lues dans sql/10_requetes_pages.sql
-│   ├── comptes.py       comptes, favoris (seules écritures en base)
-│   ├── affichage.py     mise en forme (dates, verdicts…)
-│   ├── blueprints/      les pages, regroupées : main (carte, commune, culture, sources…) et auth (comptes)
-│   ├── templates/       le HTML (Jinja)
-│   └── static/          CSS
-├── wsgi.py              point d'entrée pour le serveur
-├── sql/  scripts/  tests/  docs/
-```
-
-**`app/` contient le code.** Ce n'est pas un simple script, c'est un paquet : il a une fonction `create_app()`, et non une application créée au chargement du fichier. On l'appelle avec la configuration voulue :
-- les tests appellent `create_app(TestConfig)` sur une base de test ;
-- le développement utilise la configuration par défaut ;
-- la production appelle `create_app(ProdConfig)`.
-
-C'est l'organisation recommandée par Flask (*application factory*, avec des *blueprints* pour les pages).
-
-**`wsgi.py` est le point d'entrée du serveur, et rien d'autre.** Un serveur web Python (AlwaysData, gunicorn dans le `Dockerfile`) a besoin d'un fichier qui fournit l'objet application tout prêt. `wsgi.py` fait juste ça : `create_app(ProdConfig)`, avec deux noms pour le même objet. AlwaysData appelle `wsgi.py:app` ; gunicorn appelle `wsgi:application`, le nom standard.
-
-**Pourquoi il est à l'extérieur de `app/` :**
-- il est à la racine, là où le serveur le cherche (son répertoire de travail est la racine du projet) ;
-- le dossier `app/` ne contient que du code réutilisable, et il ne lance rien quand on l'importe. Les tests peuvent donc l'importer sans démarrer une application de production ;
-- c'est la séparation classique entre *ce que fait l'application* (`app/`) et *comment on la lance* (`wsgi.py`).
-
-Il y avait auparavant un `app.py` à la racine. Il a été supprimé le 11/12/2026 : il portait le même nom que le dossier `app/`, ce qui créait une confusion à l'import, et il faisait double emploi avec `wsgi.py`.
+L'organisation du code (`app/`, `wsgi.py`) est décrite dans [`architecture.md`](architecture.md) §5.

@@ -1,4 +1,4 @@
-"""Comptes et favoris : les 10 tests de docs/conception/rgpd.md §10, sur une base PostgreSQL de TEST.
+"""Comptes et favoris : les cas R-1 à R-11 de docs/conception/plan-de-tests.md §9, sur une base PostgreSQL de TEST.
 
     DATABASE_URL_TEST=postgresql+psycopg://…/base_test pytest tests/test_comptes.py
 Le schéma « flora » y est supprimé puis recréé. Sans DATABASE_URL_TEST, ces tests sont ignorés.

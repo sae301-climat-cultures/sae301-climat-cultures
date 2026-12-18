@@ -13,7 +13,7 @@ def create_app(config_class=DevConfig):
     if not app.config.get("DEBUG") and not app.config.get("TESTING") and app.config["SECRET_KEY"] == "cle-secrete-dev":
         from app.config import cle_production
         app.config["SECRET_KEY"] = cle_production()       # jamais la clé de dev en production
-    csrf.init_app(app)                                    # jeton CSRF sur tout formulaire POST (rgpd.md §5)
+    csrf.init_app(app)                                    # jeton CSRF sur tout formulaire POST (rgpd.md §6)
 
     from app import db, affichage, comptes
     app.teardown_appcontext(db.fermer)
@@ -27,7 +27,7 @@ def create_app(config_class=DevConfig):
     @app.cli.command("comptes-inactifs")
     @click.option("--annees", default=2, show_default=True)
     def comptes_inactifs(annees):
-        """Supprime les comptes sans connexion depuis N ans (rgpd.md §7)."""
+        """Supprime les comptes sans connexion depuis N ans (rgpd.md §8)."""
         click.echo(f"{comptes.supprimer_inactifs(annees)} compte(s) supprimé(s)")
 
     return app

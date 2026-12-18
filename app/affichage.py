@@ -16,7 +16,7 @@ VERDICTS = {
 }
 FAMILLES = {"FROID": "froid", "CHALEUR": "chaleur", "EAU": "eau", "CYCLE": "cycle trop long"}
 
-# Badge de fiabilité (contrat §7.3, note §2.2) : il ne dépend que de la durée de la période, en années.
+# Badge de fiabilité (contrat §7.3, calcul-indicateurs.md §6) : il ne dépend que de la durée de la période, en années.
 # Chaque entrée : (durée minimale, code, libellé, explication). On les lit dans l'ordre.
 FIABILITES = [
     (30, "robuste", "Robuste", "statistique sur au moins 30 campagnes : c'est le résultat de référence"),
