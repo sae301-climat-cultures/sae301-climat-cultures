@@ -1,6 +1,6 @@
 # Sources et licences
 
-> SAÉ 3.01 · FLORA2050 · groupe FA2 · J2 · 03/12/2026, revu le 10/12/2026 (point D4)
+> SAÉ 3.01 · Magensia · groupe FA2 · J2 · 03/12/2026, revu le 10/12/2026 (point D4)
 > Texte à afficher dans la page « Sources et licences » de l'application, et liste de ce qu'il reste à vérifier.
 > Statut : ✅ vérifié sur la source primaire · 🟠 à vérifier avant la mise en ligne.
 

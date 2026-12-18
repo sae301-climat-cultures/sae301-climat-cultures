@@ -1,4 +1,4 @@
-# Plan de tests d'ensemble : FLORA2050
+# Plan de tests d'ensemble : Magensia
 
 > SAÉ 3.01 · Groupe FA2 · J2 · 11/12/2026
 > Rassemble tous les tests du projet : ce que chacun vérifie, où il se trouve, et s'il tourne seul (CI) ou à la main.

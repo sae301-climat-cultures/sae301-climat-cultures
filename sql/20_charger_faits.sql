@@ -1,5 +1,5 @@
 -- =============================================================================
--- FLORA2050 · 20_charger_faits.sql : charge les faits précalculés (décision D16 du 04/12/2026)
+-- Magensia · 20_charger_faits.sql : charge les faits précalculés (décision D16 du 04/12/2026)
 --
 -- Les CSV viennent de `python -m jimmy_data.precalcul` (dépôt jimmy-data). Ils portent des clés
 -- naturelles (id_point, nom de culture, libellé de période, code du modèle, ordre du stade, code de règle) :

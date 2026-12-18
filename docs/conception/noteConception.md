@@ -1,6 +1,6 @@
 # Note de conception : moteur phénologique, lecture multi-échelle et scoring
 
-> SAÉ 3.01 « Climat & Cultures » · FLORA2050 · Groupe FA2 · J2
+> SAÉ 3.01 « Climat & Cultures » · Magensia · Groupe FA2 · J2
 > Deux niveaux (`architecture.md` §0). MVP : le blé dans le 77 ; Open-Meteo (7 modèles, HighResMIP) et DRIAS (1 modèle, RCP 4.5 et RCP 8.5), jamais mélangés ; 30 et 10 ans précalculés. Projet complet : la France et les 10 cultures du référentiel ; 5 ans, période libre, saison simulée jour par jour ; toutes les sources et tous leurs modèles (Open-Meteo, DRIAS, NEX-GDDP). Au MVP, seulement les sources dont ses fonctionnalités ont besoin. Les tableaux marquent ce qui relève du projet complet.
 > Ce document explique comment les résultats sont calculés et pourquoi. Les formats échangés entre pôles sont dans `contratInterface.md`. Le découpage technique est dans `architecture.md`.
 

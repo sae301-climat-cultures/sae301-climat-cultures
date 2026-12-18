@@ -309,7 +309,7 @@ def export():
     donnees = {"email": u["email"], "date_creation": u["date_creation"], "derniere_connexion": u["derniere_connexion"],
                "favoris": fav}
     return Response(json.dumps(donnees, default=str, ensure_ascii=False, indent=2), mimetype="application/json",
-                    headers={"Content-Disposition": "attachment; filename=flora2050-mes-donnees.json"})
+                    headers={"Content-Disposition": "attachment; filename=magensia-mes-donnees.json"})
 
 
 @bp.route("/email", methods=["POST"])

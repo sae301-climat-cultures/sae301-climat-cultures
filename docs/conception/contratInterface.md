@@ -1,6 +1,6 @@
 # Contrat d'interface DEV ↔ DATA
 
-> SAÉ 3.01 « Climat & Cultures » · FLORA2050 · Groupe FA2
+> SAÉ 3.01 « Climat & Cultures » · Magensia · Groupe FA2
 > Ce document fixe ce que chaque pôle livre à l'autre : contenu, format, clés, garanties. Il ne décrit pas la méthode de calcul (voir `noteConception.md`).
 > Toute modification est validée par les deux pôles et donne une nouvelle version, figée par un tag Git.
 >

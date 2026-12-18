@@ -80,7 +80,7 @@ def main() -> None:
         version = resultat.stdout.strip()
     except OSError:
         version = "?"
-    tete = ["# Document de conception · FLORA2050 · SAÉ 3.01 · Groupe FA2 · Jalon J2",
+    tete = ["# Document de conception · Magensia · SAÉ 3.01 · Groupe FA2 · Jalon J2",
             "",
             f"> Assemblé le {date.today():%d/%m/%Y} depuis le commit `{version}` par `scripts/assembler_conception.py`.",
             "> Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.",

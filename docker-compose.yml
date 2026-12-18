@@ -1,9 +1,10 @@
-# FLORA2050 : application web et base, identiques en développement (PC A16) et au déploiement.
+# Magensia : application web et base, identiques en développement (PC A16) et au déploiement.
 #   docker compose up -d --build         base PostgreSQL et application (http://127.0.0.1:8100)
 # Les séries climatiques viennent du service Jimmy-Data, dans un dépôt séparé (jimmy-data)
 # avec son propre docker compose ; l'application l'appelle sur JIMMY_DATA_URL.
 # Variables lues dans .env (jamais commité) : POSTGRES_PASSWORD, SECRET_KEY, JIMMY_DATA_URL.
 
+# Nom technique gardé (le site s'appelle Magensia) : le changer créerait un nouveau volume de base vide.
 name: flora2050
 
 services:

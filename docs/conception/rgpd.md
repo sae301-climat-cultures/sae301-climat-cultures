@@ -1,4 +1,4 @@
-# Conception RGPD : FLORA2050
+# Conception RGPD : Magensia
 
 > SAÉ 3.01 · Groupe FA2 · J2 · Tâche T21
 > Périmètre : le compte utilisateur et les favoris (F9, après MVP), et tout ce que l'application conserve sur un visiteur. Ce document est à valider en équipe avant le développement de F9.
@@ -145,7 +145,7 @@ CREATE TABLE reinitialisation (
 
 | Rubrique | Contenu |
 |---|---|
-| Traitement | Comptes utilisateurs et favoris de FLORA2050 |
+| Traitement | Comptes utilisateurs et favoris de Magensia |
 | Responsable | Équipe FA2, projet pédagogique SAÉ 3.01, IUT de Créteil-Vitry |
 | Finalité | Permettre à un utilisateur de retrouver ses vues favorites |
 | Personnes concernées | Utilisateurs qui créent un compte |

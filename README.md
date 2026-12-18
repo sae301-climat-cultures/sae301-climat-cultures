@@ -1,4 +1,4 @@
-# FLORA2050 : Climat & Cultures
+# Magensia : Climat & Cultures
 
 SAÉ 3.01 · BUT Informatique · IUT de Créteil-Vitry · Groupe FA2
 
