@@ -1,6 +1,6 @@
-# Document de conception · FLORA2050 · SAÉ 3.01 · Groupe FA2 · Jalon J2
+# Document de conception · Magensia · SAÉ 3.01 · Groupe FA2 · Jalon J2
 
-> Assemblé le 17/12/2026 depuis le commit `a84cdb6` par `scripts/assembler_conception.py`.
+> Assemblé le 18/12/2026 depuis le commit `905b574` par `scripts/assembler_conception.py`.
 > Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.
 
 ## Sommaire
@@ -59,6 +59,8 @@ Le périmètre est fixé en deux paliers. Palier 1, le MVP : le blé dans le 77.
 **Site en ligne au 11/12/2026** : il montre l'Île-de-France et le Gers, avec 3 cultures et Open-Meteo seul. C'était le test de mise en ligne (base de 171 Mo). Au J3, il passe au périmètre du MVP : blé, 77, Open-Meteo et DRIAS, la carte gardant la forme de la France.
 
 **Nom** : l'API s'appelait FLORA-Data jusqu'au 16/12/2026. Tout est renommé : dépôt GitHub `sae301-climat-cultures/jimmy-data`, paquet Python `jimmy_data`, variables `JIMMY_DATA_*`.
+
+Le site s'appelle Magensia depuis le 18/12/2026 (avant : FLORA2050). Seul le nom affiché change : le schéma de la base, ses rôles, les variables `FLORA_*` et le projet Docker gardent le nom technique `flora`, pour ne toucher ni à la base en production ni aux migrations déjà appliquées.
 
 ### 1. Vue d'ensemble
 
@@ -279,7 +281,7 @@ Correspondance MVC : `blueprints` = contrôleurs, `templates` = vues, `models` =
 
 *Source : `docs/conception/noteConception.md`*
 
-> SAÉ 3.01 « Climat & Cultures » · FLORA2050 · Groupe FA2 · J2
+> SAÉ 3.01 « Climat & Cultures » · Magensia · Groupe FA2 · J2
 > Deux niveaux (`architecture.md` §0). MVP : le blé dans le 77 ; Open-Meteo (7 modèles, HighResMIP) et DRIAS (1 modèle, RCP 4.5 et RCP 8.5), jamais mélangés ; 30 et 10 ans précalculés. Projet complet : la France et les 10 cultures du référentiel ; 5 ans, période libre, saison simulée jour par jour ; toutes les sources et tous leurs modèles (Open-Meteo, DRIAS, NEX-GDDP). Au MVP, seulement les sources dont ses fonctionnalités ont besoin. Les tableaux marquent ce qui relève du projet complet.
 > Ce document explique comment les résultats sont calculés et pourquoi. Les formats échangés entre pôles sont dans `contratInterface.md`. Le découpage technique est dans `architecture.md`.
 
@@ -603,7 +605,7 @@ Restent l'écart entre une maille et une parcelle (bas-fonds, combes), et les nu
 
 *Source : `docs/conception/contratInterface.md`*
 
-> SAÉ 3.01 « Climat & Cultures » · FLORA2050 · Groupe FA2
+> SAÉ 3.01 « Climat & Cultures » · Magensia · Groupe FA2
 > Ce document fixe ce que chaque pôle livre à l'autre : contenu, format, clés, garanties. Il ne décrit pas la méthode de calcul (voir `noteConception.md`).
 > Toute modification est validée par les deux pôles et donne une nouvelle version, figée par un tag Git.
 >
@@ -1155,7 +1157,7 @@ CREATE TABLE reinitialisation (
 
 | Rubrique | Contenu |
 |---|---|
-| Traitement | Comptes utilisateurs et favoris de FLORA2050 |
+| Traitement | Comptes utilisateurs et favoris de Magensia |
 | Responsable | Équipe FA2, projet pédagogique SAÉ 3.01, IUT de Créteil-Vitry |
 | Finalité | Permettre à un utilisateur de retrouver ses vues favorites |
 | Personnes concernées | Utilisateurs qui créent un compte |
@@ -1399,7 +1401,7 @@ Testeur : Lord le 11/12 ; M-3 et M-4 par AG7 le 17/12. Site : https://sae301-cli
 
 *Source : `docs/conception/sources-licences.md`*
 
-> SAÉ 3.01 · FLORA2050 · groupe FA2 · J2 · 03/12/2026, revu le 10/12/2026 (point D4)
+> SAÉ 3.01 · Magensia · groupe FA2 · J2 · 03/12/2026, revu le 10/12/2026 (point D4)
 > Texte à afficher dans la page « Sources et licences » de l'application, et liste de ce qu'il reste à vérifier.
 > Statut : ✅ vérifié sur la source primaire · 🟠 à vérifier avant la mise en ligne.
 
@@ -1697,7 +1699,7 @@ Bug trouvé ainsi et corrigé sur `dev` (`b397d83`) : l'encadré « Moins préci
 
 *Source : `docs/conception/points-ouverts.md`*
 
-> SAÉ 3.01 · FLORA2050 · groupe FA2 · J2 · mis à jour le 03/12/2026 après audit indépendant
+> SAÉ 3.01 · Magensia · groupe FA2 · J2 · mis à jour le 03/12/2026 après audit indépendant
 > Tout ce qui reste à trancher, vérifier ou écrire, en un seul endroit. Un point = une ligne = un seul statut.
 > Périmètre et hébergement : décision E6 (§1 sexies), décrite aux deux niveaux, MVP et projet complet, dans [`architecture.md` §0](#partie-1).
 > Une décision prise est reportée dans `contratInterface.md`, `noteConception.md` ou le SQL, puis la ligne passe à ✅.
@@ -1769,6 +1771,7 @@ quand ils diffèrent.
 | N° | Décision | Où c'est écrit |
 |---|---|---|
 | E6 | MVP : le blé dans le 77 (507 communes) ; Open-Meteo et DRIAS (RCP 4.5, RCP 8.5), jamais mélangés ; tout le site sur AlwaysData avec une base compacte, sans aucune série ; la carte garde la forme de la France, seul le 77 y a des résultats ; l'API Jimmy-Data (ex-FLORA-Data) reste sur le poste de l'équipe ou une machine cloud, pour le précalcul, et n'est appelée que par la commande de chargement. Projet complet : la France métropolitaine et les 10 cultures du référentiel, toutes les sources et tous leurs modèles (Open-Meteo, DRIAS, NEX-GDDP) ; base et API dans le cloud, site toujours sur AlwaysData ; pages qui appellent l'API (période libre, saison simulée). Décidée du 14 au 16/12/2026. Modifie C5, C9, C11, D5 et C13. | [`architecture.md` §0](#partie-1), `clientApi.md` |
+| E7 | Le site s'appelle Magensia depuis le 18/12/2026 (avant : FLORA2050). Le nom technique `flora` reste (schéma, rôles, variables, projet Docker) : rien ne change en base ni au déploiement. | `architecture.md` |
 
 ### 1 ter. Ce qui est fait au 04/12/2026 (fin de journée)
 

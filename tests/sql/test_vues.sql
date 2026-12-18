@@ -1,5 +1,5 @@
 -- =============================================================================
--- FLORA2050 · tests/sql/test_vues.sql
+-- Magensia · tests/sql/test_vues.sql
 -- Vérifie la synthèse entre modèles (v_verdict_commune) et le bilan
 -- départemental (v_verdict_departement) sur des faits fictifs.
 -- Base de TEST uniquement :

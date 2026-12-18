@@ -1,6 +1,6 @@
 # Points ouverts avant le gel du J2
 
-> SAÉ 3.01 · FLORA2050 · groupe FA2 · J2 · mis à jour le 03/12/2026 après audit indépendant
+> SAÉ 3.01 · Magensia · groupe FA2 · J2 · mis à jour le 03/12/2026 après audit indépendant
 > Tout ce qui reste à trancher, vérifier ou écrire, en un seul endroit. Un point = une ligne = un seul statut.
 > Périmètre et hébergement : décision E6 (§1 sexies), décrite aux deux niveaux, MVP et projet complet, dans [`architecture.md` §0](architecture.md).
 > Une décision prise est reportée dans `contratInterface.md`, `noteConception.md` ou le SQL, puis la ligne passe à ✅.
@@ -72,6 +72,7 @@ quand ils diffèrent.
 | N° | Décision | Où c'est écrit |
 |---|---|---|
 | E6 | MVP : le blé dans le 77 (507 communes) ; Open-Meteo et DRIAS (RCP 4.5, RCP 8.5), jamais mélangés ; tout le site sur AlwaysData avec une base compacte, sans aucune série ; la carte garde la forme de la France, seul le 77 y a des résultats ; l'API Jimmy-Data (ex-FLORA-Data) reste sur le poste de l'équipe ou une machine cloud, pour le précalcul, et n'est appelée que par la commande de chargement. Projet complet : la France métropolitaine et les 10 cultures du référentiel, toutes les sources et tous leurs modèles (Open-Meteo, DRIAS, NEX-GDDP) ; base et API dans le cloud, site toujours sur AlwaysData ; pages qui appellent l'API (période libre, saison simulée). Décidée du 14 au 16/12/2026. Modifie C5, C9, C11, D5 et C13. | [`architecture.md` §0](architecture.md), `clientApi.md` |
+| E7 | Le site s'appelle Magensia depuis le 18/12/2026 (avant : FLORA2050). Le nom technique `flora` reste (schéma, rôles, variables, projet Docker) : rien ne change en base ni au déploiement. | `architecture.md` |
 
 ## 1 ter. Ce qui est fait au 04/12/2026 (fin de journée)
 

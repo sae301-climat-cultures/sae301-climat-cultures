@@ -1,4 +1,4 @@
-# Architecture applicative : FLORA2050
+# Architecture applicative : Magensia
 
 > SAÉ 3.01 · Groupe FA2 · J2 · 20/11/2026
 > Décrite en deux paliers, fixés : palier 1, le MVP (§0, livré au J3 : le blé dans le 77) et palier 2, le projet complet (la France et les 10 cultures du référentiel).
@@ -35,6 +35,8 @@ Le périmètre est fixé en deux paliers. Palier 1, le MVP : le blé dans le 77.
 **Site en ligne au 11/12/2026** : il montre l'Île-de-France et le Gers, avec 3 cultures et Open-Meteo seul. C'était le test de mise en ligne (base de 171 Mo). Au J3, il passe au périmètre du MVP : blé, 77, Open-Meteo et DRIAS, la carte gardant la forme de la France.
 
 **Nom** : l'API s'appelait FLORA-Data jusqu'au 16/12/2026. Tout est renommé : dépôt GitHub `sae301-climat-cultures/jimmy-data`, paquet Python `jimmy_data`, variables `JIMMY_DATA_*`.
+
+Le site s'appelle Magensia depuis le 18/12/2026 (avant : FLORA2050). Seul le nom affiché change : le schéma de la base, ses rôles, les variables `FLORA_*` et le projet Docker gardent le nom technique `flora`, pour ne toucher ni à la base en production ni aux migrations déjà appliquées.
 
 ## 1. Vue d'ensemble
 

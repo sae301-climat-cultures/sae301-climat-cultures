@@ -214,7 +214,7 @@ def main():
             html = lire(chemin)
         else:  # Mon compte : gabarit de l'accueil, contenu fictif
             html = re.sub(r"<main id=\"contenu\">.*</main>", f'<main id="contenu">{COMPTE_FICTIF}</main>', accueil, flags=re.S)
-            html = re.sub(r"<title>[^<]*</title>", "<title>Mon compte · FLORA2050</title>", html)
+            html = re.sub(r"<title>[^<]*</title>", "<title>Mon compte · Magensia</title>", html)
             html = html.replace('href="/compte/connexion">Se connecter</a>', 'href="/compte/">Mon compte</a>')
         (ICI / fichier).write_text(annoter(html, code, titre, fichier), encoding="utf-8", newline="\n")
         print(f"{code:5} {fichier}")

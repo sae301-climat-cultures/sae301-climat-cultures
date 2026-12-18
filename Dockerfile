@@ -1,4 +1,4 @@
-# Image de l'application web FLORA2050 (Flask).
+# Image de l'application web Magensia (Flask).
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 FLASK_ENV=production

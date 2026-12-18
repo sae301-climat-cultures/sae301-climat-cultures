@@ -1,4 +1,4 @@
-# Maquettes IHM et spécification des écrans : FLORA2050
+# Maquettes IHM et spécification des écrans : Magensia
 
 > SAÉ 3.01 · Groupe FA2 · J2 · 11/12/2026
 > Maquettes : `docs/conception/maquettes/index.html` (ouvrir dans un navigateur). Elles sont tirées des écrans réels
