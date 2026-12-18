@@ -192,14 +192,14 @@ On note pour chaque recette : la date, le testeur, les cas OK ou KO, et l'issue 
 
 ## 11. Résultats de la recette de décembre 2026
 
-Site en ligne https://sae301-climat.alwaysdata.net, testé par Ethan Scelles (11/12/2026) et AG7 (M-3 et M-4, 17/12/2026).
+Site en ligne https://sae301-climat.alwaysdata.net, testé par Ethan Scelles (11/12/2026) et Arvin (M-3 et M-4, 17/12/2026).
 
 | # | Résultat | Constat |
 |---|---|---|
 | M-1 | ✅ OK | « Melun » mène directement à la fiche (une seule commune). Les 3 cultures × 2 périodes donnent chacune verdict, fiabilité et fourchette (ex. maïs : ⚠ À risque, 66 à 95, sur 1991-2020 ; ✔ Viable, 73 à 100, sur 2021-2050). Le choix reste sélectionné et dans l'URL. |
 | M-2 | ✅ OK | Fiche → département (même culture et période) → 507 liens vers les communes, qui gardent culture et période. |
-| M-3 | ✅ OK (AG7) | Création de compte, ajout d'un favori, déconnexion puis reconnexion : le favori est retrouvé. |
-| M-4 | ✅ OK (AG7) | Export puis suppression du compte : fichier téléchargé, compte supprimé. Remarque : dans le JSON exporté, chaque favori n'a que le code INSEE, sans le nom de la commune. Corrigé (PR #111) : l'export donne aussi le nom. |
+| M-3 | ✅ OK (Arvin) | Création de compte, ajout d'un favori, déconnexion puis reconnexion : le favori est retrouvé. |
+| M-4 | ✅ OK (Arvin) | Export puis suppression du compte : fichier téléchargé, compte supprimé. Remarque : dans le JSON exporté, chaque favori n'a que le code INSEE, sans le nom de la commune. Corrigé (PR #111) : l'export donne aussi le nom. |
 | M-5 | ✅ OK (code) | Éléments natifs seulement (liens, boutons, champs, listes) ; aucun `outline: none` : focus visible du navigateur. À confirmer au clavier pendant M-3. |
 | M-6 | Prévu pour l'accessibilité (après le MVP) | NVDA sur la fiche commune, prévu avec le travail sur l'accessibilité, après le MVP. Le verdict a déjà un libellé et une icône en plus de la couleur. |
 | M-7 | ❌ → ✅ corrigé | Badge « À risque » : contraste 4,24 (< 4,5) → couleur `#9c5d00`, 5,28. Bordure des champs : 1,89 (< 3) → `#7d8573`, 3,84. Les 15 autres couples texte / fond passent (5,1 à 14,3). |
