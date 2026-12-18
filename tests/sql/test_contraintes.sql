@@ -1,5 +1,5 @@
 -- =============================================================================
--- FLORA2050 · tests/sql/test_contraintes.sql
+-- Magensia · tests/sql/test_contraintes.sql
 -- Vérifie que le schéma accepte les lignes valides et refuse les invalides.
 -- Exécution, sur une base de TEST uniquement (le schéma est recréé) :
 --   psql "$DATABASE_URL_TEST" -v ON_ERROR_STOP=1 -f sql/01_schema.sql -f sql/02_donnees_reference.sql -f tests/sql/test_contraintes.sql

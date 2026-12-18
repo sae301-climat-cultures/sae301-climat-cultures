@@ -3,7 +3,7 @@
     DATABASE_URL=… python scripts/charger_donnees.py --dossier <archive dézippée>
 
 L'archive contient `reference/OPEN_METEO/{commune_point,point_grille}.csv` et `precalcul/<table>/<modele>.csv`
-(sorties de `flora_data.precalcul`, éventuellement réduites à une zone). Utilisé par le workflow
+(sorties de `jimmy_data.precalcul`, éventuellement réduites à une zone). Utilisé par le workflow
 « Charger les données » (.github/workflows/charger-donnees.yml) ; rejouable.
 
 1. scripts/migrer.py (schéma 01 à 05, une seule fois) ;
@@ -23,7 +23,7 @@ TABLES = {"fact_indicateur": "stg_indicateur", "fact_semis": "stg_semis", "fact_
 
 
 def script_faits(faits: Path, source: str, scenario: str) -> str:
-    """Même assemblage que flora_data.outils.charger_faits (dépôt data), sans dépendre de ce dépôt."""
+    """Même assemblage que jimmy_data.outils.charger_faits (dépôt data), sans dépendre de ce dépôt."""
     sql = (RACINE / "sql" / "20_charger_faits.sql").read_text(encoding="utf-8")
     copies = [f"\\copy {stg} FROM '{f.resolve().as_posix()}' WITH (FORMAT csv, HEADER true, DELIMITER ';')"
               for table, stg in TABLES.items() for f in sorted((faits / table).glob("*.csv"))]

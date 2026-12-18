@@ -1,5 +1,5 @@
 -- =============================================================================
--- FLORA2050 · 10_requetes_pages.sql
+-- Magensia · 10_requetes_pages.sql
 -- Requêtes des pages, écrites à la main, pour SQLAlchemy : text(requete) avec paramètres liés :nom.
 -- Chaque bloc commence par « -- name: » ; app/models peut les charger par leur nom.
 -- Paramètres communs : :culture (id_culture), :horizon (id_horizon), :source, :scenario.

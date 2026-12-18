@@ -40,7 +40,7 @@ FROM generate_series(2016, 2046, 5) AS a;
 
 -- Les 7 modèles servis par l'API Open-Meteo Climate (documentation de l'API), scénario HighResMIP
 -- (proche du RCP8.5). T14 vérifié : les 7 répondent (6 399 points, 0 erreur), donc retenu = true pour les 7.
--- Réserves signalées à DATA (docs/transmission-data.md de sae301-flora-data) : FGOALS_f3_H (0,19 % de jours incohérents,
+-- Réserves signalées à DATA (docs/transmission-data.md de jimmy-data) : FGOALS_f3_H (0,19 % de jours incohérents,
 -- traités comme manquants par le moteur) et EC_Earth3P_HR (fin 2050-01-01 : 2041-2050 AVEC_RESERVE à 90,5 %, 2046-2050 NON_EVALUABLE).
 -- DEV propose d'exclure EC_Earth3P_HR de l'horizon 2050 seulement ; un booléen `retenu` ne sait pas l'exprimer par horizon :
 -- point D2 de docs/conception/points-ouverts.md (feature/j2-conception).

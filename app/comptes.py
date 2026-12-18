@@ -1,4 +1,4 @@
-"""Comptes et favoris (décision D19 du 04/12/2026), selon docs/conception/rgpd.md.
+"""Comptes et favoris, selon docs/conception/rgpd.md.
 
 L'application reste entièrement utilisable sans compte ; le compte ne sert qu'à retrouver ses favoris.
 Mot de passe : argon2id ; longueur selon la recommandation CNIL (délibération 2022-100, 80 bits d'entropie :
@@ -29,6 +29,9 @@ MESSAGE_ECHEC = "E-mail ou mot de passe incorrect."
 ESSAIS_LIBRES = 5
 DUREE_JETON = timedelta(hours=1)
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# Champs du résultat recopiés dans un favori.
+CHAMPS_FAVORI = ("verdict", "n_modeles_accord", "n_modeles", "score_min", "score_max", "fenetre_min_debut",
+                 "fenetre_max_fin", "stade_bloquant", "famille_bloquante")
 
 
 # ------------------------------------------------------------------ outils
@@ -37,41 +40,64 @@ def _sql(requete: str, **params):
     with moteur().begin() as c:
         c.execute(text("SET LOCAL search_path TO flora"))
         res = c.execute(text(requete), params)
-        return [dict(r) for r in res.mappings()] if res.returns_rows else []
+        lignes = []
+        if res.returns_rows:
+            for r in res.mappings():
+                lignes.append(dict(r))
+        return lignes
 
 
-def _empreinte(valeur: str) -> str:
+def _empreinte(valeur):
+    """Empreinte SHA-256 d'un texte (on garde l'empreinte de l'e-mail, jamais l'adresse)."""
     return hashlib.sha256(valeur.encode("utf-8")).hexdigest()
 
 
-def mot_de_passe_valide(mdp: str) -> bool:
-    classes = [bool(re.search(p, mdp)) for p in (r"[a-z]", r"[A-Z]", r"[0-9]", r"[^a-zA-Z0-9]")]
-    return (len(mdp) >= 12 and all(classes)) or (len(mdp) >= 14 and all(classes[:3]))
+def mot_de_passe_valide(mdp):
+    """Règle de la CNIL : 12 caractères avec les 4 types (minuscule, majuscule, chiffre, spécial),
+    ou 14 caractères avec les 3 premiers types."""
+    a_minuscule = re.search(r"[a-z]", mdp) is not None
+    a_majuscule = re.search(r"[A-Z]", mdp) is not None
+    a_chiffre = re.search(r"[0-9]", mdp) is not None
+    a_special = re.search(r"[^a-zA-Z0-9]", mdp) is not None
+    trois_types = a_minuscule and a_majuscule and a_chiffre
+    if len(mdp) >= 12 and trois_types and a_special:
+        return True
+    if len(mdp) >= 14 and trois_types:
+        return True
+    return False
 
 
 def utilisateur_courant():
-    if "utilisateur" not in g:
-        uid = session.get("uid")
-        if uid is None:                            # visiteur sans compte : aucune requête, aucun cookie
-            g.utilisateur = None
-            return None
-        g.utilisateur = _sql("SELECT id_utilisateur, email FROM utilisateur WHERE id_utilisateur = :u", u=uid)
-        g.utilisateur = g.utilisateur[0] if g.utilisateur else None
-        if uid and g.utilisateur is None:          # compte supprimé entre-temps
-            session.clear()
+    """L'utilisateur connecté ({id_utilisateur, email}) ou None. Lu une fois par requête, gardé dans g."""
+    if "utilisateur" in g:
+        return g.utilisateur
+    uid = session.get("uid")
+    # Visiteur sans compte : aucune requête en base, aucun cookie.
+    if uid is None:
+        g.utilisateur = None
+        return None
+    lignes = _sql("SELECT id_utilisateur, email FROM utilisateur WHERE id_utilisateur = :u", u=uid)
+    if lignes:
+        g.utilisateur = lignes[0]
+    else:
+        # Le compte a été supprimé depuis l'ouverture de la session.
+        g.utilisateur = None
+        session.clear()
     return g.utilisateur
 
 
 def connexion_requise(vue):
+    """Décorateur : une page de compte renvoie vers la connexion si personne n'est connecté."""
     @wraps(vue)
-    def enveloppe(*a, **k):
+    def enveloppe(*args, **kwargs):
         if utilisateur_courant() is None:
             return redirect(url_for("compte.connexion", suite=request.path))
-        return vue(*a, **k)
+        return vue(*args, **kwargs)
     return enveloppe
 
 
-def _ouvrir_session(uid: int) -> None:
+def _ouvrir_session(uid):
+    """Nouvelle session pour l'utilisateur (identifiant de session neuf à chaque connexion)."""
     session.clear()                                 # nouvel identifiant de session à la connexion
     session["uid"] = uid
     session.permanent = False
@@ -118,10 +144,16 @@ def connexion():
             flash("Trop d'essais. Réessayez dans quelques minutes.", "erreur")
             return render_template("compte/connexion.html", suite=suite), 429
         u = _sql("SELECT id_utilisateur, mdp_hash FROM utilisateur WHERE email = :e", e=email)
-        ok = False
+        # E-mail inconnu : on vérifie quand même une empreinte (un leurre), pour que la réponse prenne
+        # le même temps et ne révèle pas quels e-mails sont inscrits.
+        if u:
+            empreinte_mdp = u[0]["mdp_hash"]
+        else:
+            empreinte_mdp = _hash_leurre()
+        mdp_saisi = request.form.get("mdp") or ""
         try:
-            # e-mail inconnu : on vérifie quand même un hash, pour le même temps de réponse
-            ok = HACHEUR.verify(u[0]["mdp_hash"] if u else _hash_leurre(), request.form.get("mdp") or "") and bool(u)
+            HACHEUR.verify(empreinte_mdp, mdp_saisi)
+            ok = bool(u)
         except (VerificationError, InvalidHashError):
             ok = False
         if not ok:
@@ -143,6 +175,7 @@ _LEURRE = []
 
 
 def _hash_leurre() -> str:
+    """Empreinte d'un mot de passe au hasard, calculée une seule fois, vérifiée quand l'e-mail est inconnu."""
     if not _LEURRE:
         _LEURRE.append(HACHEUR.hash(secrets.token_urlsafe(16)))
     return _LEURRE[0]
@@ -224,15 +257,24 @@ def tableau():
 @bp.route("/favori", methods=["POST"])
 @connexion_requise
 def ajouter_favori():
-    code, culture, horizon = request.form.get("commune"), request.form.get("culture", type=int), \
-        request.form.get("horizon", type=int)
-    src, scen = current_app.config["SOURCE"], current_app.config["SCENARIO"]
+    code = request.form.get("commune")
+    culture = request.form.get("culture", type=int)
+    horizon = request.form.get("horizon", type=int)
+    src = current_app.config["SOURCE"]
+    scen = current_app.config["SCENARIO"]
     detail = un("detail_commune", commune=code, culture=culture, horizon=horizon)
     if detail is None:
         abort(404)
-    resultat = {k: (float(v) if hasattr(v, "is_finite") else v) for k, v in detail.items()
-                if k in ("verdict", "n_modeles_accord", "n_modeles", "score_min", "score_max", "fenetre_min_debut",
-                         "fenetre_max_fin", "stade_bloquant", "famille_bloquante")}
+    # Le favori garde une copie du résultat. Les nombres décimaux de la base (Decimal) passent en
+    # float pour pouvoir être écrits en JSON.
+    resultat = {}
+    for cle in CHAMPS_FAVORI:
+        if cle not in detail:
+            continue
+        valeur = detail[cle]
+        if hasattr(valeur, "is_finite"):
+            valeur = float(valeur)
+        resultat[cle] = valeur
     vue = _sql("""INSERT INTO vue_partagee (code_insee, id_culture, id_horizon, source_donnees, scenario, resultat)
                   VALUES (:c, :cu, :h, :s, :sc, CAST(:r AS jsonb))
                   ON CONFLICT (code_insee, id_culture, id_horizon, source_donnees, scenario)
@@ -256,17 +298,18 @@ def supprimer_favori(id_vue):
 @bp.route("/export")
 @connexion_requise
 def export():
-    """Droit d'accès et de portabilité (rgpd.md §6) : e-mail, dates et favoris ; ni empreinte ni jeton."""
+    """Droit d'accès et de portabilité (rgpd.md §7) : e-mail, dates et favoris ; ni empreinte ni jeton."""
     uid = utilisateur_courant()["id_utilisateur"]
     u = _sql("SELECT email, date_creation, derniere_connexion FROM utilisateur WHERE id_utilisateur = :u", u=uid)[0]
-    fav = _sql("""SELECT f.nom, f.date_ajout, v.code_insee, cu.nom AS culture, h.libelle AS periode, v.source_donnees,
-                         v.scenario FROM favori f JOIN vue_partagee v USING (id_vue)
+    fav = _sql("""SELECT f.nom, f.date_ajout, v.code_insee, c.nom AS commune, cu.nom AS culture, h.libelle AS periode,
+                         v.source_donnees, v.scenario FROM favori f JOIN vue_partagee v USING (id_vue)
+                  JOIN dim_commune c USING (code_insee)
                   JOIN dim_culture cu ON cu.id_culture = v.id_culture JOIN dim_horizon h ON h.id_horizon = v.id_horizon
                   WHERE f.id_utilisateur = :u ORDER BY f.date_ajout""", u=uid)
     donnees = {"email": u["email"], "date_creation": u["date_creation"], "derniere_connexion": u["derniere_connexion"],
                "favoris": fav}
     return Response(json.dumps(donnees, default=str, ensure_ascii=False, indent=2), mimetype="application/json",
-                    headers={"Content-Disposition": "attachment; filename=flora2050-mes-donnees.json"})
+                    headers={"Content-Disposition": "attachment; filename=magensia-mes-donnees.json"})
 
 
 @bp.route("/email", methods=["POST"])
@@ -318,15 +361,18 @@ def supprimer():
 
 
 def _mdp_correct(uid: int, mdp: str | None) -> bool:
+    """Vrai si mdp est le mot de passe de l'utilisateur (demandé avant de changer l'e-mail ou de supprimer)."""
     u = _sql("SELECT mdp_hash FROM utilisateur WHERE id_utilisateur = :u", u=uid)
+    if not u:
+        return False
     try:
-        return bool(u) and HACHEUR.verify(u[0]["mdp_hash"], mdp or "")
+        return HACHEUR.verify(u[0]["mdp_hash"], mdp or "")
     except (VerificationError, InvalidHashError):
         return False
 
 
 def supprimer_inactifs(annees: int = 2) -> int:
-    """Comptes sans connexion depuis `annees` ans (rgpd.md §7), à lancer à la main : flask --app ... comptes-inactifs.
+    """Comptes sans connexion depuis `annees` ans (rgpd.md §8), à lancer à la main : flask --app ... comptes-inactifs.
     L'e-mail de prévenance 30 jours avant n'est pas branché (pas de serveur d'envoi)."""
     return len(_sql("DELETE FROM utilisateur WHERE coalesce(derniere_connexion, date_creation) "
                     "< now() - make_interval(years => :a) RETURNING 1", a=annees))

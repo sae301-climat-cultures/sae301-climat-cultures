@@ -74,7 +74,7 @@
     <thead><tr><th scope="col">Stade</th><th scope="col">Période</th><th scope="col">Saisons atteintes</th><th scope="col">OK / risque / critique / mort</th><th scope="col">Contrainte principale</th></tr></thead>
     <tbody>{% for s in stades %}<tr><td>{{ s.nom_stade }}</td><td>{{ fenetre(s.debut_moyen, s.fin_moyen) }}</td><td>{{ s.n_atteint }}</td>
       <td>{{ s.n_ok }} / {{ s.n_risque }} / {{ s.n_critique }} / {{ s.n_letal }}</td>
-      <td>{% if s.regle_principale %}{{ s.famille|famille }} ({{ s.regle_principale }}, médiane {{ s.agregat_median|round(1) }} pour un seuil de {{ s.seuil_stade|round(1) }}){% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+      <td>{% if s.regle_principale %}{{ s.famille|famille }} ({{ s.regle_principale }}, médiane {{ s.agregat_median|round(1) }} pour un seuil de {{ s.seuil_stade|round(1) }}){% else %}-{% endif %}</td></tr>{% endfor %}</tbody>
   </table>
   <p class="discret">Saisons comptées sur tous les modèles retenus. Projection, pas prévision.</p>
 </section>
@@ -85,7 +85,7 @@
   <summary>Le résultat de chaque modèle</summary>
   <table>
     <thead><tr><th scope="col">Modèle</th><th scope="col">Institut</th><th scope="col">Verdict</th><th scope="col">Meilleur score</th><th scope="col">Semis</th><th scope="col">Stade bloquant</th><th scope="col">Complétude</th></tr></thead>
-    <tbody>{% for m in modeles %}<tr><td>{{ m.modele }}</td><td>{{ m.institut }}</td><td>{{ badge(m.verdict) }}</td><td>{{ m.score_max if m.score_max is not none else '—' }}</td><td>{{ fenetre(m.debut_fenetre_semis, m.fin_fenetre_semis) }}</td><td>{{ m.stade_bloquant or '—' }}</td><td>{{ m.completude }} %</td></tr>{% endfor %}</tbody>
+    <tbody>{% for m in modeles %}<tr><td>{{ m.modele }}</td><td>{{ m.institut }}</td><td>{{ badge(m.verdict) }}</td><td>{{ m.score_max if m.score_max is not none else '-' }}</td><td>{{ fenetre(m.debut_fenetre_semis, m.fin_fenetre_semis) }}</td><td>{{ m.stade_bloquant or '-' }}</td><td>{{ m.completude }} %</td></tr>{% endfor %}</tbody>
   </table>
 </details>
 {% endif %}

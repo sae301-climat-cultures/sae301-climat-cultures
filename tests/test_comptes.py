@@ -1,4 +1,4 @@
-"""Comptes et favoris : les 10 tests de docs/conception/rgpd.md §10, sur une base PostgreSQL de TEST.
+"""Comptes et favoris : les cas R-1 à R-11 de docs/conception/plan-de-tests.md §9, sur une base PostgreSQL de TEST.
 
     DATABASE_URL_TEST=postgresql+psycopg://…/base_test pytest tests/test_comptes.py
 Le schéma « flora » y est supprimé puis recréé. Sans DATABASE_URL_TEST, ces tests sont ignorés.
@@ -42,11 +42,19 @@ def app(base, monkeypatch):
     from app.config import Config
     liens = []
 
+    def garder_lien(email, lien):
+        """Remplace l'envoi d'e-mail : le lien est gardé pour que le test le suive."""
+        liens.append(lien)
+
+    def detail_fixe(nom, **params):
+        """Remplace la lecture du résultat d'une commune par un résultat connu."""
+        return dict(DETAIL)
+
     class C(Config):
         DATABASE_URL = URL
         TESTING = True
-        ENVOI_LIEN = staticmethod(lambda email, lien: liens.append(lien))
-    monkeypatch.setattr(comptes, "un", lambda nom, **p: dict(DETAIL))
+        ENVOI_LIEN = staticmethod(garder_lien)
+    monkeypatch.setattr(comptes, "un", detail_fixe)
     a = create_app(C)
     a.liens = liens
     with base.begin() as c:
@@ -121,6 +129,7 @@ def test_4_export_sans_empreinte_ni_jeton(app):
         d = json.loads(cl.get("/compte/export").data)
     texte = json.dumps(d)
     assert d["email"] == "a@exemple.fr" and len(d["favoris"]) == 1 and d["date_creation"]
+    assert d["favoris"][0]["code_insee"] == "77288" and d["favoris"][0]["commune"]
     assert "argon2" not in texte and "jeton" not in texte and "mdp" not in texte
 
 
