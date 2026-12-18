@@ -1,6 +1,6 @@
 # Limites connues et vérifications restantes
 
-Ce qui n'est pas encore vérifié ou pas encore couvert à la fin du J2. Chaque ligne dit ce qu'on fait en attendant.
+Ce qui n'est pas encore vérifié ou pas encore couvert à la fin de la conception. Chaque ligne dit ce qu'on fait en attendant.
 
 ## Données et licences
 
@@ -17,7 +17,7 @@ Ce qui n'est pas encore vérifié ou pas encore couvert à la fin du J2. Chaque 
 |---|---|---|
 | Calibration du score du blé | Non concluante (AUC 0,45 à 0,62) | Score présenté comme indicatif, seuils de la littérature |
 | Paramètres de `param_calcul` | Non calibrés | Affichés comme provisoires |
-| Règle de vernalisation du blé | Décrite, pas encore dans le référentiel | À ajouter au J3 |
+| Règle de vernalisation du blé | Décrite, pas encore dans le référentiel | À ajouter avec le MVP |
 | Seuils d'eau du blé et du maïs | Aucun trouvé | Avertissement « Moins précis » |
 | Dates de stades comparées à Climadiag | Pas encore faites | Contrôle R8 (Melun) passé |
 | Règles sans relecteur | GEL du tournesol au stade 2, GEL_AUTOMNE du maïs | Lignes marquées `est_test`, hors MVP (blé seul) |

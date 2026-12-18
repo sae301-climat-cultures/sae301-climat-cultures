@@ -84,7 +84,7 @@ Le nombre de tables ne pèse rien. Ce qui compte, c'est le nombre de lignes dans
 | Zone | Taille en base |
 |---|---|
 | MVP : le 77, blé, Open-Meteo et DRIAS, version compacte (résultats seulement) | quelques dizaines de Mo (estimé) |
-| Île-de-France + Gers, 3 cultures (base de démonstration du J2) | 171 Mo (mesuré) |
+| Île-de-France + Gers, 3 cultures (base de démonstration en ligne) | 171 Mo (mesuré) |
 | Projet complet : France entière, 3 cultures | ≈ 3,9 Go (mesuré) |
 
 L'offre gratuite d'AlwaysData est limitée à 1 Go, fichiers et base ensemble. Le MVP y tient largement. Pour la France entière, on ne réduit pas les tables : les résultats restent dans Jimmy-Data, qui les sert au site par son API, et la base d'AlwaysData ne garde que les comptes et les favoris ([`architecture.md`](architecture.md) §1). Le détail par modèle est ainsi gardé.

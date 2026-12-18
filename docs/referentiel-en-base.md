@@ -1,6 +1,6 @@
 # Référentiel de cultures en base : ce qu'il y a, ce qu'on peut en faire
 
-Magensia (SAÉ 3.01, groupe FA2). Note du pôle DATA au pôle DEV.
+Note du pôle DATA au pôle DEV.
 
 ## En bref
 

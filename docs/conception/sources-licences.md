@@ -27,5 +27,5 @@ Mentions affichées sur la page « Sources et licences » du site, et vérificat
 
 ## Conditions à respecter
 
-- Open-Meteo : l'usage gratuit est réservé au non commercial. Si le projet sortait du cadre pédagogique (publicité, abonnement), il faudrait une offre payante.
+- Open-Meteo : l'usage gratuit est réservé au non commercial. Si le site devenait commercial (publicité, abonnement), il faudrait une offre payante.
 - Contours sous ODbL : si la table de réserve utile par commune, calculée à partir de ces contours, était diffusée, elle devrait l'être sous la même licence, avec la source.
