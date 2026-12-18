@@ -1,6 +1,6 @@
 # Document de conception · Magensia · SAÉ 3.01 · Groupe FA2 · Jalon J2
 
-> Assemblé le 18/12/2026 depuis le commit `905b574` par `scripts/assembler_conception.py`.
+> Assemblé le 18/12/2026 depuis le commit `62e24d0` par `scripts/assembler_conception.py`.
 > Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.
 
 ## Sommaire
@@ -1045,9 +1045,11 @@ Projet complet : choix de la culture parmi les 10 du référentiel, toute la Fra
 
 Il n'y a aucune finalité commerciale, aucune revente, aucun profilage et aucun transfert hors de l'Union européenne prévus. AlwaysData, hébergeur français, est le sous-traitant de l'hébergement : localisation des données à vérifier et à mentionner.
 
-**À compléter avant la mise en ligne (article 28 du RGPD)** : (1) le responsable de traitement (l'équipe, l'IUT ?) à nommer ; (2) le contrat ou les conditions de sous-traitance d'AlwaysData à référencer (les conditions générales du service, à relire) ; (3) la durée de conservation des journaux techniques de l'hébergeur ; (4) ~~la longueur minimale du mot de passe~~ : fixée, voir §5.
+**À compléter avant la mise en ligne (article 28 du RGPD)** : (1) ~~le responsable de traitement~~ : nommé le 18/12/2026, voir ci-dessous ; (2) le contrat ou les conditions de sous-traitance d'AlwaysData à référencer (les conditions générales du service, à relire) ; (3) la durée de conservation des journaux techniques de l'hébergeur ; (4) ~~la longueur minimale du mot de passe~~ : fixée, voir §5.
 
-**Délégué à la protection des données (DPO) : aucun, décidé le 17/12/2026.** L'article 37 du RGPD ne l'impose qu'aux organismes publics, aux traitements qui suivent des personnes à grande échelle et aux données sensibles à grande échelle ; un site qui ne garde qu'un e-mail et des favoris n'entre dans aucun de ces cas. Référents RGPD : le pôle DATA (Lord, Simon et Wesley), décidé le 17/12/2026 : ils vérifient que le site reste conforme à ce document et répondent aux demandes des utilisateurs. Restent à fixer : le responsable de traitement (point 1) et l'adresse de contact affichée sur la page Confidentialité.
+**Délégué à la protection des données (DPO) : aucun, décidé le 17/12/2026.** L'article 37 du RGPD ne l'impose qu'aux organismes publics, aux traitements qui suivent des personnes à grande échelle et aux données sensibles à grande échelle ; un site qui ne garde qu'un e-mail et des favoris n'entre dans aucun de ces cas. Référents RGPD : le pôle DATA (Lord, Simon et Wesley), décidé le 17/12/2026 : ils vérifient que le site reste conforme à ce document et répondent aux demandes des utilisateurs.
+
+**Responsables de traitement : Simon Jamain, Ethan Scelles et Manoah Gille**, décidé le 18/12/2026. Une seule adresse de contact pour toutes les demandes (accès, rectification, suppression, question) : `magensia.enterprise@gmail.com`. Elle est affichée sur la page Confidentialité.
 
 **API Jimmy-Data** : au MVP, seule la commande de chargement l'appelle ; elle ne reçoit aucune donnée d'internaute. Au projet complet, le site l'appellera : elle garde l'adresse IP de l'appelant (le site) une minute en mémoire pour limiter le débit, puis l'oublie, et n'écrit aucun journal de requêtes.
 
@@ -1095,7 +1097,7 @@ Un compte sans connexion depuis 2 ans (choix de l'équipe, à valider) est suppr
 ### 8. Information des utilisateurs
 
 Il faut une page Confidentialité, accessible depuis le pied de page, qui indique :
-- qui est responsable du traitement : l'équipe du projet pédagogique, avec un contact ;
+- qui est responsable du traitement : Simon Jamain, Ethan Scelles et Manoah Gille, contact `magensia.enterprise@gmail.com` ;
 - les données collectées, pourquoi, et combien de temps (§2, §3) ;
 - l'hébergeur et le lieu d'hébergement ;
 - l'absence de cookie autre que la session (§4) ;
@@ -1158,7 +1160,8 @@ CREATE TABLE reinitialisation (
 | Rubrique | Contenu |
 |---|---|
 | Traitement | Comptes utilisateurs et favoris de Magensia |
-| Responsable | Équipe FA2, projet pédagogique SAÉ 3.01, IUT de Créteil-Vitry |
+| Responsables | Simon Jamain, Ethan Scelles et Manoah Gille (équipe FA2, projet pédagogique SAÉ 3.01, IUT de Créteil-Vitry) |
+| Contact | magensia.enterprise@gmail.com |
 | Finalité | Permettre à un utilisateur de retrouver ses vues favorites |
 | Personnes concernées | Utilisateurs qui créent un compte |
 | Données | E-mail, empreinte du mot de passe, favoris, dates de création et de dernière connexion |
@@ -1180,7 +1183,8 @@ Branche `dev` du dépôt application (fusion `696aaf1`). Fichiers : `sql/05_comp
 | Purge des comptes inactifs depuis 2 ans | `flask --app "app:create_app()" comptes-inactifs`, à planifier |
 | E-mail de réinitialisation et de prévenance avant purge | non branché (pas de serveur d'envoi) |
 | Alternative en tableau à la carte (accessibilité) | fait : la page département liste les communes et leurs verdicts dans un tableau |
-| Responsable de traitement, journaux de l'hébergeur | à compléter (voir §3) ; hébergeur : AlwaysData (E1 rectifiée le 10/12) |
+| Responsables de traitement et contact | fait le 18/12 : Simon Jamain, Ethan Scelles et Manoah Gille, magensia.enterprise@gmail.com |
+| Journaux de l'hébergeur | à compléter (voir §3) ; hébergeur : AlwaysData (E1 rectifiée le 10/12) |
 
 ---
 
@@ -1882,7 +1886,7 @@ Trouvés en écrivant les résultats attendus de T20. Chaque convention est appl
 | T18 Requêtes SQL | ✅ | `sql/10_requetes_pages.sql` |
 | T19 Scoring et calibration | 🟠 | R5 (non concluant), R6 |
 | T20 Jeu de tests du moteur | ✅ | Jeu T20 + moteur vectorisé ; A1 à A11 tous couverts (A7, A8 ajoutés le 04/12) |
-| T21 RGPD | 🟠 | Comptes faits et testés (`rgpd.md` §11) ; mot de passe selon la CNIL ; tableau à côté de la carte. Manquent : responsable de traitement, journaux d'AlwaysData, envoi d'e-mail |
+| T21 RGPD | 🟠 | Comptes faits et testés (`rgpd.md` §11) ; mot de passe selon la CNIL ; tableau à côté de la carte ; responsables de traitement et contact nommés le 18/12. Manquent : journaux d'AlwaysData, envoi d'e-mail |
 | T22 / T30 Maquettes | ✅ | Écrans en HTML (PR #101) et dans Figma, tous les écrans faits (17/12/2026) |
 | T23 Document de conception | 🟠 | Assemblé (`docConception_sae301_FA2.md`, par `scripts/assembler_conception.py` : architecture, note, contrat, RGPD, sources ; annexes client API, avancement, points ouverts). PDF possible avec Calibre. Reste : relecture d'équipe (T25), maquettes (T22) |
 | T24 Journal IA | 🔴 | Chacun le sien, gabarit de l'énoncé §7.2 |

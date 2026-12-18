@@ -33,9 +33,11 @@
 
 Il n'y a aucune finalité commerciale, aucune revente, aucun profilage et aucun transfert hors de l'Union européenne prévus. AlwaysData, hébergeur français, est le sous-traitant de l'hébergement : localisation des données à vérifier et à mentionner.
 
-**À compléter avant la mise en ligne (article 28 du RGPD)** : (1) le responsable de traitement (l'équipe, l'IUT ?) à nommer ; (2) le contrat ou les conditions de sous-traitance d'AlwaysData à référencer (les conditions générales du service, à relire) ; (3) la durée de conservation des journaux techniques de l'hébergeur ; (4) ~~la longueur minimale du mot de passe~~ : fixée, voir §5.
+**À compléter avant la mise en ligne (article 28 du RGPD)** : (1) ~~le responsable de traitement~~ : nommé le 18/12/2026, voir ci-dessous ; (2) le contrat ou les conditions de sous-traitance d'AlwaysData à référencer (les conditions générales du service, à relire) ; (3) la durée de conservation des journaux techniques de l'hébergeur ; (4) ~~la longueur minimale du mot de passe~~ : fixée, voir §5.
 
-**Délégué à la protection des données (DPO) : aucun, décidé le 17/12/2026.** L'article 37 du RGPD ne l'impose qu'aux organismes publics, aux traitements qui suivent des personnes à grande échelle et aux données sensibles à grande échelle ; un site qui ne garde qu'un e-mail et des favoris n'entre dans aucun de ces cas. Référents RGPD : le pôle DATA (Lord, Simon et Wesley), décidé le 17/12/2026 : ils vérifient que le site reste conforme à ce document et répondent aux demandes des utilisateurs. Restent à fixer : le responsable de traitement (point 1) et l'adresse de contact affichée sur la page Confidentialité.
+**Délégué à la protection des données (DPO) : aucun, décidé le 17/12/2026.** L'article 37 du RGPD ne l'impose qu'aux organismes publics, aux traitements qui suivent des personnes à grande échelle et aux données sensibles à grande échelle ; un site qui ne garde qu'un e-mail et des favoris n'entre dans aucun de ces cas. Référents RGPD : le pôle DATA (Lord, Simon et Wesley), décidé le 17/12/2026 : ils vérifient que le site reste conforme à ce document et répondent aux demandes des utilisateurs.
+
+**Responsables de traitement : Simon Jamain, Ethan Scelles et Manoah Gille**, décidé le 18/12/2026. Une seule adresse de contact pour toutes les demandes (accès, rectification, suppression, question) : `magensia.enterprise@gmail.com`. Elle est affichée sur la page Confidentialité.
 
 **API Jimmy-Data** : au MVP, seule la commande de chargement l'appelle ; elle ne reçoit aucune donnée d'internaute. Au projet complet, le site l'appellera : elle garde l'adresse IP de l'appelant (le site) une minute en mémoire pour limiter le débit, puis l'oublie, et n'écrit aucun journal de requêtes.
 
@@ -83,7 +85,7 @@ Un compte sans connexion depuis 2 ans (choix de l'équipe, à valider) est suppr
 ## 8. Information des utilisateurs
 
 Il faut une page Confidentialité, accessible depuis le pied de page, qui indique :
-- qui est responsable du traitement : l'équipe du projet pédagogique, avec un contact ;
+- qui est responsable du traitement : Simon Jamain, Ethan Scelles et Manoah Gille, contact `magensia.enterprise@gmail.com` ;
 - les données collectées, pourquoi, et combien de temps (§2, §3) ;
 - l'hébergeur et le lieu d'hébergement ;
 - l'absence de cookie autre que la session (§4) ;
@@ -146,7 +148,8 @@ CREATE TABLE reinitialisation (
 | Rubrique | Contenu |
 |---|---|
 | Traitement | Comptes utilisateurs et favoris de Magensia |
-| Responsable | Équipe FA2, projet pédagogique SAÉ 3.01, IUT de Créteil-Vitry |
+| Responsables | Simon Jamain, Ethan Scelles et Manoah Gille (équipe FA2, projet pédagogique SAÉ 3.01, IUT de Créteil-Vitry) |
+| Contact | magensia.enterprise@gmail.com |
 | Finalité | Permettre à un utilisateur de retrouver ses vues favorites |
 | Personnes concernées | Utilisateurs qui créent un compte |
 | Données | E-mail, empreinte du mot de passe, favoris, dates de création et de dernière connexion |
@@ -168,5 +171,6 @@ Branche `dev` du dépôt application (fusion `696aaf1`). Fichiers : `sql/05_comp
 | Purge des comptes inactifs depuis 2 ans | `flask --app "app:create_app()" comptes-inactifs`, à planifier |
 | E-mail de réinitialisation et de prévenance avant purge | non branché (pas de serveur d'envoi) |
 | Alternative en tableau à la carte (accessibilité) | fait : la page département liste les communes et leurs verdicts dans un tableau |
-| Responsable de traitement, journaux de l'hébergeur | à compléter (voir §3) ; hébergeur : AlwaysData (E1 rectifiée le 10/12) |
+| Responsables de traitement et contact | fait le 18/12 : Simon Jamain, Ethan Scelles et Manoah Gille, magensia.enterprise@gmail.com |
+| Journaux de l'hébergeur | à compléter (voir §3) ; hébergeur : AlwaysData (E1 rectifiée le 10/12) |
 
