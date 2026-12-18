@@ -1,6 +1,6 @@
 # Document de conception · Magensia · SAÉ 3.01 · Groupe FA2 · Jalon J2
 
-> Assemblé le 18/12/2026 depuis le commit `62e24d0` par `scripts/assembler_conception.py`.
+> Assemblé le 18/12/2026 depuis le commit `cd05a69` par `scripts/assembler_conception.py`.
 > Ne pas modifier ce fichier : corriger les documents de `docs/conception/`, puis relancer le script.
 
 ## Sommaire
@@ -1047,7 +1047,7 @@ Il n'y a aucune finalité commerciale, aucune revente, aucun profilage et aucun 
 
 **À compléter avant la mise en ligne (article 28 du RGPD)** : (1) ~~le responsable de traitement~~ : nommé le 18/12/2026, voir ci-dessous ; (2) le contrat ou les conditions de sous-traitance d'AlwaysData à référencer (les conditions générales du service, à relire) ; (3) la durée de conservation des journaux techniques de l'hébergeur ; (4) ~~la longueur minimale du mot de passe~~ : fixée, voir §5.
 
-**Délégué à la protection des données (DPO) : aucun, décidé le 17/12/2026.** L'article 37 du RGPD ne l'impose qu'aux organismes publics, aux traitements qui suivent des personnes à grande échelle et aux données sensibles à grande échelle ; un site qui ne garde qu'un e-mail et des favoris n'entre dans aucun de ces cas. Référents RGPD : le pôle DATA (Lord, Simon et Wesley), décidé le 17/12/2026 : ils vérifient que le site reste conforme à ce document et répondent aux demandes des utilisateurs.
+**Délégué à la protection des données (DPO) : aucun, décidé le 17/12/2026.** L'article 37 du RGPD ne l'impose qu'aux organismes publics, aux traitements qui suivent des personnes à grande échelle et aux données sensibles à grande échelle ; un site qui ne garde qu'un e-mail et des favoris n'entre dans aucun de ces cas. Référents RGPD : le pôle DATA (Ethan Scelles, Simon Jamain et Manoah Gille), décidé le 17/12/2026 : ils vérifient que le site reste conforme à ce document et répondent aux demandes des utilisateurs.
 
 **Responsables de traitement : Simon Jamain, Ethan Scelles et Manoah Gille**, décidé le 18/12/2026. Une seule adresse de contact pour toutes les demandes (accès, rectification, suppression, question) : `magensia.enterprise@gmail.com`. Elle est affichée sur la page Confidentialité.
 
