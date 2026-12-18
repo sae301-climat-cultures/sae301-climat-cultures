@@ -1,10 +1,10 @@
 -- =============================================================================
 -- FLORA2050 · 03_modeles_nex_drias.sql  (plan d'action 3.4)
--- Simulations NEX-GDDP-CMIP6 et DRIAS-2020 réellement importées par Jimmy-Data
+-- Simulations NEX-GDDP-CMIP6 et DRIAS-2020 réellement importées par FLORA-Data
 -- (GET /simulations du service, 28/11/2026). Une ligne = source × modèle × scénario (R8).
--- code_api = code exact de la source, tel que Jimmy-Data le sert dans E1 (colonne modele).
+-- code_api = code exact de la source, tel que FLORA-Data le sert dans E1 (colonne modele).
 -- retenu reste à false : DATA décide des simulations de la fourchette (docs/transmission-data.md
--- du dépôt jimmy-data, en particulier NEX EC-Earth3).
+-- du dépôt sae301-flora-data, en particulier NEX EC-Earth3).
 -- Rejouable : une simulation déjà présente n'est pas modifiée.
 -- =============================================================================
 SET search_path TO flora;
