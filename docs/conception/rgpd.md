@@ -109,3 +109,9 @@ Le formulaire d'inscription le rappelle en une ligne : « Seuls votre e-mail et 
 ## 11. Tests
 
 Les règles de ce document sont testées par `tests/test_comptes.py` (cas R-1 à R-13 du [plan de tests](plan-de-tests.md) §9). Ils passent sur un PostgreSQL jetable (`python scripts/tester_avec_pgserver.py`).
+
+## 12. Limites connues
+
+| Limite | Conséquence | En attendant |
+|---|---|---|
+| Aucun envoi d'e-mail branché | En production, le lien « Mot de passe oublié » et l'e-mail de prévenance avant purge (§8) ne partent pas | Les pages « Mot de passe oublié » et Confidentialité le disent ; les demandes passent par le contact (§4) |
