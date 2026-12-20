@@ -77,7 +77,7 @@ Un favori pointe vers une vue partagée (`vue_partagee`) : le résultat d'un cal
 
 ## 8. Comptes inactifs
 
-Un compte sans connexion depuis 2 ans est supprimé par la commande `flask --app "app:create_app()" comptes-inactifs`. Un e-mail prévient 30 jours avant, dès que l'envoi d'e-mails est branché.
+Un compte sans connexion depuis 2 ans est supprimé par la commande `flask --app "app:create_app()" comptes-inactifs`. Elle n'est pas encore planifiée : elle doit être lancée à la main (§12). Un e-mail prévient 30 jours avant, dès que l'envoi d'e-mails est branché.
 
 ## 9. Information des utilisateurs
 
@@ -116,3 +116,4 @@ Les règles de ce document sont testées par `tests/test_comptes.py` (cas R-1 à
 |---|---|---|
 | Aucun envoi d'e-mail branché | En production, le lien « Mot de passe oublié » et l'e-mail de prévenance avant purge (§8) ne partent pas | Les pages « Mot de passe oublié » et Confidentialité le disent ; les demandes passent par le contact (§4) |
 | Les empreintes de `echec_connexion` ne sont effacées qu'après une connexion réussie | Une adresse qui ne se reconnecte jamais reste en base sans limite de durée | Purge à ajouter à la commande `comptes-inactifs` (J3) |
+| La commande `comptes-inactifs` n'est pas planifiée | Un compte inactif n'est supprimé que si quelqu'un lance la commande | Lancement à la main ; tâche planifiée sur AlwaysData à mettre en place (J3) |
