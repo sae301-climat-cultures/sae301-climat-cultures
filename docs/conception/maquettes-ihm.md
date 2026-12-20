@@ -1,6 +1,6 @@
 # Maquettes et écrans
 
-Maquette : [`maquette/maquette-magensia.html`](maquette/maquette-magensia.html), à ouvrir dans un navigateur. C'est la maquette cliquable du départ, mise à jour : nom Magensia, données servies par l'API Jimmy-Data, choix de la source et du scénario (Open-Meteo HighResMIP avec 7 modèles, DRIAS RCP 4.5 ou RCP 8.5 avec un modèle). Elle est en HTML, CSS et JavaScript, sans framework ; les graphiques et les verdicts sont des valeurs d'exemple. Sa justification décrit la charte, la structure du site et chaque page.
+Maquette : [`maquette/maquette-magensia.html`](maquette/maquette-magensia.html), à ouvrir dans un navigateur. C'est la maquette cliquable du départ, mise à jour : nom Magensia, données servies par l'API Jimmy-Data, périmètre du MVP (les 507 communes de Seine-et-Marne, le blé tendre d'hiver, les périodes de 10 et 30 ans), page Département avec la carte, choix de la période, de la source et du scénario (Open-Meteo HighResMIP avec 7 modèles, DRIAS RCP 4.5 ou RCP 8.5 avec un modèle). Elle est en HTML, CSS et JavaScript, sans framework ; les graphiques et les verdicts sont des valeurs d'exemple. Sa justification décrit la charte, la structure du site et chaque page.
 
 ## 1. Carte des écrans
 
