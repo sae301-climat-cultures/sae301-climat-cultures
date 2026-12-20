@@ -12,10 +12,10 @@ Ce qui est fait, où le trouver, et ce qui reste pour le MVP.
 | API Jimmy-Data : `/sante`, `/simulations`, `/points`, `/communes`, `/bilans`, `/series`, `/faits`, `/v1/climate` ; clé d'accès et limite de débit | `jimmy_data/api.py` | Tests du dépôt data, dont `/faits` contre le précalcul |
 | Contrat d'interface v2.3 | `docs/conception/contratInterface.md` | `tests/test_echantillon_e1.py` en CI |
 | Échantillon E1 au format du contrat (Melun 2049, 4 modèles) et cas limites | `docs/contrat/echantillon_E1/` | Même test |
-| Site : accueil, département, fiche commune, fiche culture, sources, comptes, Confidentialité | `app/` | 87 tests sur PostgreSQL jetable |
+| Site : la maquette cliquable en ligne à la place des pages ; pages calculées (accueil, département, fiche commune, fiche culture, sources, comptes, Confidentialité) gardées derrière le réglage `FLORA_MAQUETTE=0` | `app/` | 87 tests sur PostgreSQL jetable |
 | Client de l'API Jimmy-Data | `app/services/jimmy_data_client.py` | 12 tests, API simulée |
 | Site en ligne sur AlwaysData (base de démonstration Île-de-France et Gers, 171 Mo) | https://sae301-climat.alwaysdata.net | `deployer.yml` à chaque fusion dans `main` ; recette de décembre 2026 |
-| Maquettes finalisées | `docs/conception/maquettes/`, Figma | Écrans réels annotés |
+| Maquette à jour, en ligne, et sa justification | `app/static/maquette-magensia.html`, `docs/conception/maquette/` | Reprise pour coller au MVP : communes du 77, blé seul, page Département, choix de la période, de la source et du scénario |
 | Conception RGPD | `docs/conception/rgpd.md` | Tests R-1 à R-11 |
 
 Contrôles sur la base France (Open-Meteo, 7 modèles) : blé à Melun `VIABLE` 7 modèles sur 7 sur 1991-2020, 2011-2020 et 2021-2050 ; fiche commune en 0,2 à 0,3 s, carte de département en 0,5 s.

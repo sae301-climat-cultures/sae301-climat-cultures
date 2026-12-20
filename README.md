@@ -9,6 +9,7 @@ Application web qui dit à un non-expert si une culture restera viable dans sa c
 | Dossier | Contenu |
 |---|---|
 | `docs/J1/` | Rendu du jalon J1, tel que rendu (tag `J1`) |
+| `docs/J2/` | Rendu de conception, tel que rendu (tag `J2`). Seule la copie du code de l'application, `DEV/En-plus/code-application/`, n'est pas reprise : c'est ce dépôt |
 | `docs/conception/` | Document de conception ([`docConception.md`](docs/conception/docConception.md)), qui renvoie aux documents détaillés : architecture, modèle de données, calcul des indicateurs, contrat d'interface, client API, maquettes, RGPD, plan de tests, sources |
 | `docs/suivi/` | Journal des décisions, état d'avancement, limites connues |
 | `docs/contrat/` | Échantillon E1 au format du contrat |

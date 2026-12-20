@@ -15,7 +15,9 @@ def create_app(config_class=DevConfig):
         app.config["SECRET_KEY"] = cle_production()       # jamais la clé de dev en production
     csrf.init_app(app)                                    # jeton CSRF sur tout formulaire POST (rgpd.md §6)
 
-    from app import db, affichage, comptes
+    from app import db, affichage, comptes, maquette
+    if app.config["MAQUETTE_EN_LIGNE"]:
+        maquette.enregistrer(app)                         # la maquette remplace les pages du site
     app.teardown_appcontext(db.fermer)
     affichage.enregistrer(app)
     app.context_processor(lambda: {"utilisateur": comptes.utilisateur_courant()})

@@ -49,6 +49,11 @@ REPONSES = {
 }
 
 
+class ConfigPages(Config):
+    """Les pages calculées depuis la base, sans la maquette par-dessus."""
+    MAQUETTE_EN_LIGNE = False
+
+
 @pytest.fixture
 def client(monkeypatch):
     def lire(nom, **params):
@@ -66,7 +71,7 @@ def client(monkeypatch):
 
     monkeypatch.setattr(routes, "lire", lire)
     monkeypatch.setattr(routes, "un", un)
-    app = create_app(Config)
+    app = create_app(ConfigPages)
     app.config["TESTING"] = True
     return app.test_client()
 

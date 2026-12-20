@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magensia – Viabilité des cultures à l'horizon 2050</title>
+<meta name="description" content="Maquette cliquable Magensia (SAÉ 3.01, BUT Informatique). Valeurs d'exemple, aucune donnée calculée.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================
+   1. CHARTE GRAPHIQUE (variables)
+   Seul endroit à modifier pour faire évoluer la charte.
+   ========================================================================== */
+:root {
+  /* Marque */
+  --vert-fonce: #166534;      /* en-tête, pied de page, boutons principaux, liens */
+  --vert-fonce-survol: #14532D;
+  --vert-pale: #DCFCE7;       /* élément sélectionné */
+  --vert-vif: #16A34A;        /* décoration uniquement (logo), jamais sous du texte */
+
+  /* Neutres */
+  --fond: #F8F9FA;
+  --fond-doux: #F1F3F5;       /* bandeaux discrets */
+  --carte: #FFFFFF;
+  --texte: #212529;
+  --texte-secondaire: #5C636A;
+  --bordure: #DEE2E6;
+  --bordure-champ: #8A939B;
+
+  /* Verdicts (distincts du vert de la marque) */
+  --viable: #0F766E;          --viable-fond: #E6F4F2;
+  --risque: #B45309;          --risque-fond: #FDF3E4;
+  --non-viable: #9F1239;      --non-viable-fond: #FBE9EE;
+  --non-evaluable: #4B5563;
+  --hachures: repeating-linear-gradient(135deg, #F3F4F6 0 5px, #E2E5E9 5px 8px);
+
+  /* Statuts des sources (fiche culture) */
+  --statut-verifiee: #0F766E;
+  --statut-unique: #1E40AF;
+  --statut-contradictoire: #B45309;
+  --statut-non-trouvee: #4B5563;
+
+  /* Divers */
+  --erreur: #B91C1C;
+  --focus: #1D4ED8;
+
+  /* Typographie, espacements, formes */
+  --police: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --rayon: 12px;
+  --rayon-petit: 8px;
+  --espace: 24px;             /* unité d'espacement entre blocs */
+  --largeur-max: 1040px;
+}
+
+/* ==========================================================================
+   2. BASE
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; font-family: var(--police); font-size: 1rem; line-height: 1.6;
+  color: var(--texte); background: var(--fond);
+  display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden;
+}
+h1, h2, h3 { line-height: 1.25; margin: 0; letter-spacing: -.01em; }
+h1 { font-size: clamp(1.6rem, 1.25rem + 1.4vw, 2.1rem); font-weight: 700; }
+h2 { font-size: 1.25rem; font-weight: 650; }
+h3 { font-size: 1.05rem; font-weight: 600; }
+p { margin: 0; }
+ul { margin: 0; }
+a { color: var(--vert-fonce); text-underline-offset: 3px; }
+a:hover { color: var(--vert-fonce-survol); }
+table, .nombre { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.en-tete :focus-visible, .pied :focus-visible { outline-color: #FFFFFF; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lien-evitement { position: absolute; left: 8px; top: -60px; z-index: 100; background: #FFF; padding: 8px 12px; border-radius: 6px; }
+.lien-evitement:focus { top: 8px; }
+.conteneur { width: 100%; max-width: var(--largeur-max); margin: 0 auto; padding: 0 16px; }
+
+/* Empilement vertical régulier : tout bloc d'une vue est séparé par --espace */
+.pile > * + * { margin-top: var(--espace); }
+.pile-serree > * + * { margin-top: 8px; }
+
+/* ==========================================================================
+   3. EN-TÊTE ET NAVIGATION
+   ========================================================================== */
+.en-tete { background: var(--vert-fonce); color: #FFF; }
+.en-tete .conteneur { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; flex-wrap: wrap; }
+.logo { display: inline-flex; align-items: center; gap: 10px; color: #FFF; text-decoration: none; font-weight: 700; font-size: 1.2rem; }
+.logo:hover { color: #FFF; }
+.logo svg { width: 28px; height: 28px; }
+.nav-principale ul { list-style: none; padding: 0; display: flex; gap: 2px; }
+.nav-principale a { display: block; color: #FFF; text-decoration: none; padding: 8px 12px; border-radius: 6px; font-weight: 500; font-size: .95rem; }
+.nav-principale a:hover { background: rgba(255,255,255,.12); color: #FFF; }
+.nav-principale a[aria-current="page"] { background: var(--vert-pale); color: var(--vert-fonce); }
+.bouton-menu { display: none; background: none; color: #FFF; border: 1px solid rgba(255,255,255,.6); border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+
+/* ==========================================================================
+   4. COMPOSANTS
+   ========================================================================== */
+main { flex: 1; padding: 32px 0 64px; }
+.vue[hidden], [hidden] { display: none !important; }
+
+.carte { background: var(--carte); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: var(--espace); }
+.secondaire { color: var(--texte-secondaire); }
+.petit { font-size: .875rem; }
+.chapeau { color: var(--texte-secondaire); font-size: 1.05rem; margin-top: 8px; max-width: 60ch; }
+
+/* En-tête de bloc : titre à gauche, mentions à droite */
+.tete-bloc { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+
+/* Grilles */
+.grille-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grille-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+/* Boutons */
+.bouton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+  padding: 10px 18px; min-height: 44px; border-radius: var(--rayon-petit);
+  border: 1.5px solid var(--vert-fonce);
+}
+.bouton-principal { background: var(--vert-fonce); color: #FFF; }
+.bouton-principal:hover { background: var(--vert-fonce-survol); color: #FFF; }
+.bouton-secondaire { background: var(--carte); color: var(--vert-fonce); }
+.bouton-secondaire:hover { background: var(--vert-pale); color: var(--vert-fonce); }
+.bouton-large { width: 100%; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* Mention « Valeurs d'exemple » : discrète mais présente sur chaque graphique, verdict et tableau fictifs */
+.exemple { display: inline-flex; align-items: center; gap: 5px; font-size: .8rem; color: var(--texte-secondaire); white-space: nowrap; font-weight: 500; }
+.exemple svg { width: 13px; height: 13px; }
+
+/* Verdicts : icône (forme propre) + libellé, jamais la couleur seule */
+.verdict { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: .875rem; padding: 2px 10px 2px 7px; border-radius: 999px; white-space: nowrap; }
+.verdict svg { width: 16px; height: 16px; flex: none; }
+.verdict-viable { color: var(--viable); background: var(--viable-fond); }
+.verdict-risque { color: var(--risque); background: var(--risque-fond); }
+.verdict-non-viable { color: var(--non-viable); background: var(--non-viable-fond); }
+.verdict-non-evaluable { color: var(--non-evaluable); background: var(--hachures); }
+
+/* Badge neutre (robustesse, confiance) */
+.badge { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 500; color: var(--texte-secondaire); background: var(--fond-doux); padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+.badge svg { width: 14px; height: 14px; flex: none; }
+
+/* Statuts des sources */
+.statut { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: .85rem; }
+.statut svg { width: 15px; height: 15px; flex: none; }
+.statut-verifiee { color: var(--statut-verifiee); }
+.statut-unique { color: var(--statut-unique); }
+.statut-contradictoire { color: var(--statut-contradictoire); }
+.statut-non-trouvee { color: var(--statut-non-trouvee); }
+
+/* Bandeau d'avertissement discret */
+.avertissement { display: flex; gap: 10px; align-items: flex-start; background: var(--fond-doux); border-radius: var(--rayon-petit); padding: 12px 16px; color: var(--texte-secondaire); font-size: .9rem; }
+.avertissement svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+
+.credit { font-size: .8rem; color: var(--texte-secondaire); }
+
+/* Tableaux */
+.table-defilante { position: relative; overflow-x: auto; } /* relative : garde les .sr-only dans la zone */
+.tableau { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.tableau th, .tableau td { padding: 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--bordure); }
+.tableau thead th { font-size: .8rem; font-weight: 600; color: var(--texte-secondaire); border-bottom-width: 2px; padding-top: 0; }
+.tableau tbody tr:last-child > * { border-bottom: 0; }
+.tableau .num { text-align: right; }
+.tableau .groupe th { padding: 20px 12px 6px; font-size: .8rem; font-weight: 600; color: var(--texte-secondaire); text-transform: uppercase; letter-spacing: .05em; }
+.sous-ligne { display: block; font-size: .82rem; color: var(--texte-secondaire); font-weight: 400; margin-top: 2px; }
+
+/* Bouton « voir les données » (repliable) */
+details.donnees > summary { cursor: pointer; font-size: .875rem; font-weight: 600; color: var(--vert-fonce); width: fit-content; }
+details.donnees[open] > summary { margin-bottom: 12px; }
+
+/* Formulaires */
+.champ > label, .legende-champ { display: block; font-weight: 600; margin-bottom: 6px; }
+.aide { display: block; font-size: .85rem; color: var(--texte-secondaire); margin-top: 6px; }
+input[type="text"], input[type="email"], input[type="password"], select {
+  width: 100%; font: inherit; color: var(--texte); background: var(--carte);
+  border: 1.5px solid var(--bordure-champ); border-radius: var(--rayon-petit); padding: 10px 12px; min-height: 46px;
+}
+input[aria-invalid="true"] { border-color: var(--erreur); }
+.message-erreur { display: flex; gap: 6px; align-items: flex-start; color: var(--erreur); font-size: .875rem; margin-top: 6px; }
+.message-erreur svg { width: 16px; height: 16px; flex: none; margin-top: 3px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; }
+
+.fil-ariane ol { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0 0 8px; font-size: .875rem; color: var(--texte-secondaire); }
+.fil-ariane li + li::before { content: "›"; margin-right: 6px; }
+
+.message-info { background: var(--vert-pale); border-radius: var(--rayon-petit); padding: 10px 14px; font-size: .92rem; }
+
+/* ==========================================================================
+   5. ACCUEIL
+   ========================================================================== */
+.accueil-haut { text-align: center; max-width: 640px; margin: 8px auto 0; }
+.accueil-haut .chapeau { margin: 10px auto 0; }
+.form-accueil { max-width: 640px; margin-left: auto; margin-right: auto; }
+.form-accueil > * + * { margin-top: 22px; }
+.combobox { position: relative; }
+.liste-suggestions { position: absolute; z-index: 20; left: 0; right: 0; top: 76px; margin: 0; padding: 4px; list-style: none; background: #FFF; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); box-shadow: 0 6px 20px rgba(0,0,0,.08); max-height: 240px; overflow-y: auto; }
+.liste-suggestions li { padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.liste-suggestions li[aria-selected="true"], .liste-suggestions li:hover { background: var(--vert-pale); }
+.liste-suggestions mark { background: none; color: inherit; font-weight: 700; }
+
+.cultures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.cultures legend { font-size: .8rem; font-weight: 600; color: var(--texte-secondaire); margin-bottom: 6px; }
+.option { display: block; position: relative; }
+.option + .option { margin-top: 6px; }
+.option input { position: absolute; opacity: 0; }
+.option span { display: block; padding: 9px 12px; border: 1.5px solid var(--bordure); border-radius: var(--rayon-petit); cursor: pointer; }
+.option span:hover { border-color: var(--bordure-champ); }
+.option input:checked + span { background: var(--vert-pale); border-color: var(--vert-fonce); font-weight: 600; }
+.option input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.etapes { list-style: none; padding: 0; counter-reset: e; }
+.etapes li { counter-increment: e; }
+.etapes li::before { content: counter(e); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--vert-pale); color: var(--vert-fonce); font-weight: 700; font-size: .9rem; margin-bottom: 10px; }
+.etapes strong { display: block; }
+
+.lien-carte { display: flex; justify-content: space-between; align-items: center; gap: 16px; text-decoration: none; color: var(--texte); }
+.lien-carte:hover { border-color: var(--vert-fonce); color: var(--texte); }
+.lien-carte .fleche { font-size: 1.4rem; color: var(--vert-fonce); }
+
+/* ==========================================================================
+   6. RÉSULTAT
+   ========================================================================== */
+.rappel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; font-size: .92rem; color: var(--texte-secondaire); margin-top: 12px; }
+.rappel span { display: inline-flex; align-items: center; gap: 6px; }
+.rappel svg { width: 15px; height: 15px; }
+details.modifier > summary { list-style: none; cursor: pointer; color: var(--vert-fonce); font-weight: 600; font-size: .92rem; text-decoration: underline; text-underline-offset: 3px; width: fit-content; }
+details.modifier > summary::-webkit-details-marker { display: none; }
+.form-selection { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+.form-selection .pleine { grid-column: 1 / -1; }
+.cases { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.case { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.case input { width: 18px; height: 18px; accent-color: var(--vert-fonce); }
+
+.carte-verdict { display: flex; gap: 20px; align-items: flex-start; border-left: 6px solid var(--risque); }
+.icone-verdict { width: 52px; height: 52px; color: var(--risque); flex: none; }
+.titre-verdict { font-size: 1.6rem; font-weight: 700; color: var(--risque); }
+.carte-verdict p + p { margin-top: 6px; }
+
+.legende { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .85rem; color: var(--texte-secondaire); }
+.legende span { display: inline-flex; align-items: center; gap: 6px; }
+.legende svg { width: 15px; height: 15px; flex: none; }
+
+.indicateur > * + * { margin-top: 14px; }
+.indicateur .definition { font-size: .9rem; color: var(--texte-secondaire); margin-top: 4px; }
+.synthese { font-size: 1.15rem; font-weight: 600; }
+.graphique svg { display: block; width: 100%; height: auto; }
+.pied-indicateur { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding-top: 12px; border-top: 1px solid var(--bordure); }
+
+.alternative > * + * { margin-top: 14px; }
+.viable-utile { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 0; }
+.viable-utile dt { font-size: .8rem; font-weight: 600; color: var(--texte-secondaire); margin-bottom: 4px; }
+.viable-utile dd { margin: 0; font-size: .92rem; }
+
+/* ==========================================================================
+   7. BILAN
+   ========================================================================== */
+.compteurs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.compteur { display: flex; align-items: center; gap: 12px; }
+.compteur strong { font-size: 2rem; line-height: 1; }
+.compteur svg { width: 28px; height: 28px; flex: none; }
+.compteur span { color: var(--texte); }
+.ligne-cliquable { cursor: pointer; }
+.ligne-cliquable:hover > * { background: #F6FBF7; }
+.tableau-bilan td:first-child a { font-weight: 600; }
+
+/* ==========================================================================
+   8. FICHE CULTURE
+   ========================================================================== */
+/* Département : carte de France (77 seul calculé) et communes du 77 */
+.cartes { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; margin-top: 16px; }
+.cartes figure { margin: 0; }
+.cartes figcaption { font-size: .85rem; color: var(--texte-secondaire); margin-top: 6px; }
+.cartes svg { width: 100%; height: auto; display: block; }
+.dep { fill: #E9ECEF; stroke: #FFFFFF; stroke-width: .6; }
+.dep-actif { fill: var(--vert-pale); stroke: var(--vert-fonce); stroke-width: 1.5; cursor: pointer; }
+.contour-77 { fill: #FFFFFF; stroke: var(--bordure-champ); stroke-width: 1.2; }
+.point { stroke: #FFFFFF; stroke-width: .8; cursor: pointer; }
+.point-viable { fill: var(--viable); } .point-risque { fill: var(--risque); }
+.point-non-viable { fill: var(--non-viable); } .point-non-evaluable { fill: var(--non-evaluable); }
+.compteurs-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.table-haute { max-height: 420px; overflow-y: auto; }
+.identite { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 20px 0 0; }
+.identite dt { font-size: .8rem; font-weight: 600; color: var(--texte-secondaire); }
+.identite dd { margin: 2px 0 0; }
+.legende-statuts { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: .85rem; }
+.non-trouvee { color: var(--statut-non-trouvee); font-style: italic; font-weight: 500; }
+.methodes { list-style: none; padding: 0; }
+.methodes li { padding: 16px 0; border-top: 1px solid var(--bordure); }
+.methodes li:first-child { border-top: 0; padding-top: 4px; }
+.methodes li:last-child { padding-bottom: 0; }
+.methodes p { margin-top: 6px; }
+.limites { background: var(--fond-doux); border-radius: var(--rayon); padding: var(--espace); }
+.limites ul { padding-left: 1.2em; margin-top: 10px; }
+.limites li + li { margin-top: 4px; }
+
+/* ==========================================================================
+   9. COMPTE
+   ========================================================================== */
+.compte { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; max-width: 880px; margin: 0 auto; align-items: start; }
+.compte form > * + * { margin-top: 20px; }
+.regles { list-style: none; padding: 0; font-size: .85rem; color: var(--texte-secondaire); margin-top: 8px; }
+.regles li::before { content: "– "; }
+.consentement { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.consentement input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--vert-fonce); flex: none; }
+.conserve ul { padding-left: 1.2em; margin: 10px 0; }
+
+/* ==========================================================================
+   10. PIED DE PAGE
+   ========================================================================== */
+.pied { background: var(--vert-fonce); color: #FFF; padding: 36px 0 24px; font-size: .9rem; }
+.pied a { color: #FFF; }
+.pied h2 { font-size: .95rem; margin-bottom: 10px; }
+.pied ul { list-style: none; padding: 0; }
+.pied li + li { margin-top: 4px; }
+.pied .bas { border-top: 1px solid rgba(255,255,255,.25); margin-top: 28px; padding-top: 14px; font-size: .82rem; }
+
+/* ==========================================================================
+   11. PETITS ÉCRANS (jusqu'à 360 px)
+   ========================================================================== */
+@media (max-width: 860px) {
+  .identite { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compte { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  :root { --espace: 18px; }
+  main { padding-top: 20px; }
+  .bouton-menu { display: inline-block; }
+  .nav-principale { width: 100%; }
+  .nav-principale[data-ouvert="false"] { display: none; }
+  .nav-principale ul { flex-direction: column; padding-bottom: 12px; }
+  .grille-2, .grille-3, .cultures, .compteurs, .compteurs-4, .form-selection, .cartes { grid-template-columns: 1fr; }
+  .carte-verdict { flex-direction: column; gap: 10px; }
+  .icone-verdict { width: 40px; height: 40px; }
+}
+@media (max-width: 420px) {
+  .identite { grid-template-columns: 1fr; }
+  .tableau th, .tableau td { padding: 10px 8px; }
+  .actions .bouton { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<!-- ==========================================================================
+     Icônes (symboles SVG). Chaque verdict a sa FORME :
+     coche (viable), triangle (à risque), octogone barré (non viable), « ? » pointillé (non évaluable).
+     ========================================================================== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-viable" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-risque" viewBox="0 0 24 24"><path d="M12 3L22 20H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.5v5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="i-non-viable" viewBox="0 0 24 24"><path d="M8 2.5h8l5.5 5.5v8L16 21.5H8L2.5 16V8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-non-evaluable" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.5"/><path d="M9.3 9.3a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.8v.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="i-cadenas" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-source" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-calendrier"viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-modeles" viewBox="0 0 24 24"><path d="M4 18l5-7 4 4 7-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-exemple" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/></symbol>
+  <symbol id="i-prudence" viewBox="0 0 24 24"><path d="M12 3L22 20H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.5v5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-fiable" viewBox="0 0 24 24"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.3 12l2.6 2.6 4.8-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-erreur" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 7v6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="16.8" r="1.4" fill="#fff"/></symbol>
+  <symbol id="i-verifiee" viewBox="0 0 24 24"><path d="M3 12.5l4 4L13 9M11 15.5l1 1 8-8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-unique" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.5 9l2-1.5V17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-contradictoire" viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-non-trouvee" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21M8 13l5-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 32 32"><path d="M6 26C6 13 14 6 27 5c0 13-7 21-19 21" fill="#16A34A"/><path d="M6 26C11 19 16 14 22 10" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+
+<a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+<!-- EN-TÊTE (futur base.html Jinja) -->
+<header class="en-tete">
+  <div class="conteneur">
+    <a class="logo" href="#accueil" aria-label="Magensia, accueil">
+      <svg aria-hidden="true"><use href="#i-logo"/></svg>Magensia
+    </a>
+    <button class="bouton-menu" type="button" aria-expanded="false" aria-controls="nav-principale">Menu</button>
+    <nav class="nav-principale" id="nav-principale" aria-label="Navigation principale" data-ouvert="false">
+      <ul>
+        <li><a href="#accueil">Accueil</a></li>
+        <li><a href="#departement">Département</a></li>
+        <li><a href="#resultat">Résultat</a></li>
+        <li><a href="#bilan">Bilan commune</a></li>
+        <li><a href="#fiche">Fiche culture</a></li>
+        <li><a href="#compte">Compte</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="contenu" tabindex="-1">
+<div class="conteneur">
+
+<!-- ==========================================================================
+     VUE 1 : ACCUEIL (#accueil)
+     ========================================================================== -->
+<section class="vue pile" id="vue-accueil" data-titre="Accueil" aria-labelledby="titre-accueil">
+  <div class="accueil-haut">
+    <h1 id="titre-accueil" tabindex="-1">Votre culture tiendra-t-elle en 2050 ?</h1>
+    <p class="chapeau">Nous comparons le climat d'une période de référence à celui projeté jusqu'en 2050, pour le blé tendre d'hiver dans les communes de Seine-et-Marne.</p>
+  </div>
+
+  <form class="carte form-accueil" id="form-accueil" novalidate>
+    <div class="champ combobox">
+      <label for="commune-accueil">Commune</label>
+      <input type="text" id="commune-accueil" autocomplete="off" placeholder="Ex. : Melun"
+             role="combobox" aria-autocomplete="list" aria-expanded="false"
+             aria-controls="suggestions-communes" aria-describedby="aide-commune erreur-commune">
+      <ul class="liste-suggestions" id="suggestions-communes" role="listbox" aria-label="Communes proposées" hidden></ul>
+      <span class="aide" id="aide-commune">507 communes de Seine-et-Marne (77).</span>
+      <p class="message-erreur" id="erreur-commune" hidden>
+        <svg aria-hidden="true"><use href="#i-erreur"/></svg>
+        <span>Commune non disponible : choisissez parmi les 507 communes de Seine-et-Marne.</span>
+      </p>
+    </div>
+
+    <fieldset>
+      <legend class="legende-champ">Culture</legend>
+      <div class="cultures">
+        <fieldset>
+          <legend>Cultures d'hiver</legend>
+          <label class="option"><input type="radio" name="culture" value="ble" checked><span>Blé tendre d'hiver</span></label>
+        </fieldset>
+      </div>
+    </fieldset>
+
+    <button type="submit" class="bouton bouton-principal bouton-large">Voir le résultat</button>
+  </form>
+
+  <section aria-labelledby="titre-comment" style="margin-top:48px">
+    <h2 id="titre-comment">Comment ça marche</h2>
+    <ol class="etapes grille-3" style="margin-top:16px">
+      <li><strong>Vous choisissez</strong><span class="secondaire">une commune de Seine-et-Marne.</span></li>
+      <li><strong>Nous comparons</strong><span class="secondaire">une période de 10 ou 30 ans à sa référence, avec la source et le scénario de votre choix.</span></li>
+      <li><strong>Vous lisez</strong><span class="secondaire">un verdict, sa raison et les seuils utilisés, avec leurs sources.</span></li>
+    </ol>
+  </section>
+
+  <div class="grille-3">
+    <a class="carte lien-carte" href="#departement">
+      <span class="pile-serree"><h2>Carte du département</h2><span class="secondaire" style="display:block">Les 507 communes du 77 en un coup d'œil.</span></span>
+      <span class="fleche" aria-hidden="true">→</span>
+    </a>
+    <a class="carte lien-carte" href="#bilan">
+      <span class="pile-serree"><h2>Bilan d'une commune</h2><span class="secondaire" style="display:block">Le blé d'une commune sur toutes les périodes.</span></span>
+      <span class="fleche" aria-hidden="true">→</span>
+    </a>
+    <a class="carte lien-carte" href="#fiche">
+      <span class="pile-serree"><h2>Fiche culture</h2><span class="secondaire" style="display:block">Les seuils utilisés et leurs sources.</span></span>
+      <span class="fleche" aria-hidden="true">→</span>
+    </a>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     VUE 2 : DÉPARTEMENT (#departement) : carte et communes du 77
+     ========================================================================== -->
+<section class="vue pile" id="vue-departement" data-titre="Seine-et-Marne × Blé tendre d'hiver" aria-labelledby="titre-departement" hidden>
+  <div>
+    <nav class="fil-ariane" aria-label="Fil d'Ariane"><ol><li><a href="#accueil">Accueil</a></li><li aria-current="page">Seine-et-Marne</li></ol></nav>
+    <h1 id="titre-departement" tabindex="-1">Seine-et-Marne (77) · Blé tendre d'hiver</h1>
+    <div class="rappel">
+      <span><svg aria-hidden="true"><use href="#i-calendrier"/></svg><span id="dep-periode">2011-2020 → 2041-2050</span></span>
+      <span><svg aria-hidden="true"><use href="#i-modeles"/></svg><span id="dep-modeles">7 modèles</span></span>
+      <span><svg aria-hidden="true"><use href="#i-source"/></svg><span id="dep-source">Open-Meteo, HighResMIP : scénario d'émissions élevé, proche du RCP 8.5</span></span>
+    </div>
+    <details class="modifier" style="margin-top:10px">
+      <summary>Modifier la sélection</summary>
+      <form class="carte form-selection">
+        <div class="champ">
+          <label for="periode-departement">Période</label>
+          <select id="periode-departement" class="choix-periode">
+            <optgroup label="Périodes de 10 ans (référence 2011-2020)">
+              <option value="2021-2030">2021-2030</option>
+              <option value="2031-2040">2031-2040</option>
+              <option value="2041-2050" selected>2041-2050</option>
+            </optgroup>
+            <optgroup label="Période de 30 ans (référence 1991-2020)">
+              <option value="2021-2050">2021-2050</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="champ">
+          <label for="source-departement">Source et scénario</label>
+          <select id="source-departement" class="choix-source">
+            <optgroup label="Open-Meteo">
+              <option value="openmeteo" selected>HighResMIP, proche du RCP 8.5 (7 modèles)</option>
+            </optgroup>
+            <optgroup label="DRIAS">
+              <option value="drias45">RCP 4.5, émissions modérées (1 modèle)</option>
+              <option value="drias85">RCP 8.5, émissions élevées (1 modèle)</option>
+            </optgroup>
+          </select>
+        </div>
+      </form>
+    </details>
+  </div>
+
+  <section class="carte" aria-labelledby="titre-repartition">
+    <div class="tete-bloc">
+      <h2 id="titre-repartition">Répartition des communes</h2>
+      <span class="exemple"><svg aria-hidden="true"><use href="#i-exemple"/></svg>Valeurs d'exemple</span>
+    </div>
+    <div class="compteurs compteurs-4" id="compteurs-departement" style="margin-top:16px"><!-- rempli par le script --></div>
+  </section>
+
+  <section class="carte" aria-labelledby="titre-carte">
+    <div class="tete-bloc">
+      <h2 id="titre-carte">Carte</h2>
+      <span class="exemple"><svg aria-hidden="true"><use href="#i-exemple"/></svg>Valeurs d'exemple</span>
+    </div>
+    <div class="cartes">
+      <figure>
+        <div id="carte-france"><!-- rempli par le script --></div>
+        <figcaption>Seul le 77 est calculé. Les autres départements sont grisés : pas encore calculés.</figcaption>
+      </figure>
+      <figure>
+        <div id="carte-77"><!-- rempli par le script --></div>
+        <figcaption>Un point par commune, coloré selon son verdict. Le même contenu est dans le tableau ci-dessous.</figcaption>
+      </figure>
+    </div>
+    <div class="legende" style="margin-top:12px" id="legende-carte"><!-- rempli par le script --></div>
+    <p class="credit" style="margin-top:8px">Contours : Contours administratifs (data.gouv.fr), d'après IGN Admin Express ; © les contributeurs d'OpenStreetMap (<a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>)</p>
+  </section>
+
+  <section class="carte" aria-labelledby="titre-communes">
+    <h2 id="titre-communes">Communes</h2>
+    <details class="donnees" style="margin-top:8px">
+      <summary>Voir les 507 communes</summary>
+      <div class="table-defilante table-haute">
+        <table class="tableau">
+          <caption class="sr-only">Verdict de chaque commune de Seine-et-Marne (valeurs d'exemple)</caption>
+          <thead><tr><th scope="col">Commune</th><th scope="col">Verdict</th></tr></thead>
+          <tbody id="corps-communes"></tbody>
+        </table>
+      </div>
+    </details>
+    <p class="credit" style="margin-top:12px" id="credit-departement"></p>
+  </section>
+
+  <div class="avertissement" role="note">
+    <svg aria-hidden="true"><use href="#i-info"/></svg>
+    <p id="avertissement-departement">Projection climatique, pas une prévision. Scénario d'émissions élevé, proche du RCP 8.5, grille d'environ 10 km, chiffres moins fiables sur les extrêmes.</p>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     VUE 2 : RÉSULTAT COMMUNE × CULTURE (#resultat)
+     ========================================================================== -->
+<section class="vue pile" id="vue-resultat" data-titre="Melun × Blé tendre d'hiver" aria-labelledby="titre-resultat" hidden>
+
+  <!-- En-tête + rappel de la sélection (modifiable) -->
+  <div>
+    <nav class="fil-ariane" aria-label="Fil d'Ariane">
+      <ol><li><a href="#accueil">Accueil</a></li><li><a href="#departement">Seine-et-Marne</a></li><li>Melun</li><li aria-current="page">Blé tendre d'hiver</li></ol>
+    </nav>
+    <h1 id="titre-resultat" tabindex="-1">Melun · Blé tendre d'hiver</h1>
+    <div class="rappel">
+      <span><svg aria-hidden="true"><use href="#i-calendrier"/></svg><span id="rappel-periode">2011-2020 → 2041-2050</span></span>
+      <span><svg aria-hidden="true"><use href="#i-modeles"/></svg><span id="rappel-modeles">7 modèles</span></span>
+      <span><svg aria-hidden="true"><use href="#i-source"/></svg><span id="rappel-source">Open-Meteo, HighResMIP : scénario d'émissions élevé, proche du RCP 8.5</span></span>
+    </div>
+    <details class="modifier" style="margin-top:10px">
+      <summary>Modifier la sélection</summary>
+      <form class="carte form-selection" id="form-selection">
+        <div class="champ">
+          <label for="commune-resultat">Commune</label>
+          <select id="commune-resultat"></select>
+        </div>
+        <div class="champ">
+          <label for="culture-resultat">Culture</label>
+          <select id="culture-resultat">
+            <option selected>Blé tendre d'hiver</option>
+          </select>
+        </div>
+        <div class="champ">
+          <label for="periode-resultat">Période</label>
+          <select id="periode-resultat" class="choix-periode">
+            <optgroup label="Périodes de 10 ans (référence 2011-2020)">
+              <option value="2021-2030">2021-2030</option>
+              <option value="2031-2040">2031-2040</option>
+              <option value="2041-2050" selected>2041-2050</option>
+            </optgroup>
+            <optgroup label="Période de 30 ans (référence 1991-2020)">
+              <option value="2021-2050">2021-2050</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="champ">
+          <label for="source-resultat">Source et scénario</label>
+          <select id="source-resultat" class="choix-source">
+            <optgroup label="Open-Meteo">
+              <option value="openmeteo" selected>HighResMIP, proche du RCP 8.5 (7 modèles)</option>
+            </optgroup>
+            <optgroup label="DRIAS">
+              <option value="drias45">RCP 4.5, émissions modérées (1 modèle)</option>
+              <option value="drias85">RCP 8.5, émissions élevées (1 modèle)</option>
+            </optgroup>
+          </select>
+        </div>
+        <fieldset class="pleine">
+          <legend class="legende-champ">Modèles climatiques</legend>
+          <div class="cases" id="modeles-coches"><!-- rempli par le script --></div>
+        </fieldset>
+        <p class="pleine petit secondaire">Les résultats sont calculés par notre API Jimmy-Data, puis chargés dans la base du site. Deux sources ou deux scénarios ne sont jamais mélangés dans un même résultat.</p>
+      </form>
+    </details>
+  </div>
+
+  <!-- Verdict -->
+  <section class="carte carte-verdict" aria-labelledby="titre-verdict">
+    <svg class="icone-verdict" aria-hidden="true"><use href="#i-risque"/></svg>
+    <div style="flex:1">
+      <div class="tete-bloc">
+        <h2 id="titre-verdict" class="titre-verdict"><span class="sr-only">Verdict de la période choisie : </span>À risque</h2>
+        <span class="exemple"><svg aria-hidden="true"><use href="#i-exemple"/></svg>Valeurs d'exemple</span>
+      </div>
+      <p style="margin-top:8px">Les jours échaudants pendant le remplissage du grain augmenteraient selon <span id="selon-modeles">les 7 modèles</span>.</p>
+      <p class="secondaire petit" id="accord-verdict">7 modèles sur 7 vont dans le même sens.</p>
+      <p style="margin-top:12px"><a href="#fiche">Voir les seuils et leurs sources</a></p>
+    </div>
+  </section>
+
+  <!-- Indicateurs -->
+  <section class="pile" aria-labelledby="titre-change" style="--espace:16px">
+    <div class="pile-serree">
+      <h2 id="titre-change">Ce qui change</h2>
+      <div class="legende" id="legende-graphiques" aria-hidden="true"><!-- légende commune aux graphiques --></div>
+    </div>
+    <div id="panneaux-indicateurs" class="pile" style="--espace:16px"><!-- panneaux générés par le script --></div>
+  </section>
+
+  <div class="avertissement" role="note">
+    <svg aria-hidden="true"><use href="#i-info"/></svg>
+    <p id="avertissement-resultat">Projection climatique, pas une prévision. Scénario d'émissions élevé, proche du RCP 8.5, grille d'environ 10 km, chiffres moins fiables sur les extrêmes.</p>
+  </div>
+
+  <div class="pile-serree">
+    <div class="actions">
+      <button type="button" class="bouton bouton-secondaire" id="btn-favori">Ajouter aux favoris</button>
+      <button type="button" class="bouton bouton-secondaire" id="btn-export">Exporter (CSV)</button>
+    </div>
+    <p class="message-info" id="msg-favori" role="status" hidden>Connectez-vous pour enregistrer des favoris. Le compte est facultatif. <a href="#compte">Créer un compte</a></p>
+    <p class="message-info" id="msg-export" role="status" hidden>Maquette : l'export CSV sera disponible dans l'application.</p>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     VUE 3 : BILAN D'UNE COMMUNE (#bilan)
+     ========================================================================== -->
+<section class="vue pile" id="vue-bilan" data-titre="Bilan de Melun" aria-labelledby="titre-bilan" hidden>
+  <div>
+    <nav class="fil-ariane" aria-label="Fil d'Ariane"><ol><li><a href="#accueil">Accueil</a></li><li><a href="#departement">Seine-et-Marne</a></li><li aria-current="page">Bilan de Melun</li></ol></nav>
+    <h1 id="titre-bilan" tabindex="-1">Melun : le blé tendre d'hiver sur toutes les périodes</h1>
+    <p class="chapeau">Verdict de chaque période, comparé à sa période de référence.</p>
+    <p class="rappel"><span><svg aria-hidden="true"><use href="#i-source"/></svg>Open-Meteo, HighResMIP : scénario d'émissions élevé, proche du RCP 8.5 (7 modèles)</span></p>
+  </div>
+
+  <section class="carte" aria-label="Résumé">
+    <div class="tete-bloc">
+      <p><strong>1 période reste viable, 3 se dégradent, aucune non évaluable</strong> (valeurs d'exemple).</p>
+      <span class="exemple"><svg aria-hidden="true"><use href="#i-exemple"/></svg>Valeurs d'exemple</span>
+    </div>
+    <div class="compteurs" style="margin-top:16px">
+      <div class="compteur" style="color:var(--viable)"><svg aria-hidden="true"><use href="#i-viable"/></svg><strong>1</strong><span>reste viable</span></div>
+      <div class="compteur" style="color:var(--non-viable)"><svg aria-hidden="true"><use href="#i-non-viable"/></svg><strong>3</strong><span>se dégradent</span></div>
+      <div class="compteur" style="color:var(--non-evaluable)"><svg aria-hidden="true"><use href="#i-non-evaluable"/></svg><strong>0</strong><span>non évaluable</span></div>
+    </div>
+  </section>
+
+  <section class="carte" aria-labelledby="titre-tableau-bilan">
+    <div class="tete-bloc">
+      <h2 id="titre-tableau-bilan">Détail par période</h2>
+      <span class="exemple"><svg aria-hidden="true"><use href="#i-exemple"/></svg>Valeurs d'exemple</span>
+    </div>
+    <div class="table-defilante" style="margin-top:16px">
+      <table class="tableau tableau-bilan">
+        <caption class="sr-only">Melun, blé tendre d'hiver : verdicts par période (valeurs d'exemple)</caption>
+        <thead>
+          <tr>
+            <th scope="col">Période</th>
+            <th scope="col">Référence</th>
+            <th scope="col">Verdict</th>
+            <th scope="col">Évolution</th>
+            <th scope="col">Accord des modèles</th>
+          </tr>
+        </thead>
+        <tbody id="corps-bilan"></tbody>
+      </table>
+    </div>
+    <p class="credit" style="margin-top:12px">Données climatiques : <a href="https://open-meteo.com/">Open-Meteo.com</a>, à partir du programme CMIP6, servies par notre API Jimmy-Data (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>)</p>
+  </section>
+
+  <div class="avertissement" role="note">
+    <svg aria-hidden="true"><use href="#i-info"/></svg>
+    <p>Projection climatique, pas une prévision. Scénario d'émissions élevé, proche du RCP 8.5, grille d'environ 10 km, chiffres moins fiables sur les extrêmes.</p>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     VUE 4 : FICHE CULTURE (#fiche)
+     Seuils RÉELS repris de 21-referentiel-cultures-seuils.md (v1, 10/10/2026) :
+     pas de mention « Valeurs d'exemple » ici.
+     ========================================================================== -->
+<section class="vue pile" id="vue-fiche" data-titre="Fiche culture" aria-labelledby="titre-fiche" hidden>
+  <div class="pile-serree">
+    <nav class="fil-ariane" aria-label="Fil d'Ariane"><ol><li><a href="#accueil">Accueil</a></li><li>Fiche culture</li><li aria-current="page">Blé tendre d'hiver</li></ol></nav>
+  </div>
+
+  <div id="fiche-ble" class="pile">
+    <section class="carte" aria-labelledby="titre-fiche">
+      <div class="tete-bloc">
+        <h1 id="titre-fiche" tabindex="-1">Blé tendre d'hiver</h1>
+        <span class="badge"><svg aria-hidden="true"><use href="#i-info"/></svg>Confiance des sources : moyenne</span>
+      </div>
+      <p class="chapeau">D'où viennent ces chiffres ? Chaque seuil renvoie à sa source.</p>
+      <dl class="identite">
+        <div><dt>Catégorie</dt><dd>Culture d'hiver</dd></div>
+        <div><dt>Usage final</dt><dd>Alimentation humaine et animale</dd></div>
+        <div><dt>Semis</dt><dd>Octobre – novembre</dd></div>
+        <div><dt>Récolte</dt><dd>Juillet (mi-août au nord)</dd></div>
+      </dl>
+    </section>
+
+    <section class="carte" aria-labelledby="titre-seuils">
+      <h2 id="titre-seuils">Seuils retenus</h2>
+      <div class="legende-statuts" aria-label="Légende des statuts" style="margin-top:10px">
+        <span class="statut statut-verifiee"><svg aria-hidden="true"><use href="#i-verifiee"/></svg>Vérifiée</span>
+        <span class="statut statut-unique"><svg aria-hidden="true"><use href="#i-unique"/></svg>Source unique</span>
+        <span class="statut statut-contradictoire"><svg aria-hidden="true"><use href="#i-contradictoire"/></svg>Contradictoire</span>
+        <span class="statut statut-non-trouvee"><svg aria-hidden="true"><use href="#i-non-trouvee"/></svg>Non trouvée</span>
+      </div>
+      <div class="table-defilante" style="margin-top:20px">
+        <table class="tableau">
+          <caption class="sr-only">Seuils agronomiques du blé tendre d'hiver</caption>
+          <thead>
+            <tr>
+              <th scope="col">Paramètre <span class="sous-ligne">stade concerné</span></th>
+              <th scope="col">Valeur retenue <span class="sous-ligne">fourchette</span></th>
+              <th scope="col">Statut</th>
+              <th scope="col">Source <span class="sous-ligne">type</span></th>
+            </tr>
+          </thead>
+          <tbody id="corps-seuils"></tbody>
+        </table>
+      </div>
+      <p class="petit secondaire" style="margin-top:12px">Vérifiée : au moins 2 organismes dont 1 primaire, valeurs concordantes. Une valeur contradictoire n'est pas retenue. Référentiel v1 du 10/10/2026, relecture manuelle des extraits en cours.</p>
+    </section>
+
+    <section class="carte" aria-labelledby="titre-calcul">
+      <h2 id="titre-calcul">Comment on calcule</h2>
+      <p class="secondaire petit" style="margin:6px 0 12px">Pour chaque modèle, sur la période de référence puis sur la période choisie. Même date de semis aux deux périodes.</p>
+      <ul class="methodes">
+        <li>
+          <div class="tete-bloc"><h3>Jours d'échaudage</h3><span class="badge"><svg aria-hidden="true"><use href="#i-prudence"/></svg>Robustesse moyenne</span></div>
+          <p>On compte les jours où la température maximale dépasse 25 °C entre le 1er avril et le 30 juin, puis on fait la moyenne sur la période (10 ou 30 ans).</p>
+        </li>
+        <li>
+          <div class="tete-bloc"><h3>Degrés-jours base 0 °C</h3><span class="badge"><svg aria-hidden="true"><use href="#i-fiable"/></svg>Robustesse bonne</span></div>
+          <p>Du 15 octobre au 31 juillet, on additionne chaque jour la température moyenne, ramenée entre 0 et 25 °C. On regarde quand le total atteint 2 800 °C·j (grain pâteux).</p>
+        </li>
+        <li>
+          <div class="tete-bloc"><h3>Gel pendant la montaison</h3><span class="badge"><svg aria-hidden="true"><use href="#i-prudence"/></svg>Robustesse faible : extrêmes</span></div>
+          <p>On compte les jours où la température minimale descend sous −4 °C entre les stades épi 1 cm et 2 nœuds (1 100 à 1 300 °C·j depuis le semis).</p>
+        </li>
+        <li>
+          <div class="tete-bloc"><h3>Bilan hydrique en montaison</h3><span class="badge"><svg aria-hidden="true"><use href="#i-prudence"/></svg>Robustesse moyenne</span></div>
+          <p>Du stade 2 nœuds à l'épiaison, on additionne chaque jour la pluie moins 1,15 fois l'évapotranspiration de référence, puis on compare au déficit de 40 mm.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="limites" aria-labelledby="titre-limites">
+      <h2 id="titre-limites">Limites</h2>
+      <ul>
+        <li>Les seuils varient selon la variété et le stade de la plante.</li>
+        <li>Ce sont des valeurs moyennes pour la France.</li>
+        <li>Ce n'est pas un conseil agronomique.</li>
+      </ul>
+    </section>
+  </div>
+
+</section>
+
+<!-- ==========================================================================
+     VUE 5 : CRÉATION DE COMPTE (#compte)
+     ========================================================================== -->
+<section class="vue" id="vue-compte" data-titre="Créer un compte" aria-labelledby="titre-compte" hidden>
+  <div class="compte">
+    <form class="carte" id="form-compte" novalidate>
+      <div>
+        <h1 id="titre-compte" tabindex="-1">Créer un compte</h1>
+        <p class="secondaire" style="margin-top:6px">Facultatif : il sert seulement à garder vos favoris.</p>
+      </div>
+      <div class="champ">
+        <label for="email">Adresse e-mail</label>
+        <input type="email" id="email" autocomplete="email" value="camille.martin@exemple" aria-invalid="true" aria-describedby="erreur-email">
+        <p class="message-erreur" id="erreur-email"><svg aria-hidden="true"><use href="#i-erreur"/></svg><span>Adresse e-mail invalide. Exemple : nom@domaine.fr</span></p>
+      </div>
+      <div class="champ">
+        <label for="mdp">Mot de passe</label>
+        <input type="password" id="mdp" autocomplete="new-password" aria-describedby="regles-mdp erreur-mdp">
+        <ul class="regles" id="regles-mdp">
+          <li>12 caractères minimum</li>
+          <li>au moins une lettre et un chiffre</li>
+          <li>différent de votre adresse e-mail</li>
+        </ul>
+        <p class="message-erreur" id="erreur-mdp" hidden><svg aria-hidden="true"><use href="#i-erreur"/></svg><span>Le mot de passe ne respecte pas ces règles.</span></p>
+      </div>
+      <div>
+        <label class="consentement" for="consentement">
+          <input type="checkbox" id="consentement" aria-describedby="erreur-consentement">
+          <span>J'ai lu la <a href="#compte">politique de confidentialité</a>.</span>
+        </label>
+        <p class="message-erreur" id="erreur-consentement" hidden><svg aria-hidden="true"><use href="#i-erreur"/></svg><span>Cochez cette case pour créer un compte.</span></p>
+      </div>
+      <button type="submit" class="bouton bouton-principal bouton-large">Créer mon compte</button>
+      <p style="text-align:center"><a href="#accueil">Continuer sans compte</a></p>
+      <p class="message-info" id="msg-compte" role="status" hidden>Maquette : aucun compte n'est créé.</p>
+    </form>
+
+    <aside class="carte conserve" aria-labelledby="titre-conserve">
+      <h2 id="titre-conserve">Ce que nous conservons</h2>
+      <ul>
+        <li>votre e-mail ;</li>
+        <li>un mot de passe chiffré ;</li>
+        <li>vos favoris.</li>
+      </ul>
+      <p><strong>Rien d'autre.</strong> Vous pouvez tout supprimer à tout moment.</p>
+    </aside>
+  </div>
+</section>
+
+</div>
+</main>
+
+<!-- PIED DE PAGE : mentions, contact, à propos -->
+<footer class="pied">
+  <div class="conteneur">
+    <div class="grille-3">
+      <section aria-labelledby="pied-mentions">
+        <h2 id="pied-mentions">Mentions</h2>
+        <ul>
+          <li><a href="#accueil">Mentions légales</a></li>
+          <li><a href="#compte">Confidentialité</a></li>
+          <li><a href="#accueil">Accessibilité</a></li>
+        </ul>
+      </section>
+      <section aria-labelledby="pied-contact">
+        <h2 id="pied-contact">Contact</h2>
+        <ul>
+          <li>Équipe projet SAÉ 3.01</li>
+          <li>BUT Informatique, IUT</li>
+        </ul>
+      </section>
+      <section aria-labelledby="pied-apropos">
+        <h2 id="pied-apropos">À propos</h2>
+        <p>Projet pédagogique. Projections climatiques, pas des prévisions.</p>
+        <p style="margin-top:4px">Données climatiques : <a href="https://open-meteo.com/">Open-Meteo.com</a>, à partir du programme CMIP6 (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>), et DRIAS, données Météo-France, CERFACS, IPSL (<a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence Ouverte</a>), servies par notre API Jimmy-Data</p>
+      </section>
+    </div>
+    <p class="bas">Magensia · Maquette cliquable · Graphiques et verdicts : valeurs d'exemple.</p>
+  </div>
+</footer>
+
+<script>
+/* Carte : contours « Contours administratifs » (data.gouv.fr, d'après IGN Admin Express, ODbL) ; verdicts d'exemple */
+const CARTE = {"france":{"largeur":520,"hauteur":505,"departements":[{"code":"01","d":"M353.2,268.3L347.9,265.9L348.6,258.5L355.1,237.0L364.4,237.3L368.4,240.5L367.8,242.2L370.5,243.7L371.5,247.4L372.2,245.4L374.0,247.1L373.9,249.7L379.8,245.6L382.7,249.9L387.7,249.6L394.4,241.9L398.2,244.4L395.9,248.6L396.5,250.5L391.4,252.2L391.1,256.1L388.4,258.7L386.0,257.8L386.5,265.5L384.5,276.9L381.8,277.8L379.5,282.7L369.7,269.0L365.1,274.8L361.7,272.6L354.7,273.0L353.2,268.3Z"},{"code":"02","d":"M303.7,119.2L293.4,110.4L293.4,105.9L290.1,105.0L292.8,102.8L291.7,101.4L290.8,103.1L287.6,100.2L288.4,102.3L286.2,99.4L289.0,99.2L288.9,96.5L286.5,94.4L289.8,93.7L290.8,89.1L293.4,88.6L291.3,87.0L292.0,75.7L289.5,68.8L294.6,61.1L293.6,59.7L310.6,58.8L312.6,56.8L318.5,59.8L321.9,58.0L321.8,60.6L330.6,62.4L331.3,66.9L329.7,71.5L331.2,72.6L326.5,78.9L323.3,79.5L325.2,82.1L323.7,92.7L316.3,90.6L317.4,93.5L310.1,95.1L310.4,100.1L313.7,103.0L309.3,103.4L309.9,107.1L308.0,109.0L311.3,110.1L303.7,119.2Z"},{"code":"03","d":"M275.1,257.1L272.5,255.8L269.5,248.8L263.2,245.7L264.5,244.6L262.6,243.5L262.6,240.3L265.3,236.9L274.0,235.2L272.6,229.7L277.7,225.3L282.2,226.2L286.2,222.3L294.5,228.6L302.8,227.0L303.5,230.0L309.3,224.9L313.5,235.7L322.7,240.6L322.7,246.5L314.4,251.0L316.6,263.1L312.4,264.4L311.8,266.6L308.3,261.9L303.8,262.7L302.2,259.3L299.2,260.9L288.1,257.8L284.5,254.0L285.0,250.4L282.0,250.3L280.9,253.2L278.3,251.7L275.1,257.1Z"},{"code":"04","d":"M382.9,377.2L380.2,373.3L376.4,373.7L378.6,368.8L375.3,367.2L376.4,360.9L374.7,359.3L377.5,354.9L381.1,357.1L380.1,354.9L389.1,354.8L386.1,350.3L389.5,351.9L388.9,347.4L395.2,340.3L400.2,345.1L401.4,343.6L400.4,341.0L403.7,341.0L404.8,338.0L408.6,341.6L414.4,341.8L416.0,337.0L425.4,331.3L426.1,333.1L422.1,337.7L425.4,342.7L423.4,343.1L423.5,345.7L417.6,351.8L416.3,356.0L418.3,362.4L425.2,369.7L415.8,370.1L416.9,374.2L407.6,374.7L405.7,377.9L399.7,374.7L393.0,381.3L389.6,376.8L387.0,378.8L382.9,377.2Z"},{"code":"05","d":"M389.1,354.8L381.5,355.0L381.0,354.8L381.4,351.0L378.6,349.0L379.4,347.6L372.5,345.7L372.0,342.9L374.8,342.3L373.4,339.2L378.7,340.7L380.6,339.0L378.2,336.9L379.8,331.4L385.0,331.3L386.3,326.0L390.6,326.0L390.5,323.7L392.8,322.1L404.6,321.2L403.4,313.6L399.4,313.1L400.9,307.7L404.0,307.5L408.1,311.1L410.1,308.2L413.8,307.6L415.8,312.8L418.3,313.0L418.5,318.5L428.0,322.8L427.2,324.4L429.9,329.9L426.7,329.5L416.0,337.0L414.4,341.8L408.6,341.6L404.8,338.0L403.7,341.0L400.4,341.0L401.4,343.6L400.2,345.1L395.2,340.3L388.9,347.4L389.5,351.9L386.1,350.3L389.1,354.8Z"},{"code":"06","d":"M423.3,389.4L424.1,384.8L420.2,383.4L418.6,377.7L414.5,375.3L417.1,373.9L415.6,373.1L416.8,371.8L415.7,370.2L425.2,369.6L418.3,362.4L416.3,356.0L420.5,347.7L423.9,346.3L427.5,352.5L439.7,358.6L451.1,355.7L452.1,361.1L444.5,371.0L445.7,375.4L438.7,381.0L438.1,379.4L432.7,382.0L431.9,387.5L426.2,387.5L424.9,390.8L423.3,389.4ZM428.9,389.5L429.0,389.4L429.1,389.4L428.9,389.5ZM429.6,388.9L428.7,389.0L428.3,388.7L429.6,388.9Z"},{"code":"07","d":"M331.5,351.1L323.7,347.8L324.9,343.9L319.2,334.4L317.7,326.8L323.7,320.3L328.0,320.2L330.2,315.7L333.5,315.2L333.0,312.5L335.8,311.7L334.6,310.3L336.4,308.5L335.5,306.5L338.4,307.7L339.4,301.8L343.5,301.0L343.9,298.0L348.9,295.2L353.4,317.0L349.0,325.4L349.7,331.3L346.7,336.1L345.2,350.8L340.2,347.0L338.3,347.3L337.7,350.1L336.2,346.9L333.9,347.3L331.5,351.1Z"},{"code":"08","d":"M329.2,90.7L324.2,90.4L325.2,82.1L323.3,79.5L326.5,78.9L331.2,72.6L329.7,71.5L331.3,66.9L330.6,62.4L338.0,63.5L346.7,60.5L346.7,56.0L351.3,51.7L353.8,53.3L350.1,61.9L353.5,64.9L352.2,70.8L357.3,70.4L363.1,75.8L367.2,76.1L369.0,77.9L368.3,80.0L371.1,79.7L367.0,83.5L361.3,81.1L359.5,85.6L361.2,87.8L360.9,91.8L358.3,93.9L359.2,97.1L355.7,99.0L344.6,99.2L343.4,96.2L338.1,97.2L329.2,90.7Z"},{"code":"09","d":"M222.0,427.2L213.3,424.5L211.7,419.5L218.6,414.7L217.1,411.5L219.7,407.8L223.9,408.0L225.6,410.8L228.4,409.0L225.3,406.9L230.9,404.3L228.0,401.6L230.0,399.2L233.0,404.2L235.5,403.9L235.1,400.3L240.0,403.1L241.3,400.9L242.7,405.8L250.9,409.0L250.6,412.5L252.9,417.0L250.4,418.2L252.0,418.7L252.2,421.7L247.8,424.2L251.0,428.5L255.7,427.7L258.8,431.3L245.6,436.9L237.0,432.6L233.1,435.3L230.3,429.4L223.8,430.0L222.0,427.2Z"},{"code":"10","d":"M318.0,160.8L313.4,153.0L310.9,154.6L307.8,152.3L309.2,148.0L305.0,142.9L302.0,142.7L301.0,137.4L305.2,131.0L316.4,135.6L317.4,132.4L325.2,126.1L332.9,125.4L333.5,130.4L336.7,133.3L345.9,134.6L344.5,138.3L351.8,144.3L350.9,145.3L352.6,148.2L351.6,156.3L345.4,157.7L347.4,160.6L342.7,160.2L341.2,161.3L341.8,163.3L333.4,163.6L332.7,165.4L329.6,163.0L326.3,165.4L319.1,165.4L319.5,162.9L317.3,162.5L318.0,160.8Z"},{"code":"11","d":"M251.3,428.5L247.8,424.0L252.2,421.7L252.0,418.7L250.4,418.2L251.2,417.0L252.3,417.5L252.9,417.0L250.6,412.5L250.9,409.0L242.7,405.8L241.8,401.3L243.0,397.9L246.2,397.9L247.7,392.7L249.4,395.2L253.7,393.0L260.2,395.8L261.7,391.8L272.4,393.7L273.5,394.4L271.9,398.1L274.2,400.8L276.7,398.8L279.0,402.2L283.0,398.5L283.0,395.7L283.6,398.4L296.0,404.4L290.1,413.4L289.1,423.4L282.9,419.3L278.4,423.5L264.4,423.2L265.1,429.0L258.8,433.0L255.7,427.7L251.3,428.5Z"},{"code":"12","d":"M253.8,356.4L248.9,354.0L251.7,350.5L248.1,349.7L249.6,346.4L247.1,340.1L254.7,334.9L259.5,334.8L260.7,331.3L269.6,331.5L273.7,321.7L278.5,316.7L279.7,321.1L282.7,320.1L283.7,324.5L285.4,325.2L285.5,330.1L290.5,336.1L290.0,339.0L292.6,342.4L291.8,351.2L295.6,352.8L294.7,354.8L300.3,354.3L298.9,359.0L296.8,359.8L303.3,363.4L299.6,369.8L295.9,371.0L296.3,373.1L289.7,372.9L289.7,380.0L285.4,380.2L281.5,376.6L278.6,378.2L275.7,376.8L270.1,367.3L271.0,365.4L266.3,359.7L259.1,357.5L260.9,356.2L257.9,354.3L253.8,356.4Z"},{"code":"13","d":"M353.0,396.8L353.0,396.5L353.1,396.7L353.0,396.8ZM351.3,393.5L350.6,395.6L353.1,397.1L354.5,395.8L351.6,398.5L345.5,397.6L342.0,396.1L343.1,394.4L341.7,392.5L330.5,390.9L333.4,387.0L338.6,385.2L337.4,383.6L339.5,379.7L344.4,380.4L344.9,371.2L348.3,368.3L356.2,371.0L363.4,377.7L374.4,381.3L378.6,381.8L383.7,378.4L385.8,380.2L380.3,385.9L382.7,387.2L381.8,390.7L384.9,393.9L381.2,394.9L380.7,399.0L384.0,400.9L380.8,406.1L369.3,404.4L370.4,400.2L369.4,397.8L368.3,396.9L358.7,398.4L357.3,394.8L361.9,395.0L365.4,391.6L362.7,392.1L358.2,386.9L357.4,391.1L359.2,391.7L359.4,394.4L353.5,394.3L352.5,392.2L353.1,394.4L351.3,393.5ZM359.3,394.5L359.3,394.6L359.1,394.6L359.3,394.5ZM371.3,406.4L370.4,406.2L370.4,406.1L371.3,406.4ZM370.7,405.5L371.0,405.7L371.0,405.8L370.7,405.5ZM370.0,405.2L370.1,405.0L370.2,405.2L370.0,405.2ZM368.9,404.4L369.2,404.4L369.3,404.6L368.9,404.4ZM367.5,401.8L368.1,400.7L368.6,400.7L367.5,401.8ZM370.0,399.5L369.0,398.1L368.6,397.6L370.0,399.5ZM379.0,407.0L378.9,407.1L378.9,407.0L379.0,407.0Z"},{"code":"14","d":"M154.4,123.3L145.1,122.3L142.4,119.7L152.9,109.4L152.2,105.1L150.6,105.8L152.0,104.5L149.5,102.8L151.9,100.6L147.2,100.6L143.3,97.2L145.3,91.3L169.0,94.1L174.2,97.8L193.3,89.2L193.7,96.6L196.3,96.5L194.1,98.2L198.0,103.9L195.7,108.3L198.5,110.0L197.3,113.5L187.4,113.4L178.4,120.3L172.2,118.2L170.8,120.0L167.9,117.4L158.7,118.7L154.4,123.3Z"},{"code":"15","d":"M260.3,332.9L257.2,329.1L258.6,323.4L255.6,319.5L254.9,315.0L257.5,314.2L256.0,310.9L260.8,305.5L259.4,302.5L265.2,296.7L265.0,292.8L271.0,294.4L269.7,292.6L270.9,289.3L276.7,291.6L277.6,294.4L283.6,294.4L287.6,299.0L291.2,295.8L290.5,299.1L295.4,299.8L297.6,307.7L300.2,308.5L297.4,308.5L298.1,312.2L300.5,313.5L300.0,316.1L296.3,316.8L294.3,320.7L291.2,319.5L287.0,331.8L282.7,320.1L279.7,321.1L278.5,316.7L273.7,321.7L269.6,331.5L262.7,330.7L260.3,332.9Z"},{"code":"16","d":"M178.6,298.8L173.0,298.1L174.4,295.6L172.0,294.3L174.7,293.0L172.9,290.6L174.5,288.3L167.8,282.1L169.6,280.5L168.1,279.0L169.0,276.5L166.7,275.7L172.8,272.9L177.5,274.2L179.0,269.6L177.6,266.8L179.5,266.7L181.5,260.4L186.3,257.8L197.7,260.6L199.7,259.8L198.4,257.9L200.1,256.2L203.7,259.4L211.2,256.1L211.3,260.4L215.2,262.6L215.0,266.2L211.1,266.8L210.3,273.6L207.7,273.0L203.0,281.3L200.8,281.7L200.6,285.7L198.0,289.1L193.4,290.5L191.6,295.0L192.2,298.7L188.0,302.9L183.1,304.1L183.0,302.2L178.9,301.2L178.6,298.8Z"},{"code":"17","d":"M148.4,284.2L140.0,279.4L139.5,274.3L143.3,273.1L142.1,270.4L144.4,269.9L145.5,267.4L144.4,263.4L146.2,262.6L142.4,255.2L139.6,255.0L144.3,249.8L143.9,247.1L150.5,244.3L149.3,246.7L155.0,245.7L161.3,256.1L176.2,260.3L179.6,265.0L177.6,266.8L179.0,269.6L177.5,274.2L172.8,272.9L166.7,275.7L169.0,276.5L168.1,279.0L169.6,280.5L167.8,282.1L174.5,288.3L172.9,290.6L174.7,293.0L172.0,294.3L174.4,295.6L173.0,298.1L179.1,299.1L178.9,301.2L183.1,302.3L183.1,306.0L181.3,308.8L177.6,309.3L171.1,305.3L169.5,306.5L168.3,299.9L163.1,298.8L162.4,296.4L156.6,297.5L147.1,284.6L148.4,284.2ZM141.1,271.6L139.9,273.0L138.6,269.1L134.6,265.5L133.6,260.7L139.7,263.8L141.1,271.6ZM143.9,265.5L144.0,265.0L144.3,265.4L143.9,265.5ZM141.9,261.8L142.6,262.2L141.8,262.5L141.9,261.8ZM139.1,254.7L129.3,252.8L128.4,250.7L139.1,254.7Z"},{"code":"18","d":"M258.1,241.1L259.8,238.5L258.2,234.8L259.3,230.5L255.7,227.0L255.0,225.0L256.8,223.5L254.3,220.7L258.1,216.9L255.2,215.7L256.5,212.5L253.7,210.0L254.6,207.1L244.8,205.7L250.6,197.7L258.2,197.2L256.1,193.8L256.7,191.0L260.7,191.7L261.3,187.5L257.2,184.4L258.0,181.9L268.0,181.5L276.4,187.9L278.2,185.1L280.8,187.3L283.4,186.1L285.2,190.4L283.3,196.1L287.0,199.2L288.3,208.9L290.2,210.9L289.7,221.2L282.2,226.2L277.7,225.3L272.6,229.7L274.2,235.0L272.7,236.0L265.3,236.9L262.5,241.8L258.1,241.1Z"},{"code":"19","d":"M232.5,311.6L231.0,308.5L232.2,307.4L228.1,306.7L226.7,305.7L228.0,304.3L225.8,303.5L227.5,301.1L225.7,300.0L226.0,297.4L229.1,294.5L226.8,293.4L227.8,288.9L230.0,290.1L234.6,285.1L238.1,285.6L245.2,279.2L248.3,280.1L254.5,275.0L262.1,280.1L269.8,276.4L271.0,277.7L270.9,281.3L268.8,283.5L270.7,285.8L269.7,292.6L270.9,293.4L271.0,294.4L264.9,292.9L265.2,296.7L259.4,302.5L260.8,305.5L256.0,310.9L257.3,314.5L249.5,314.9L245.7,317.8L239.8,312.1L232.5,311.6Z"},{"code":"21","d":"M341.9,211.4L329.9,205.1L330.6,202.3L328.7,199.5L326.9,199.8L327.5,194.4L326.2,195.4L324.8,191.7L330.0,181.9L330.4,178.0L332.4,177.8L330.8,175.6L334.1,174.0L334.0,169.6L331.1,168.1L333.4,166.5L333.3,163.6L341.8,163.3L341.2,161.3L342.9,160.2L350.0,161.3L349.9,163.5L352.7,164.7L351.6,166.4L354.0,165.7L357.2,170.8L354.5,173.0L356.3,177.6L358.4,176.4L361.8,179.6L363.6,177.9L366.4,180.8L366.2,183.1L372.2,180.3L374.1,181.5L374.4,185.7L370.2,188.8L374.8,192.7L373.9,196.3L375.5,197.1L372.7,205.2L367.3,210.0L368.5,211.7L366.3,213.4L353.7,214.1L346.5,217.5L341.9,211.4ZM328.7,206.6L326.3,205.1L329.1,205.0L328.7,206.6Z"},{"code":"22","d":"M59.7,152.0L58.7,150.1L60.1,147.4L58.8,146.8L60.1,145.5L57.0,142.0L59.0,139.0L57.1,136.6L59.4,134.4L55.0,128.7L58.2,127.5L57.9,125.0L60.7,124.6L61.5,124.2L57.8,123.2L60.6,119.2L63.2,121.3L75.2,117.7L74.0,123.3L77.7,120.0L76.6,121.9L80.0,122.7L80.1,125.2L89.4,136.9L89.3,134.7L91.5,135.4L96.2,129.0L98.7,129.6L102.0,126.9L103.1,128.1L101.3,130.3L104.5,128.9L105.2,134.4L108.0,130.3L111.6,134.2L114.0,134.1L113.1,136.8L115.5,133.8L116.2,135.5L114.6,146.8L106.7,149.0L104.9,154.4L100.6,156.1L98.5,152.9L94.5,153.7L94.0,157.8L91.2,160.0L89.7,159.3L90.1,155.1L86.1,157.3L85.1,154.3L78.2,153.5L76.3,151.2L70.8,154.5L58.4,152.0L59.7,152.0ZM57.4,122.6L57.2,122.7L57.2,122.6L57.4,122.6ZM57.5,121.2L57.2,121.1L57.4,121.1L57.5,121.2ZM58.4,120.7L57.8,121.4L57.6,121.0L58.4,120.7ZM64.1,119.6L63.9,119.0L64.0,119.2L64.1,119.6ZM61.1,117.2L60.9,117.1L61.1,117.1L61.1,117.2ZM61.6,116.9L61.3,117.0L61.3,117.0L61.6,116.9ZM68.4,118.8L68.5,118.9L68.3,118.8L68.4,118.8ZM67.6,118.8L67.6,118.7L67.7,118.8L67.6,118.8ZM67.4,118.7L67.5,118.6L67.4,118.8L67.4,118.7ZM71.4,117.4L71.8,117.3L71.9,117.5L71.4,117.4ZM78.9,121.3L78.8,121.2L79.0,121.3L78.9,121.3ZM77.6,118.8L77.5,119.1L77.5,118.9L77.6,118.8ZM78.3,118.6L78.7,118.0L77.9,119.3L78.3,118.6ZM76.6,118.1L76.9,117.9L77.0,118.0L76.6,118.1ZM106.5,129.9L106.6,130.2L106.3,130.3L106.5,129.9Z"},{"code":"23","d":"M240.0,270.9L238.4,269.0L240.2,268.5L239.8,266.5L235.5,266.2L237.9,264.2L236.4,262.7L236.7,259.1L230.9,252.1L233.0,249.3L232.1,245.6L236.0,241.5L240.2,243.6L241.7,241.9L243.2,243.3L245.3,240.0L262.5,241.8L264.4,244.4L263.2,245.7L270.7,250.9L273.7,261.4L272.2,267.5L266.3,271.8L269.9,276.4L263.9,279.9L254.5,275.0L249.2,278.4L248.8,273.6L244.7,269.7L240.0,270.9Z"},{"code":"24","d":"M195.2,331.3L192.1,322.6L193.9,321.6L192.6,320.5L189.5,322.9L181.7,321.3L184.1,318.1L183.0,316.4L185.5,310.2L184.5,307.9L181.5,308.6L181.6,306.6L184.8,302.3L187.4,303.2L192.2,298.7L191.6,295.0L193.4,290.5L198.0,289.1L200.6,285.7L200.4,282.4L204.7,277.6L210.0,279.9L209.1,282.5L211.2,284.6L213.2,282.2L218.6,282.8L220.8,286.8L223.6,287.2L222.0,289.5L228.0,291.8L226.8,293.4L229.1,294.5L226.0,297.4L225.7,300.0L227.5,301.1L225.7,303.3L228.0,304.3L226.7,305.7L228.1,306.7L232.2,307.4L231.0,308.5L233.4,312.8L232.1,313.4L233.2,319.9L228.2,324.1L227.8,328.2L222.9,330.5L221.4,335.5L217.1,331.8L212.0,334.0L212.7,330.6L210.7,328.9L195.2,331.3Z"},{"code":"25","d":"M391.5,213.6L385.8,210.0L383.4,211.2L386.3,205.2L381.8,198.9L400.7,191.6L404.0,186.7L411.7,187.5L415.3,183.0L419.3,185.2L423.1,184.2L425.4,186.6L424.0,187.3L425.1,191.5L423.0,194.5L429.4,194.9L425.1,197.8L425.6,200.1L416.8,208.2L417.4,209.8L407.4,216.0L408.1,223.8L396.7,233.2L396.9,235.0L394.0,232.3L396.0,230.1L394.7,228.1L399.5,224.3L393.1,219.9L391.5,213.6Z"},{"code":"26","d":"M350.6,349.1L345.1,346.8L346.7,336.1L349.7,331.3L349.1,325.3L353.4,317.0L350.5,307.5L350.4,298.6L357.1,296.3L360.0,299.5L362.1,298.6L361.7,301.3L364.4,302.8L362.1,310.0L370.9,312.0L374.3,309.5L373.6,324.3L386.3,329.0L385.0,331.3L379.8,331.4L378.2,336.9L380.6,339.0L378.5,340.9L373.4,339.2L374.6,342.8L372.0,342.9L374.6,347.4L379.4,347.6L378.6,349.0L381.4,351.0L379.8,355.8L381.1,357.1L378.4,354.8L373.3,358.4L369.8,353.6L362.8,352.8L363.2,348.5L351.3,352.9L350.6,349.1Z"},{"code":"27","d":"M204.4,117.2L196.4,115.1L198.5,110.0L195.7,108.3L198.0,103.9L194.1,98.4L196.3,96.5L193.3,95.0L193.3,89.2L194.7,88.4L200.5,86.4L206.1,90.6L210.9,89.3L214.9,91.4L215.4,93.6L212.9,93.4L212.4,94.5L215.7,94.6L218.0,98.3L223.4,93.7L227.3,93.4L228.6,89.3L231.3,87.5L243.5,90.3L245.8,97.1L242.5,97.8L239.6,106.6L233.4,108.3L235.6,113.3L229.2,123.1L222.0,121.7L221.8,123.9L210.1,127.9L208.3,125.9L209.4,122.8L204.1,119.5L204.4,117.2Z"},{"code":"28","d":"M213.9,156.5L212.6,154.9L214.7,154.1L210.7,152.2L211.9,151.0L211.1,147.0L209.3,146.4L216.1,141.4L216.7,135.1L211.5,130.8L211.1,128.0L214.0,125.2L221.8,123.9L222.0,121.7L229.2,123.1L231.0,121.7L230.5,119.4L234.0,117.2L233.9,114.2L236.6,114.9L238.7,119.2L238.8,128.1L245.3,133.6L245.8,138.1L250.2,138.5L250.2,141.1L251.9,141.3L251.7,153.0L249.7,153.2L248.0,157.4L236.8,159.4L236.0,162.6L233.1,161.1L230.7,164.0L224.7,163.3L221.7,157.6L217.5,157.0L219.1,155.0L213.9,156.5Z"},{"code":"29","d":"M24.6,160.8L17.6,159.6L32.7,157.2L33.9,154.9L32.7,151.7L28.2,149.6L23.8,153.0L24.3,149.1L21.4,147.4L23.4,147.4L23.2,145.2L24.7,144.3L23.9,146.5L25.8,147.4L33.8,146.7L34.0,147.2L33.4,147.1L33.2,147.8L36.1,149.6L33.5,147.5L36.8,146.6L31.6,145.7L34.2,143.5L27.5,145.2L29.1,142.4L32.5,140.5L33.9,139.3L33.9,139.1L16.3,144.9L15.6,140.6L18.3,137.9L16.1,136.5L17.1,134.2L21.4,132.3L22.6,133.6L25.6,133.8L22.1,131.4L25.2,132.0L23.4,130.3L31.1,127.4L33.0,129.6L38.8,126.4L41.4,127.8L43.8,124.8L44.8,128.9L47.1,127.7L47.7,131.1L48.6,131.1L48.0,127.7L49.6,125.2L55.8,126.5L55.9,131.5L59.4,134.4L57.1,136.6L59.0,139.0L57.0,142.0L60.1,145.5L58.7,150.1L60.1,152.1L53.9,154.0L52.6,156.8L55.8,162.4L61.9,164.4L63.7,162.9L64.7,165.5L64.3,168.6L59.4,170.0L59.0,173.7L54.2,172.9L53.0,171.6L55.5,170.7L52.6,171.6L52.1,169.4L52.2,172.1L48.5,172.2L45.2,166.5L43.7,166.9L44.1,169.1L39.9,168.6L38.4,165.4L38.8,165.5L39.3,165.2L39.5,164.6L39.7,164.7L39.8,164.6L40.0,164.8L40.4,164.9L40.8,165.1L40.9,165.1L40.5,164.1L39.5,164.6L40.0,163.2L39.2,162.5L39.4,164.9L38.4,165.4L38.2,166.9L37.2,166.4L39.4,168.6L36.5,168.1L37.2,171.6L30.5,172.0L29.8,165.4L24.6,160.8ZM13.6,159.6L13.4,159.7L12.9,159.6L13.6,159.6ZM13.9,143.7L13.1,144.3L13.7,143.6L13.9,143.7ZM10.3,142.9L10.7,142.7L10.8,142.7L10.3,142.9ZM11.8,142.7L12.1,142.8L11.5,142.7L11.8,142.7ZM9.6,141.8L9.9,141.4L10.0,141.7L9.6,141.8ZM10.1,141.5L10.3,141.3L10.3,141.3L10.1,141.5ZM8.9,140.5L9.1,140.6L8.9,140.6L8.9,140.5ZM7.9,140.1L8.0,139.8L8.0,139.9L7.9,140.1ZM3.5,138.9L5.9,137.2L7.2,138.2L3.5,138.9ZM5.1,137.5L5.1,137.2L5.3,137.4L5.1,137.5ZM16.2,135.0L16.3,134.8L16.3,134.9L16.2,135.0ZM23.3,130.8L23.4,130.9L23.4,131.0L23.3,130.8ZM28.0,150.3L28.1,150.2L28.1,150.3L28.0,150.3ZM37.1,169.6L36.9,169.5L36.9,169.4L37.1,169.6ZM33.5,147.4L33.6,147.2L33.6,147.3L33.5,147.4ZM43.1,175.7L43.4,175.6L43.3,175.7L43.1,175.7ZM40.9,125.9L41.1,125.9L41.2,126.0L40.9,125.9ZM42.5,123.5L43.7,124.2L41.9,123.9L42.5,123.5ZM43.4,176.8L43.4,176.4L43.6,176.6L43.4,176.8ZM44.9,176.2L44.8,175.9L45.0,175.9L44.9,176.2ZM46.1,127.0L45.8,126.6L45.9,126.5L46.1,127.0Z"},{"code":"2A","d":"M489.2,486.6L494.1,481.7L485.1,479.0L489.0,475.4L488.3,473.7L490.1,471.2L488.2,469.2L483.4,471.1L482.8,467.6L488.2,463.3L486.6,460.2L481.7,458.4L482.8,457.4L480.9,453.9L486.3,452.3L483.1,450.2L483.5,448.1L481.6,449.0L481.3,446.6L492.2,449.1L493.7,453.0L498.6,455.3L502.6,464.6L504.7,464.5L505.1,473.5L511.0,473.1L510.5,483.2L506.8,486.3L509.8,486.6L506.5,489.7L504.7,497.9L500.2,496.5L501.4,494.1L499.4,494.0L499.8,492.2L494.2,491.8L489.2,486.6ZM482.8,472.3L482.9,471.9L483.0,471.9L482.8,472.3ZM481.0,447.3L480.7,447.0L481.0,447.0L481.0,447.3ZM505.9,499.1L505.7,499.3L505.7,499.2L505.9,499.1ZM506.0,497.6L506.3,498.2L505.7,497.9L506.0,497.6ZM509.6,488.5L509.6,488.8L509.5,488.7L509.6,488.5ZM510.0,488.2L509.9,488.1L510.0,488.1L510.0,488.2ZM510.7,482.5L510.6,482.7L510.6,482.6L510.7,482.5Z"},{"code":"2B","d":"M498.6,455.6L493.7,453.0L492.2,449.1L482.1,446.5L485.1,444.5L487.4,436.2L489.4,437.7L490.2,435.2L497.4,433.4L501.3,428.8L504.7,428.6L507.5,431.5L509.0,428.5L507.8,423.6L509.6,418.9L508.9,415.5L511.9,414.7L514.2,424.9L512.6,431.9L515.6,438.2L516.1,460.6L511.5,468.1L511.0,473.0L506.4,474.0L504.9,473.2L504.7,464.5L501.6,463.2L498.6,455.6ZM494.5,433.2L494.8,433.2L494.8,433.3L494.5,433.2Z"},{"code":"30","d":"M319.6,370.2L316.6,371.2L316.4,367.7L313.1,365.9L308.8,369.4L308.6,372.1L305.3,369.7L302.7,371.4L302.9,369.5L299.8,367.9L303.3,363.3L296.8,359.7L300.6,355.8L306.6,358.9L309.7,358.3L311.0,355.0L315.4,358.0L321.6,356.2L320.3,354.6L321.6,351.3L319.8,349.0L320.8,347.6L318.5,344.8L322.4,341.2L324.9,343.9L324.3,348.4L326.9,347.4L331.5,351.1L333.9,347.3L336.2,346.9L337.7,350.1L338.3,347.3L340.2,347.0L344.7,350.0L347.7,355.0L347.7,360.4L352.0,364.6L344.9,371.2L344.4,380.4L339.5,379.7L337.4,383.6L338.6,385.2L333.4,387.0L330.5,391.8L326.7,390.2L326.4,389.4L326.8,388.8L327.0,388.9L326.9,389.0L326.9,389.1L327.0,389.2L327.2,389.2L327.4,388.9L327.3,388.2L325.1,385.3L327.7,385.5L329.3,382.6L327.5,377.8L321.1,374.4L321.8,372.4L319.6,370.2ZM327.1,389.2L327.0,389.0L327.1,389.0L327.1,389.2Z"},{"code":"31","d":"M200.2,430.8L199.6,421.3L202.5,422.2L205.5,417.2L204.1,413.4L201.3,414.9L202.6,411.4L198.3,408.5L202.9,404.0L205.1,400.2L204.2,399.2L208.5,396.4L209.0,393.8L217.6,396.6L219.4,391.9L218.4,391.2L220.3,389.6L219.6,387.7L224.8,386.3L216.3,375.1L223.1,373.5L225.2,376.3L230.4,373.7L228.1,372.3L230.5,370.1L233.5,371.0L237.2,368.6L238.4,373.9L242.5,378.8L241.0,380.0L243.0,380.3L242.0,383.6L247.1,385.9L249.8,389.7L254.3,389.7L254.0,393.8L249.4,395.2L247.7,392.7L246.2,397.9L243.0,397.9L240.3,403.1L235.1,400.3L235.5,403.9L233.5,404.4L229.4,399.2L228.0,401.6L230.9,404.3L225.3,406.9L228.4,409.0L225.6,410.8L222.1,407.2L217.8,409.4L217.3,413.6L218.6,414.7L211.7,419.5L212.9,424.0L205.9,423.3L206.5,430.8L200.2,430.8Z"},{"code":"32","d":"M187.0,389.1L181.4,384.1L178.0,385.8L173.1,383.8L176.1,377.8L175.0,374.2L176.4,371.2L174.9,369.0L179.6,368.1L181.6,365.3L184.9,369.7L184.9,366.4L187.3,364.4L193.5,364.9L203.6,360.4L206.0,363.2L209.1,361.1L209.6,363.0L211.5,361.6L213.1,362.5L209.5,368.0L214.4,369.5L214.2,375.3L216.0,375.0L224.9,385.9L219.6,387.7L220.3,389.6L218.4,391.2L219.4,391.9L217.6,396.6L209.0,393.8L208.5,396.4L204.1,399.4L194.5,397.8L193.3,395.5L189.2,396.3L187.0,389.1Z"},{"code":"33","d":"M148.7,340.0L145.0,337.5L139.2,340.8L141.2,331.0L148.0,331.9L142.4,325.2L138.9,332.1L142.6,290.0L144.8,285.1L147.1,284.6L156.6,297.5L162.4,296.4L163.1,298.8L168.0,299.6L169.5,306.5L171.1,305.3L177.6,309.3L184.5,307.9L185.5,310.2L183.0,316.4L184.1,318.0L181.7,321.3L185.4,323.0L189.6,322.8L191.2,320.2L193.9,321.6L192.1,322.6L193.2,326.1L186.4,328.9L189.3,330.9L185.3,336.7L182.9,336.5L182.4,343.2L183.7,345.3L180.2,346.5L181.8,350.7L179.2,352.7L176.2,350.7L175.1,354.0L169.3,353.8L169.5,350.0L160.5,344.2L160.6,341.7L147.0,343.0L148.7,340.0ZM140.1,334.1L139.4,335.6L139.0,335.7L139.8,334.4L140.1,334.1ZM147.5,331.4L146.9,331.5L147.1,330.9L147.5,331.4ZM141.9,328.7L141.7,329.3L141.4,329.0L141.9,328.7Z"},{"code":"34","d":"M279.3,402.2L276.7,398.8L274.2,400.8L271.5,397.6L273.5,394.4L272.4,393.7L276.0,391.3L274.2,386.4L275.2,381.7L279.0,384.0L287.1,379.2L289.7,380.0L289.7,372.9L295.0,373.9L297.0,369.7L302.2,368.8L302.7,371.4L305.3,369.7L307.8,372.4L311.5,366.8L315.1,366.2L316.5,368.3L315.7,370.6L319.6,370.2L321.8,372.4L321.1,374.4L327.5,377.8L329.3,382.0L327.7,385.5L325.5,385.2L325.1,385.3L326.0,387.0L318.7,389.3L305.6,401.3L305.5,400.8L301.3,400.7L296.0,404.4L283.6,398.4L283.0,395.7L283.0,398.5L279.3,402.2ZM305.2,401.0L305.2,401.2L305.0,401.0L305.2,401.0Z"},{"code":"35","d":"M109.8,179.7L108.5,175.8L111.1,174.8L108.6,173.4L111.8,170.1L111.2,168.3L109.3,169.3L110.4,165.8L108.1,162.5L103.1,162.1L107.2,157.8L104.2,158.5L103.1,154.9L104.9,154.4L106.7,149.0L114.4,147.0L114.3,144.3L115.6,144.1L114.8,139.4L116.2,135.5L112.0,129.5L113.4,127.1L118.6,125.7L117.6,128.9L119.8,130.9L128.1,129.9L130.9,136.9L133.3,138.3L139.2,134.1L145.6,135.9L146.4,145.1L144.4,148.4L147.4,161.6L142.5,163.5L139.4,173.0L131.3,170.0L131.6,171.6L126.3,173.7L125.1,176.4L114.0,177.2L109.8,179.7ZM113.3,132.2L111.6,134.2L107.8,129.7L111.4,129.3L113.3,132.2ZM110.7,127.3L110.7,127.3L110.5,127.4L110.7,127.3Z"},{"code":"36","d":"M229.8,242.7L224.2,244.0L225.2,241.1L223.1,240.3L222.9,237.4L214.1,231.2L215.3,227.8L213.2,225.1L218.2,224.7L217.2,222.3L220.5,211.6L226.6,211.3L230.6,206.1L229.6,202.5L236.3,201.3L236.1,199.4L238.5,198.4L247.1,201.2L245.5,206.2L254.6,207.1L253.7,210.0L256.5,212.5L255.2,215.7L258.1,216.9L254.3,220.7L256.8,223.5L255.0,225.0L255.7,227.0L259.3,230.5L258.2,234.8L259.8,238.5L258.0,239.9L258.6,241.6L245.3,240.0L243.2,243.3L236.1,241.4L232.3,245.5L229.8,242.7Z"},{"code":"37","d":"M193.8,215.5L193.6,209.7L189.0,209.3L189.3,206.6L185.7,206.4L184.8,204.2L185.6,198.0L189.3,193.1L188.3,192.2L190.8,185.7L189.7,185.0L191.0,181.4L196.1,183.6L196.3,179.8L198.6,181.0L204.9,176.4L213.2,177.4L212.9,182.0L216.6,180.5L220.5,183.4L219.4,185.4L222.5,189.6L220.8,190.6L222.1,192.5L221.3,196.6L226.3,197.8L230.6,206.1L226.6,211.3L219.8,212.6L217.2,222.3L218.2,224.7L216.2,225.7L212.3,224.3L207.5,217.2L207.1,213.7L204.5,212.0L202.7,212.0L203.8,214.6L198.2,216.0L193.8,215.5Z"},{"code":"38","d":"M357.5,296.5L353.2,298.7L349.2,297.5L348.9,290.8L352.9,286.8L349.6,284.0L358.7,282.7L363.0,277.9L359.5,273.6L365.3,274.7L369.7,269.0L377.5,278.7L376.4,278.5L383.3,291.6L389.1,294.0L389.3,289.6L391.4,288.8L398.5,293.8L398.8,297.6L396.9,299.3L397.3,305.9L401.6,306.7L399.4,313.1L403.4,313.6L404.7,321.1L396.9,320.6L390.9,323.3L390.6,326.0L386.3,326.0L384.8,329.0L380.0,327.8L373.4,323.9L374.4,309.7L370.9,312.0L362.2,310.1L364.4,302.6L361.7,301.3L362.2,298.7L360.0,299.5L357.5,296.5Z"},{"code":"39","d":"M372.0,245.6L371.5,247.4L370.5,243.7L367.8,242.2L368.7,239.6L371.9,239.1L369.8,234.6L372.8,231.0L368.8,221.8L373.6,220.5L371.3,217.8L368.9,218.1L368.2,215.5L366.5,216.1L366.2,213.5L368.5,211.7L367.3,210.0L372.7,205.2L374.4,197.7L381.2,198.5L386.3,205.2L383.4,211.2L389.6,211.6L393.1,219.9L399.4,223.9L394.7,228.1L396.0,230.1L394.0,232.3L397.8,235.4L387.7,249.6L382.7,249.9L379.8,245.6L373.9,249.7L374.0,247.1L372.0,245.6ZM372.8,220.0L373.0,220.2L372.8,220.2L372.8,220.0Z"},{"code":"40","d":"M143.5,389.0L141.4,387.4L135.1,390.1L129.8,388.2L132.5,382.4L137.2,360.1L139.2,340.8L145.0,337.5L148.4,338.7L147.0,343.0L160.5,341.7L160.5,344.2L169.5,350.0L169.3,353.8L175.1,354.0L176.2,350.7L178.4,356.7L187.7,358.2L185.0,363.2L184.9,369.7L181.6,365.3L174.5,369.6L176.4,371.2L175.0,374.2L176.1,377.8L173.1,382.6L174.3,385.6L167.2,387.3L167.2,385.0L161.5,387.9L156.1,385.8L142.1,390.2L143.5,389.0Z"},{"code":"41","d":"M212.9,181.6L213.2,177.4L203.2,176.2L207.5,173.5L209.9,169.8L209.4,166.8L211.2,167.3L212.5,164.6L212.3,160.2L210.6,159.2L212.5,157.2L211.3,156.7L219.1,155.0L217.5,157.0L221.7,157.6L224.7,163.3L237.5,162.2L236.0,165.1L238.4,167.8L236.2,170.7L237.7,172.0L236.9,173.4L238.1,175.5L239.7,173.8L242.7,175.2L245.3,180.1L247.8,177.3L251.4,179.0L259.8,178.0L261.1,180.8L257.0,184.0L259.5,184.6L261.4,190.0L260.7,191.7L256.7,191.0L257.5,198.0L250.6,197.7L248.2,202.0L239.2,198.3L236.1,199.4L236.3,201.3L233.8,200.2L229.2,202.9L226.3,197.8L221.3,196.6L222.1,192.5L220.8,190.6L222.5,189.6L219.4,185.4L220.5,183.4L216.6,180.5L212.9,181.6Z"},{"code":"42","d":"M320.7,294.7L319.2,296.8L318.6,293.7L322.0,289.1L320.9,285.6L316.3,281.7L311.7,273.6L313.9,268.9L312.1,264.6L316.6,263.1L314.4,251.0L319.1,249.1L318.7,252.2L322.1,254.5L329.7,253.2L332.1,255.2L336.7,251.9L337.6,255.1L333.7,256.5L331.2,260.5L333.4,262.8L331.0,263.2L336.3,269.9L334.6,274.8L336.6,276.1L335.3,279.7L338.9,284.1L346.3,285.1L345.2,288.9L348.3,289.1L348.9,295.1L340.3,302.1L334.7,299.9L335.3,296.7L334.0,295.1L328.7,293.9L323.1,297.1L320.7,294.7Z"},{"code":"43","d":"M301.5,315.9L298.1,312.2L297.4,308.5L299.1,309.0L300.2,308.5L297.6,307.7L295.4,299.8L290.5,299.1L291.2,295.8L305.1,292.1L309.2,296.7L311.3,294.3L314.7,296.1L315.6,293.9L319.2,296.9L321.7,294.7L323.2,297.1L330.4,294.0L334.6,295.4L334.7,299.9L339.6,302.4L338.4,307.7L335.5,306.5L336.4,308.5L334.6,310.3L335.8,311.7L333.0,312.5L333.5,315.2L330.2,315.7L328.0,320.2L320.6,322.7L318.7,326.4L316.7,326.5L313.5,321.9L310.7,322.4L309.6,319.8L308.1,322.6L304.4,323.5L301.5,315.9Z"},{"code":"44","d":"M111.7,208.5L104.5,205.6L107.2,204.0L106.6,198.1L102.7,200.5L97.4,199.1L94.0,197.6L96.8,197.5L93.6,193.4L98.0,191.4L98.1,188.3L102.0,189.0L102.7,186.2L107.4,187.6L111.8,178.4L125.1,176.4L126.3,173.7L131.6,171.6L131.3,170.0L139.4,173.0L139.1,175.3L141.2,175.8L143.2,181.0L147.8,182.6L145.9,184.2L146.5,186.7L149.4,188.0L148.9,193.5L135.6,197.0L141.7,200.2L142.3,203.4L139.3,207.4L143.9,210.3L138.6,208.1L137.5,210.6L134.8,210.8L135.3,214.6L132.1,216.1L130.4,210.4L128.6,211.6L130.5,218.3L128.9,219.5L116.9,214.5L111.7,208.5ZM91.3,191.6L91.5,191.4L91.6,191.5L91.3,191.6Z"},{"code":"45","d":"M259.8,178.0L247.8,177.3L245.5,180.1L242.7,175.2L239.7,173.8L238.1,175.5L236.2,170.7L238.4,167.8L236.0,165.1L237.6,162.7L235.7,160.3L248.0,157.4L249.7,153.2L251.7,153.0L252.5,147.1L258.4,146.6L259.8,144.2L261.3,146.6L266.8,145.4L270.9,151.5L268.2,155.4L286.0,153.3L291.9,160.1L292.0,163.3L287.9,166.5L288.4,172.5L282.4,174.0L286.8,183.5L282.7,184.3L281.5,187.2L278.2,185.1L278.0,187.3L275.6,187.7L272.4,183.4L261.0,180.9L259.8,178.0Z"},{"code":"46","d":"M225.3,350.8L220.7,346.7L222.6,344.6L220.0,345.3L217.2,336.9L221.4,335.5L222.9,330.5L228.8,326.9L228.2,324.1L233.2,319.9L232.1,313.4L239.8,312.1L245.7,317.8L249.5,314.9L255.0,315.1L255.6,319.5L258.6,323.4L257.2,329.1L260.1,333.8L247.1,340.1L249.5,346.7L239.9,350.9L237.8,349.2L238.3,351.9L236.7,352.9L234.3,349.9L230.3,354.2L227.6,352.5L228.4,349.6L225.3,350.8Z"},{"code":"47","d":"M185.0,363.8L187.7,358.2L178.4,356.7L178.0,353.0L181.8,350.7L180.2,346.5L183.7,345.3L182.4,343.2L182.9,336.5L185.3,336.7L189.2,331.2L186.5,329.7L187.8,327.1L193.3,325.8L195.2,331.3L197.5,331.8L210.7,328.9L212.7,330.6L212.0,334.0L217.1,331.8L220.5,334.5L217.2,336.9L219.9,345.9L213.9,345.9L213.2,348.8L216.1,350.5L214.5,354.8L212.7,355.0L214.1,357.5L210.4,357.1L210.8,358.9L206.1,363.2L203.6,360.4L193.5,364.9L190.1,363.4L188.4,365.9L185.0,363.8Z"},{"code":"48","d":"M295.0,354.6L295.6,352.8L291.8,351.2L292.6,342.4L290.0,339.0L290.5,336.1L287.0,331.8L291.2,319.5L294.3,320.7L296.3,316.8L300.6,315.0L304.4,323.5L308.1,322.6L309.6,319.8L318.2,327.0L318.8,333.4L322.4,341.2L318.5,344.8L320.8,347.6L319.8,349.0L321.6,351.3L320.3,354.6L321.6,356.2L315.4,358.0L311.0,355.0L309.7,358.3L306.6,358.9L302.9,357.9L300.3,354.3L295.0,354.6Z"},{"code":"49","d":"M162.1,212.5L144.1,211.6L142.8,210.9L144.0,209.2L139.3,207.4L142.3,203.4L141.7,200.2L135.6,197.0L149.9,192.8L149.2,187.5L146.5,186.7L145.9,184.2L147.8,182.6L142.5,180.1L141.2,175.8L139.1,175.3L139.5,171.4L160.1,175.2L168.4,172.8L170.3,176.2L176.8,176.1L175.2,177.4L176.2,179.5L182.7,179.5L188.0,182.9L191.0,181.7L188.3,192.2L189.3,193.1L181.7,208.0L178.4,209.6L176.4,206.9L166.1,209.7L165.7,208.2L162.1,212.5Z"},{"code":"50","d":"M128.1,124.0L126.6,119.4L128.6,114.5L128.4,115.4L128.9,116.4L128.6,109.6L130.4,110.0L128.5,109.0L127.6,110.9L127.2,109.4L126.6,99.9L128.2,99.8L126.6,99.1L126.0,100.2L124.0,94.2L119.8,92.1L117.1,84.3L118.5,79.3L115.0,76.8L115.2,74.2L126.5,78.3L131.5,75.7L138.7,75.7L140.0,80.1L137.3,83.7L142.3,91.0L139.7,94.5L143.2,92.8L143.3,97.2L145.4,99.2L148.9,101.2L149.6,100.8L149.9,100.1L150.4,99.9L150.4,99.4L150.8,99.3L151.9,100.8L149.5,102.8L152.0,104.5L151.0,105.2L150.6,105.8L152.2,105.1L152.9,109.4L142.4,119.7L146.0,122.5L154.2,122.6L153.2,124.6L157.3,126.9L155.9,128.3L157.1,130.1L152.6,136.4L139.2,134.1L133.3,138.3L130.9,136.9L128.1,129.9L135.8,129.7L134.0,128.3L134.9,126.9L134.9,126.8L134.9,126.8L134.8,126.8L134.8,126.7L135.0,126.6L134.8,126.7L134.5,127.4L132.4,128.5L130.5,126.9L128.1,124.0ZM119.0,117.6L118.7,117.2L119.2,117.5L119.0,117.6ZM139.3,81.2L139.6,81.0L139.7,81.1L139.3,81.2Z"},{"code":"51","d":"M310.8,134.5L306.2,128.9L303.4,129.5L304.0,124.3L301.4,123.2L303.0,121.8L301.7,120.6L304.6,120.4L304.4,117.8L311.3,110.1L308.0,109.0L309.9,107.1L309.3,103.4L313.7,103.0L310.4,100.1L310.2,95.0L317.4,93.5L316.3,90.6L322.9,92.8L324.2,90.4L329.2,90.6L338.1,97.2L342.6,96.0L344.6,99.2L352.7,99.5L354.6,97.5L357.2,100.3L355.3,101.6L357.6,107.9L356.2,109.9L358.7,109.8L357.2,111.8L358.8,112.3L354.3,116.1L355.2,118.9L353.5,121.1L357.9,125.7L349.8,127.7L352.4,130.5L349.1,131.6L350.4,134.8L337.2,133.6L333.5,130.4L333.8,126.2L331.0,125.3L322.5,128.0L317.4,132.4L316.6,135.5L310.8,134.5Z"},{"code":"52","d":"M356.3,177.6L354.5,173.0L357.2,170.8L355.8,168.4L354.0,165.7L351.6,166.4L352.4,164.1L345.4,157.7L351.6,156.3L352.2,154.4L351.8,144.3L344.4,138.0L346.0,134.4L350.4,134.8L349.1,131.6L352.4,130.5L349.4,128.6L350.8,127.2L357.5,127.1L357.4,130.5L359.4,129.6L371.3,137.7L373.8,140.3L371.1,141.8L372.8,142.4L372.3,144.9L375.6,144.0L382.9,151.6L379.3,157.4L384.5,160.0L384.9,164.1L386.9,162.9L388.4,165.7L386.3,169.2L381.5,170.8L381.5,177.7L372.1,178.0L369.8,182.4L366.2,183.1L366.4,180.8L363.6,177.9L361.8,179.6L358.4,176.4L356.3,177.6Z"},{"code":"53","d":"M147.5,173.5L139.7,171.3L142.5,163.5L147.4,161.6L144.4,148.4L146.4,145.1L145.9,135.5L153.3,136.4L156.4,139.6L165.1,135.9L170.6,137.2L173.4,136.0L174.4,132.9L177.9,134.9L177.8,138.5L181.1,138.7L181.0,142.3L177.4,144.4L177.8,151.3L174.2,153.7L174.8,158.7L171.0,159.5L173.3,163.8L168.5,165.9L170.0,168.8L167.3,170.2L169.4,171.5L169.7,173.7L164.8,172.5L160.1,175.2L149.7,172.0L147.5,173.5Z"},{"code":"54","d":"M384.9,137.2L382.3,131.8L385.4,130.0L383.9,130.2L384.1,126.1L382.3,123.9L384.5,121.1L385.0,116.7L383.5,115.3L387.0,113.4L385.3,111.7L387.2,108.8L385.6,107.9L386.1,105.5L383.5,104.7L384.1,101.0L382.6,100.9L382.6,97.6L384.2,95.6L379.5,88.8L374.2,91.6L373.0,90.5L375.1,89.6L373.5,88.0L374.3,85.3L384.3,82.4L390.2,86.9L389.2,90.3L392.5,95.3L393.4,99.2L391.5,101.1L393.4,102.6L389.7,106.3L393.4,111.8L403.2,115.0L402.2,118.7L404.8,122.2L411.9,123.4L415.6,127.9L427.5,130.7L431.5,135.6L420.7,141.7L414.8,140.0L414.0,137.7L412.5,140.6L405.9,141.9L402.6,139.7L397.4,141.0L396.4,143.7L395.3,142.3L391.6,144.0L389.0,141.4L389.9,139.7L387.2,140.9L389.0,136.6L384.9,137.2ZM373.8,90.1L373.2,90.1L373.8,89.7L373.8,90.1ZM372.8,85.4L373.3,86.6L372.3,86.3L372.8,85.4Z"},{"code":"55","d":"M374.9,140.9L357.2,130.2L357.7,124.1L353.5,121.1L355.2,118.9L354.3,116.1L358.8,112.3L357.2,111.8L358.7,109.8L356.2,109.9L357.6,107.9L355.3,101.6L357.2,100.3L355.7,99.0L359.2,97.1L358.3,93.9L360.9,91.8L361.2,87.8L359.5,85.6L361.3,81.1L367.0,83.5L371.3,79.8L375.1,89.6L373.0,90.6L379.5,88.8L384.2,95.6L382.6,97.6L382.6,100.9L384.1,101.0L383.5,104.7L386.1,105.5L385.6,107.9L387.2,108.8L385.3,111.7L387.0,113.4L383.5,115.3L385.0,116.7L384.5,121.1L382.3,123.9L384.1,126.1L383.9,130.2L385.4,130.0L382.3,131.8L384.5,134.3L384.1,136.5L374.9,140.9Z"},{"code":"56","d":"M60.2,179.5L63.3,179.9L63.6,180.7L60.2,179.5ZM73.0,177.4L70.7,177.2L70.8,179.7L65.7,177.6L68.5,177.4L68.3,176.6L65.5,176.4L68.2,173.4L68.4,173.0L68.1,172.1L64.7,176.8L61.3,176.1L59.4,170.0L64.3,168.6L64.5,163.9L55.8,162.4L52.6,156.8L53.3,154.4L62.7,152.2L63.6,154.3L70.8,154.5L75.4,151.0L78.2,153.5L85.1,154.3L86.1,157.3L90.1,155.1L89.6,158.5L90.2,160.0L94.0,157.8L94.5,153.7L98.5,152.9L100.6,156.1L103.2,154.9L104.2,158.5L107.1,157.7L103.1,162.1L108.1,162.5L110.4,165.8L109.3,169.3L111.2,168.3L111.8,170.1L108.6,173.4L111.1,174.8L108.5,175.8L109.7,185.3L107.4,187.6L102.7,186.2L100.8,189.3L96.4,190.0L95.7,187.3L98.3,187.8L99.8,187.0L94.4,185.6L83.9,187.3L81.2,184.2L87.5,184.9L88.1,182.0L85.9,180.8L87.4,181.2L87.1,180.3L83.1,180.8L81.0,182.8L79.0,179.1L80.7,184.3L73.7,182.1L75.1,188.5L73.7,188.4L73.3,183.0L70.9,179.7L73.0,177.4ZM67.2,176.8L67.3,176.6L67.3,176.8L67.2,176.8ZM69.1,193.6L76.2,196.7L75.0,198.3L70.5,197.5L69.1,193.6ZM83.0,194.7L82.4,195.5L82.0,194.8L83.0,194.7ZM78.4,192.4L80.3,192.5L80.0,193.3L78.4,192.4ZM85.0,183.9L85.0,183.7L85.1,183.8L85.0,183.9ZM85.6,183.5L85.4,183.1L85.7,183.2L85.6,183.5ZM81.8,183.4L81.8,183.2L81.9,183.3L81.8,183.4ZM82.1,183.0L82.1,183.1L82.0,183.1L82.1,183.0ZM80.7,183.1L80.6,182.9L80.8,183.0L80.7,183.1ZM83.2,182.5L84.3,182.4L83.1,183.9L83.2,182.5ZM84.7,183.0L85.5,181.7L86.0,182.4L84.7,183.0ZM83.6,181.5L83.4,181.3L83.6,181.4L83.6,181.5ZM87.7,183.3L87.8,183.0L87.9,183.1L87.7,183.3ZM86.8,181.8L86.2,181.4L86.8,181.7L86.8,181.8Z"},{"code":"57","d":"M397.5,114.2L389.7,106.3L392.5,105.2L391.6,103.7L393.4,102.6L391.5,101.1L393.4,98.3L390.3,94.0L391.5,93.5L389.2,90.3L390.2,86.9L388.6,85.8L393.2,88.3L398.4,85.1L407.2,86.8L411.6,89.5L413.3,92.4L412.0,93.3L418.1,102.7L421.4,103.3L421.5,100.2L425.0,99.7L428.4,101.3L429.0,105.3L430.7,103.1L437.4,105.2L442.7,101.7L449.5,108.5L446.6,114.2L438.6,113.9L431.6,110.7L430.7,107.0L428.3,113.2L425.3,114.3L425.6,116.4L430.5,118.0L429.0,118.9L429.9,121.9L433.7,118.6L438.1,122.8L435.6,126.6L437.8,128.2L436.5,131.7L433.0,134.9L429.2,134.4L427.8,130.9L424.7,129.5L415.6,127.9L411.9,123.4L404.8,122.2L402.2,118.7L403.2,115.0L397.5,114.2Z"},{"code":"58","d":"M289.4,224.7L290.2,210.9L288.3,208.9L287.0,199.2L283.3,196.1L285.2,190.1L282.3,185.1L282.7,184.3L291.1,182.6L293.4,186.1L299.7,188.6L301.2,186.6L304.6,187.4L305.0,183.9L308.1,189.3L312.9,192.2L316.1,193.2L317.9,190.4L318.0,193.8L320.7,192.4L322.6,196.6L327.4,194.3L326.9,199.8L330.6,202.3L329.4,204.9L324.3,206.7L324.7,211.2L322.4,213.1L323.9,213.1L324.1,217.5L326.0,219.2L324.0,220.8L324.4,223.6L315.4,227.5L313.5,225.0L308.3,224.4L308.4,226.4L304.4,230.1L302.8,227.0L294.7,228.7L289.4,224.7Z"},{"code":"59","d":"M267.2,26.5L264.5,22.9L267.1,21.4L260.1,19.2L255.8,9.4L271.7,5.1L274.8,12.3L273.3,13.7L274.9,19.1L277.8,19.0L280.4,23.5L284.3,25.2L285.9,22.2L292.8,20.2L296.7,24.7L297.7,33.6L308.8,35.1L312.4,44.9L313.7,42.5L323.3,42.1L327.3,47.3L329.9,46.6L326.9,53.4L329.5,53.6L330.5,56.8L325.5,61.9L321.8,60.6L321.9,58.0L318.5,59.8L312.6,56.8L309.0,59.0L306.5,57.5L304.7,59.3L291.9,59.1L290.5,57.5L292.3,53.2L291.1,52.1L294.1,48.5L288.0,46.7L290.5,44.5L286.9,39.8L289.9,37.0L288.2,37.9L288.6,35.8L283.8,34.9L283.7,33.0L280.6,33.5L280.2,30.7L283.0,28.3L281.0,26.4L278.7,29.6L267.2,26.5ZM287.7,52.7L290.9,52.0L287.6,54.3L287.7,52.7Z"},{"code":"60","d":"M255.5,100.3L243.6,101.8L242.2,99.1L245.8,97.2L242.7,90.4L245.4,85.5L242.8,85.4L243.9,83.7L241.9,81.6L244.1,76.5L241.8,75.7L244.0,72.3L247.4,75.4L263.7,76.0L275.3,82.0L276.7,79.3L280.1,80.0L280.5,77.5L283.7,77.0L283.5,74.8L286.0,77.2L287.2,75.1L292.0,75.7L290.9,79.4L292.4,81.8L290.9,84.9L293.4,88.6L290.8,89.1L289.8,93.7L286.4,94.7L288.9,96.5L289.0,99.2L286.2,99.4L286.6,101.5L288.9,102.4L288.2,100.0L292.8,102.8L289.9,106.7L277.1,107.7L255.5,100.3ZM287.5,99.6L287.3,100.3L287.0,100.0L287.5,99.6ZM289.2,99.4L289.1,99.5L289.1,99.4L289.2,99.4Z"},{"code":"61","d":"M167.3,135.6L156.2,139.6L152.9,136.3L155.9,133.1L157.3,126.9L153.2,123.9L158.7,118.7L167.9,117.4L170.8,120.0L172.2,118.2L178.4,120.3L185.7,114.1L196.1,112.4L197.6,116.7L203.7,116.6L205.1,118.4L204.1,119.5L209.4,122.8L208.3,125.9L216.7,135.1L215.6,137.6L217.0,139.3L209.7,145.4L211.9,151.0L209.3,152.6L206.8,148.8L201.7,149.0L200.0,146.0L196.7,145.4L196.3,140.1L193.4,137.3L181.1,142.6L181.1,138.7L177.8,138.5L177.9,134.9L174.4,132.9L173.4,136.0L170.6,137.2L167.3,135.6Z"},{"code":"62","d":"M240.4,42.9L237.2,40.0L238.2,33.0L238.6,33.5L240.3,34.5L237.9,31.2L238.1,16.2L247.6,10.5L255.9,9.0L260.1,19.2L267.1,21.4L264.5,22.8L265.7,26.2L278.7,29.6L280.3,28.2L279.6,26.6L282.0,27.0L283.0,28.3L280.2,30.7L280.6,33.5L283.7,33.0L283.6,34.8L286.4,34.3L288.7,35.9L288.2,37.9L290.4,37.8L286.9,39.8L290.5,44.5L288.0,46.7L294.2,48.7L291.1,52.1L292.3,53.2L290.6,57.9L282.8,59.3L282.5,56.3L279.0,58.3L279.9,54.7L278.2,53.9L277.3,56.2L272.1,53.1L267.7,55.8L265.8,54.7L270.0,50.4L268.4,48.6L257.9,50.6L250.8,45.7L250.8,43.5L240.4,42.9Z"},{"code":"63","d":"M277.5,294.3L274.4,290.0L270.4,289.5L270.7,285.8L268.8,283.5L270.9,281.3L271.0,277.7L266.3,271.8L274.0,264.5L272.4,255.9L275.3,256.9L278.3,251.7L280.9,253.2L282.7,250.1L285.7,250.8L284.5,254.0L288.1,257.8L299.2,260.9L302.2,259.3L303.8,262.7L308.3,261.9L313.9,268.6L311.8,273.7L322.0,288.7L318.7,295.8L315.6,293.9L314.7,296.1L311.3,294.3L309.2,296.7L305.1,292.1L298.0,292.5L288.2,299.2L283.5,294.3L277.5,294.3Z"},{"code":"64","d":"M132.0,411.8L134.7,405.6L134.5,402.1L129.3,400.2L126.8,402.4L126.2,399.7L122.5,400.2L120.4,396.4L124.7,395.5L131.3,387.8L135.1,390.1L141.9,387.5L142.9,390.5L156.1,385.8L161.5,387.9L167.2,385.0L167.2,387.3L176.7,384.9L181.3,388.5L182.3,391.2L180.6,391.7L180.6,394.4L182.8,392.6L183.9,397.6L181.4,399.7L182.3,401.4L180.5,406.2L176.1,409.3L176.6,412.5L172.9,414.9L172.1,422.5L169.5,425.3L165.3,423.9L163.1,426.3L157.4,420.4L156.7,416.8L149.9,417.5L143.1,414.8L137.2,411.7L138.6,409.2L136.4,409.7L135.7,413.7L132.0,411.8Z"},{"code":"65","d":"M182.3,431.1L172.1,423.2L171.5,419.4L173.1,418.5L173.8,413.2L176.6,412.5L176.1,409.3L180.5,406.2L182.3,401.4L181.4,399.7L183.9,397.6L182.8,392.6L181.4,394.4L180.6,394.4L180.6,391.7L182.3,391.2L179.6,387.6L180.3,384.4L187.0,389.1L189.2,396.3L193.3,395.5L194.5,397.8L205.1,399.9L198.3,408.5L202.6,411.4L201.3,414.9L204.1,413.4L205.5,417.2L202.5,422.2L199.0,422.7L199.7,430.2L195.5,429.1L193.2,431.7L189.2,428.5L182.3,431.1ZM178.7,402.9L179.1,399.5L180.1,401.8L178.7,402.9ZM179.0,399.0L179.2,396.4L179.9,396.3L180.5,399.3L179.0,399.0Z"},{"code":"66","d":"M261.7,443.6L252.2,447.5L250.5,442.9L243.3,440.9L243.4,438.0L251.7,434.6L252.7,432.3L258.8,433.0L263.9,430.0L265.2,428.7L264.4,423.2L278.4,423.5L282.9,419.3L289.1,423.4L289.3,438.5L292.4,439.7L293.8,443.6L283.1,442.2L276.2,445.3L276.1,448.6L269.6,448.6L261.7,443.6Z"},{"code":"67","d":"M447.3,155.6L429.8,143.8L431.3,137.6L430.3,136.1L431.0,136.4L431.8,136.2L429.5,135.1L436.5,131.7L437.8,128.2L435.6,126.6L438.1,122.8L433.7,118.6L429.9,121.9L429.0,118.9L430.5,118.0L425.6,116.4L425.3,114.3L428.3,113.2L429.8,107.2L431.3,107.5L431.6,110.7L438.6,113.9L446.6,114.2L449.4,108.2L454.9,107.6L470.2,112.7L465.1,121.0L456.5,129.2L452.8,141.5L453.2,145.1L447.3,155.6Z"},{"code":"68","d":"M431.7,186.9L427.4,181.9L428.4,175.6L421.6,170.9L424.4,169.3L425.2,161.7L429.9,156.2L429.3,154.4L433.2,146.6L436.8,146.2L447.3,155.6L447.0,159.9L448.9,163.0L445.1,177.0L447.9,182.0L441.3,190.3L435.8,191.1L433.1,189.9L434.2,187.3L431.7,186.9Z"},{"code":"69","d":"M345.0,286.4L335.3,279.7L336.6,276.1L334.6,274.8L336.3,269.9L331.2,263.8L333.4,262.8L331.2,260.5L333.7,256.5L337.6,255.1L336.0,251.9L336.7,248.1L344.1,249.6L346.7,247.7L347.9,254.0L350.5,255.3L348.6,258.5L347.9,265.9L353.2,268.3L354.7,273.0L360.9,272.5L359.7,275.0L363.0,277.9L358.7,282.7L349.6,284.0L352.9,286.8L349.6,290.8L345.4,289.1L346.2,285.0L345.0,286.4Z"},{"code":"70","d":"M379.1,199.6L374.0,196.5L374.8,192.7L370.2,188.8L374.7,184.8L374.1,181.5L370.4,181.0L372.1,178.0L381.5,177.7L381.5,170.8L386.3,169.2L389.9,162.8L390.5,165.0L396.9,160.5L399.5,165.1L405.9,163.7L409.0,167.5L413.4,164.5L421.0,171.1L418.7,174.5L421.0,183.3L419.5,185.2L415.3,183.0L411.7,187.5L404.0,186.7L396.1,194.1L379.1,199.6Z"},{"code":"71","d":"M332.3,255.2L322.1,254.5L318.7,252.2L318.9,248.2L322.7,246.5L322.5,239.7L313.5,235.7L309.3,225.6L313.3,224.9L316.4,227.4L324.5,223.5L324.0,220.8L326.0,219.2L324.1,217.5L323.9,213.1L322.3,213.4L324.7,211.2L324.6,206.2L330.9,204.9L334.8,209.1L341.9,211.4L346.5,217.5L353.7,214.1L359.1,213.3L360.8,215.2L365.1,212.9L368.9,218.1L373.5,219.8L373.5,221.1L368.8,221.8L372.8,230.7L369.8,234.6L371.7,239.3L367.3,240.5L363.3,236.8L359.3,238.5L355.1,237.0L349.7,254.1L347.9,254.0L346.2,247.6L344.1,249.6L336.7,248.1L335.6,253.6L332.3,255.2Z"},{"code":"72","d":"M188.0,182.9L176.0,179.5L176.1,175.6L170.1,176.1L169.4,171.7L167.3,170.2L170.0,168.8L168.5,165.9L173.3,163.8L171.0,159.5L174.8,158.7L174.2,153.7L177.8,151.3L178.1,143.2L185.0,142.4L188.0,138.5L193.4,137.3L196.3,140.1L196.7,145.4L200.0,146.0L201.7,149.0L206.1,148.5L208.9,152.3L214.9,154.6L210.6,158.2L212.5,164.4L211.2,167.3L209.4,166.8L209.7,170.2L203.2,176.2L203.7,178.3L198.6,181.0L196.3,179.8L196.9,183.1L189.6,181.1L188.0,182.9Z"},{"code":"73","d":"M389.1,294.0L383.2,291.6L379.1,282.8L381.4,281.1L381.8,277.8L384.5,276.9L386.4,266.2L387.9,271.5L391.0,272.6L392.1,275.9L398.1,275.4L400.2,279.2L403.8,278.6L408.7,268.9L411.8,268.5L411.5,271.8L415.4,273.3L416.3,276.9L420.2,274.2L421.8,278.8L427.2,281.3L427.2,288.2L433.7,293.3L431.0,297.2L432.0,300.8L429.9,303.1L426.0,303.2L421.9,307.3L419.1,305.7L410.1,308.2L408.1,311.1L397.3,305.9L396.9,299.3L399.1,295.9L396.8,291.7L391.1,288.8L389.3,289.6L389.1,294.0Z"},{"code":"74","d":"M393.8,276.3L387.9,271.5L385.6,263.6L386.0,257.8L397.3,255.7L403.1,250.7L400.6,249.0L402.3,245.0L405.9,245.8L410.2,242.5L420.3,243.1L419.2,245.3L422.5,248.9L420.1,256.0L423.6,256.9L422.7,260.5L424.9,259.7L428.7,267.0L425.2,270.8L420.8,271.4L417.1,277.1L415.3,273.2L411.8,272.2L411.0,270.1L412.3,269.3L410.1,267.7L403.8,278.6L400.2,279.2L398.1,275.4L393.8,276.3Z"},{"code":"75","d":"M260.5,118.4L266.5,116.1L268.9,120.1L260.5,118.4Z"},{"code":"76","d":"M192.3,88.0L185.2,85.1L190.1,74.8L203.2,67.8L221.5,63.5L230.7,57.1L233.5,56.8L241.5,64.5L245.2,72.3L241.8,75.7L244.0,75.8L242.2,78.3L241.9,81.6L243.9,83.7L242.8,85.4L245.4,85.7L242.0,91.0L231.3,87.5L228.6,89.3L227.3,93.4L219.5,95.9L220.0,97.9L212.4,94.5L215.4,93.6L214.9,91.4L210.9,89.3L206.1,90.6L200.5,86.4L192.3,88.0Z"},{"code":"77","d":"M270.6,153.0L270.4,149.6L267.5,148.5L266.4,144.7L271.8,141.3L270.2,139.4L270.1,134.0L274.2,122.9L272.2,116.8L273.8,114.1L271.4,109.8L274.0,106.2L278.3,107.9L280.9,106.0L293.4,105.9L293.4,110.4L304.5,118.5L301.4,123.2L304.0,124.3L303.4,129.5L307.1,130.4L301.7,134.9L302.1,141.9L289.4,143.4L288.1,146.1L289.3,149.0L281.3,155.1L280.4,153.1L277.2,155.4L268.1,155.3L270.6,153.0Z"},{"code":"78","d":"M239.0,128.2L238.7,119.2L235.5,114.7L235.9,112.1L233.9,111.7L233.9,107.7L246.7,107.1L247.8,110.3L249.5,108.5L253.5,111.1L256.9,110.1L259.9,113.5L257.8,119.3L260.6,122.5L253.1,128.2L254.8,130.5L253.3,133.4L250.5,133.2L252.0,135.0L249.4,139.4L245.8,138.1L245.3,133.6L239.0,128.2Z"},{"code":"79","d":"M176.2,260.3L161.3,256.1L156.7,250.6L156.5,247.7L164.1,243.5L160.5,242.9L161.7,240.0L160.4,236.6L161.9,235.3L157.5,224.2L158.5,222.1L151.4,213.8L162.1,212.5L165.7,208.2L166.1,209.7L178.0,207.1L176.7,208.8L179.3,209.1L179.9,213.1L181.7,213.2L181.7,218.7L184.1,219.8L181.2,221.3L183.2,221.8L182.1,224.1L184.2,226.0L180.5,231.2L182.9,230.5L184.4,233.1L181.8,236.5L182.1,242.8L184.1,244.1L183.4,246.5L189.1,246.3L186.7,253.6L190.6,255.1L189.8,258.2L181.5,260.4L181.4,263.6L179.2,264.6L176.2,260.3Z"},{"code":"80","d":"M247.4,75.4L241.5,64.5L233.5,56.8L231.1,57.0L236.3,49.6L241.8,50.8L236.7,47.1L237.2,41.8L250.8,43.5L250.8,45.7L257.9,50.6L268.4,48.6L270.0,50.4L266.3,52.4L265.8,54.7L267.3,55.8L272.1,53.1L277.3,56.2L277.8,53.8L279.9,54.7L279.0,58.3L282.3,56.3L282.8,59.3L290.7,57.6L294.7,61.0L289.5,68.8L291.8,75.2L286.8,75.2L286.0,77.2L283.5,74.8L283.7,77.0L280.5,77.5L280.1,80.0L276.7,79.3L275.5,81.9L261.3,75.4L247.4,75.4Z"},{"code":"81","d":"M252.3,391.0L241.8,383.3L243.0,380.3L241.0,380.0L242.5,378.8L238.4,373.9L236.9,369.3L238.0,367.6L236.5,366.5L239.4,366.5L241.9,363.3L240.8,358.5L247.0,359.2L247.0,357.2L257.4,354.3L260.9,356.2L259.1,357.5L262.6,357.1L268.8,361.9L272.9,370.5L272.4,372.5L275.9,377.0L281.5,376.6L285.4,379.8L279.0,384.0L275.2,381.7L274.2,386.4L276.3,389.1L273.9,393.3L266.5,394.1L261.7,391.8L260.2,395.8L255.2,395.1L253.2,392.5L254.4,390.6L254.2,389.2L252.3,391.0Z"},{"code":"82","d":"M215.1,375.0L214.4,369.5L209.4,367.4L213.1,362.5L209.6,363.0L208.7,360.9L210.4,357.1L214.1,357.5L212.7,355.0L214.5,354.8L216.1,350.5L213.2,348.8L214.2,345.1L215.7,347.0L222.6,344.6L220.6,346.5L221.7,348.1L225.3,350.8L228.4,349.6L227.6,352.5L230.3,354.2L234.3,349.9L236.7,352.9L238.3,351.9L237.8,349.2L239.9,350.9L245.9,347.4L251.7,350.5L248.9,354.0L251.9,355.4L252.4,356.9L249.5,356.2L244.9,359.6L240.8,358.5L241.9,363.3L239.4,366.5L236.5,366.5L237.8,368.7L228.1,372.1L230.4,373.7L225.2,376.3L223.1,373.5L215.1,375.0Z"},{"code":"83","d":"M389.7,411.2L386.3,412.7L385.6,409.3L380.8,406.1L384.0,400.9L380.7,399.0L381.2,394.9L384.9,393.9L381.8,390.7L382.7,387.2L380.3,385.9L381.8,382.6L385.3,381.7L383.7,378.4L384.7,376.9L387.0,378.8L389.6,376.8L393.0,381.3L399.7,374.7L405.7,377.9L406.7,375.0L413.9,374.3L415.2,377.2L418.6,377.7L420.2,383.4L424.1,384.8L422.9,388.2L424.4,392.4L418.3,393.8L417.3,397.5L412.4,401.3L416.6,401.7L414.9,406.7L405.7,407.9L405.0,410.8L399.2,409.4L397.5,413.8L395.5,413.3L396.8,412.9L396.3,410.9L388.3,409.2L389.7,411.2ZM384.6,411.0L385.0,411.4L384.6,411.6L384.6,411.0ZM397.3,414.3L397.3,414.1L397.4,414.2L397.3,414.3ZM398.5,414.7L400.6,413.9L401.0,415.2L399.2,416.1L398.5,414.7ZM406.1,415.5L406.6,414.2L407.0,414.5L406.1,415.5ZM405.0,414.5L404.9,414.4L405.2,414.3L405.0,414.5ZM407.4,414.8L408.7,412.9L410.1,412.8L407.4,414.8Z"},{"code":"84","d":"M352.3,369.0L348.3,368.3L351.9,364.0L347.6,360.2L347.7,355.0L345.2,351.1L345.2,347.8L349.7,348.3L351.3,352.9L363.2,348.5L362.9,352.9L370.8,354.3L370.8,356.6L376.4,360.9L375.2,367.0L378.6,368.8L376.4,373.7L380.2,373.3L383.8,378.2L378.6,381.8L374.4,381.3L363.4,377.7L352.3,369.0ZM355.7,349.2L352.8,347.0L354.5,343.8L356.5,342.6L359.9,345.0L355.7,349.2Z"},{"code":"85","d":"M137.8,248.3L119.6,238.0L115.3,227.9L108.2,221.6L107.7,218.0L110.6,215.7L112.1,211.9L114.1,210.9L122.8,218.3L128.9,219.5L130.5,218.3L128.8,211.4L131.5,210.8L132.4,216.0L135.3,214.6L134.8,210.8L137.5,210.6L138.6,208.1L144.1,211.6L150.5,212.0L154.7,216.5L153.9,218.2L158.2,221.6L157.6,224.3L161.5,231.6L160.5,242.9L164.1,243.5L157.7,247.7L155.0,245.7L149.3,246.7L150.5,244.3L144.7,247.2L142.2,246.2L140.7,249.5L136.4,245.4L137.8,248.3ZM99.1,226.3L102.0,226.6L103.3,228.1L100.4,227.8L99.1,226.3ZM105.0,213.6L107.9,217.7L103.9,214.4L102.5,211.1L105.2,211.6L105.0,213.6Z"},{"code":"86","d":"M189.1,246.4L185.6,247.6L183.4,246.5L184.1,244.1L182.1,242.8L182.6,239.4L181.3,238.6L184.4,233.1L182.9,230.5L180.5,231.2L184.2,226.0L181.3,220.9L184.1,219.8L181.7,218.7L181.7,213.2L179.9,213.1L179.2,208.8L181.7,208.0L183.6,203.5L185.7,206.4L189.2,206.5L189.0,209.3L193.6,209.7L194.2,215.9L203.9,214.5L202.7,212.0L207.1,213.7L207.5,217.3L214.8,226.3L214.7,232.6L221.6,236.1L223.1,240.3L225.2,241.1L222.4,245.4L219.6,244.7L218.0,248.8L214.4,248.4L211.0,251.5L212.0,256.6L207.8,256.0L203.7,259.4L200.1,256.2L198.4,257.9L199.7,259.8L197.7,260.6L189.6,258.1L190.6,255.1L186.7,253.6L189.1,246.4Z"},{"code":"87","d":"M218.6,282.8L209.1,282.5L210.0,279.9L204.9,277.5L207.9,275.1L207.7,273.0L210.3,273.6L211.2,266.6L216.0,264.6L211.3,260.4L212.5,256.1L210.6,252.2L214.4,248.4L218.0,248.8L219.6,244.7L222.4,245.4L223.4,243.3L230.2,242.8L233.3,246.1L230.9,252.1L236.7,259.1L236.4,262.7L237.9,264.2L235.7,266.5L239.8,266.5L238.8,270.3L244.7,269.7L249.3,274.9L248.3,277.0L249.5,279.4L245.2,279.2L238.1,285.6L234.6,285.1L226.3,291.6L222.0,289.5L223.6,287.2L220.8,286.8L218.6,282.8Z"},{"code":"88","d":"M384.5,160.0L379.3,157.4L382.4,150.7L375.6,144.0L372.3,144.9L372.8,142.4L371.1,141.8L386.9,136.0L389.0,136.6L387.2,140.9L389.9,139.7L389.0,141.4L390.9,143.9L396.4,143.7L397.4,141.0L402.6,139.7L405.9,141.9L412.5,140.6L414.0,137.7L414.8,140.0L420.7,141.7L422.5,139.5L423.5,140.5L426.3,137.6L431.5,135.6L429.8,143.8L434.1,146.0L429.3,154.4L429.9,156.2L425.2,161.7L424.4,169.3L421.0,171.1L413.4,164.5L409.0,167.5L405.9,163.7L399.5,165.1L396.9,160.5L388.3,165.4L386.9,162.9L384.9,164.1L384.5,160.0Z"},{"code":"89","d":"M291.8,183.5L286.4,183.3L285.0,177.8L282.3,176.0L282.6,173.8L288.4,172.5L287.9,166.5L292.1,163.1L288.6,154.9L285.3,153.2L289.3,149.0L288.1,146.1L289.4,143.4L301.0,141.4L305.0,142.9L309.4,148.5L307.7,152.1L310.9,154.6L313.6,153.2L318.0,160.8L317.3,162.5L319.4,162.6L318.8,165.3L326.3,165.4L330.4,163.1L333.4,166.5L331.1,167.9L331.6,169.6L333.8,169.4L334.4,171.8L330.8,175.6L332.4,177.8L330.4,178.0L330.0,181.9L326.5,186.3L327.0,188.9L324.8,191.7L326.3,195.1L323.2,196.6L320.7,192.4L318.0,193.8L317.9,190.4L316.1,193.2L308.1,189.3L305.0,183.9L304.6,187.4L301.2,186.6L299.7,188.6L291.8,183.5Z"},{"code":"90","d":"M421.0,183.3L418.7,174.5L421.7,170.5L428.4,175.6L427.4,181.9L430.0,182.2L432.2,185.8L426.6,187.3L427.3,189.4L425.1,190.4L424.0,187.3L425.4,186.6L421.0,183.3Z"},{"code":"91","d":"M252.0,145.8L251.9,141.3L250.2,141.1L249.7,137.9L252.0,135.0L250.5,133.2L253.3,133.4L254.8,130.4L253.1,128.2L256.3,124.3L260.6,122.3L273.0,126.7L270.1,134.0L270.2,139.4L271.8,141.3L265.6,146.0L261.3,146.6L259.9,144.2L258.4,146.6L252.0,145.8Z"},{"code":"92","d":"M263.8,124.3L258.0,120.3L257.9,117.7L264.3,113.9L260.5,118.4L264.3,120.2L263.8,124.3Z"},{"code":"93","d":"M273.5,120.6L263.9,116.0L264.4,114.0L262.8,112.9L268.7,113.3L272.6,110.4L273.5,120.6Z"},{"code":"94","d":"M270.4,124.4L263.5,123.4L263.8,120.6L268.7,120.3L267.1,119.4L269.1,118.0L274.2,122.9L272.0,126.8L270.4,124.4Z"},{"code":"95","d":"M247.8,110.1L246.7,107.1L243.0,108.7L239.0,107.0L242.6,98.7L243.6,101.8L247.0,102.6L255.5,100.3L260.5,103.3L263.9,101.6L269.8,105.6L272.1,104.7L273.4,108.6L268.7,113.3L263.1,112.7L259.7,115.6L256.9,110.1L253.5,111.1L249.5,108.5L247.8,110.1Z"}]},"seineEtMarne":{"largeur":560,"hauteur":701,"contour":"M68.4,647.9L70.0,645.4L66.1,642.0L71.0,635.0L69.5,633.2L73.4,632.0L73.3,628.3L71.4,627.8L72.4,624.2L69.3,619.0L68.9,612.3L65.9,611.5L65.7,603.0L55.6,602.8L52.0,599.0L53.2,595.5L48.6,591.9L41.5,595.3L27.9,588.6L25.2,576.6L27.9,566.0L14.4,544.5L13.7,538.4L32.6,539.4L30.5,531.3L37.3,524.4L30.8,521.2L36.9,516.2L40.5,517.9L38.9,514.0L41.7,512.2L56.0,506.9L51.0,502.3L55.3,497.7L64.1,500.6L72.8,492.6L84.3,494.9L70.6,477.5L64.9,476.1L66.2,470.7L63.0,469.2L66.1,465.2L61.9,457.9L65.6,455.2L63.5,451.6L66.1,449.7L63.8,448.2L65.2,446.7L63.6,439.8L67.6,437.3L69.8,425.7L67.2,423.4L66.9,418.5L61.8,418.1L64.0,406.9L67.9,401.1L62.6,401.2L62.7,398.8L71.9,388.1L71.6,383.1L76.8,382.5L73.0,380.9L71.3,373.5L78.5,370.3L82.9,360.6L81.4,355.8L74.6,354.5L75.1,350.5L70.0,343.9L81.8,341.9L82.0,332.7L84.5,329.1L78.1,325.3L84.6,315.7L85.7,317.5L88.8,312.9L94.4,319.1L95.3,313.6L101.2,312.0L100.2,303.9L95.2,300.3L100.1,298.7L93.8,291.0L106.1,275.8L101.8,269.3L109.5,261.4L107.4,256.8L115.3,256.5L115.3,254.3L111.8,247.6L102.6,248.4L103.2,241.9L106.3,240.7L108.5,234.0L104.6,232.4L106.9,226.9L104.8,225.9L106.6,224.2L105.7,215.9L105.0,212.8L102.7,213.7L102.4,207.8L96.7,195.2L100.8,193.9L102.8,187.5L93.7,187.0L95.5,177.7L89.9,174.2L91.5,171.2L102.6,168.3L101.9,161.2L105.0,159.2L103.4,158.0L103.6,149.6L109.7,144.8L110.0,139.3L106.6,138.7L103.6,128.5L91.3,111.9L99.0,111.7L97.8,108.6L100.0,107.3L97.6,97.8L93.4,94.3L94.4,90.5L87.3,91.3L85.3,88.1L81.4,90.5L78.8,82.2L93.0,79.1L93.9,72.1L98.1,67.0L106.0,66.7L101.4,63.0L102.0,59.5L96.7,62.0L95.2,57.8L113.1,35.0L118.6,35.1L123.7,26.0L127.3,32.3L131.6,31.1L143.9,39.5L151.9,48.3L149.5,53.2L153.4,55.2L160.6,51.5L165.2,44.5L170.0,57.9L178.7,57.7L189.7,51.4L194.0,47.9L185.5,42.9L194.8,43.0L192.5,39.1L204.0,33.4L210.0,40.9L220.4,41.8L225.4,51.5L231.9,51.5L239.8,45.3L243.2,46.9L246.1,41.4L264.4,46.8L266.4,39.5L271.3,41.4L275.2,37.6L278.1,39.0L279.5,48.3L283.3,50.9L285.8,50.3L287.1,42.3L293.9,40.7L295.0,37.3L305.6,41.2L317.8,39.3L321.3,41.5L316.5,34.0L322.8,20.0L327.7,23.7L353.6,26.6L356.8,30.3L366.5,31.8L361.1,42.7L371.6,51.5L374.3,63.6L377.9,63.1L378.0,67.0L373.6,68.4L372.0,78.1L364.7,81.9L368.1,86.7L367.6,89.7L381.6,92.2L380.6,93.6L385.8,97.6L386.7,102.0L395.8,105.6L394.6,108.1L396.7,113.3L405.9,116.0L412.0,138.6L421.0,137.5L430.1,132.0L433.9,142.1L434.1,150.2L441.9,158.6L456.2,151.7L458.9,145.6L462.8,157.3L459.7,168.5L466.2,174.6L465.2,183.2L476.4,180.2L473.6,186.7L475.7,188.2L484.4,185.9L488.7,191.1L494.6,190.5L497.5,193.5L494.6,201.9L502.4,205.9L505.8,196.7L512.5,196.3L515.4,207.7L512.6,213.9L513.4,220.6L510.6,222.6L505.6,216.7L495.7,223.4L481.2,218.7L476.1,223.9L484.3,230.2L492.9,228.2L493.3,240.0L488.7,243.7L478.0,241.5L471.8,257.6L477.5,262.2L486.7,258.2L490.4,261.7L490.2,268.1L493.9,272.6L505.5,271.8L502.9,292.2L509.2,298.4L506.8,298.4L506.3,306.5L495.4,312.1L493.2,315.3L494.9,318.9L492.3,321.0L501.4,328.1L497.2,340.4L506.1,339.2L515.9,331.8L527.4,334.4L534.7,332.5L527.7,338.5L528.2,341.3L536.8,342.3L546.3,351.6L520.7,360.2L526.8,370.1L516.4,369.9L512.7,376.4L503.6,382.9L507.5,386.7L508.6,395.3L513.1,398.4L510.0,399.6L511.1,402.1L497.0,410.6L480.2,407.4L476.2,411.1L484.6,420.1L489.8,431.7L489.5,436.0L475.6,437.6L466.5,444.2L471.8,449.2L472.9,451.8L471.0,453.2L476.7,461.0L476.0,469.8L472.4,472.9L470.7,480.0L479.2,481.7L479.0,484.3L474.5,485.1L483.9,485.3L480.4,502.4L474.6,502.8L468.2,496.9L462.5,496.9L461.7,500.3L458.7,499.7L456.8,507.5L457.8,514.3L453.9,514.8L454.0,510.2L451.4,510.1L450.1,513.6L444.3,515.7L435.9,511.5L430.4,513.8L427.6,509.9L423.4,511.3L424.1,509.2L420.3,508.1L420.1,510.9L413.5,510.7L407.3,519.1L392.9,515.6L382.5,520.1L369.5,510.9L367.4,515.1L360.7,514.9L358.0,518.1L354.9,514.1L346.9,516.8L338.3,529.5L336.8,524.3L314.1,522.5L308.1,533.9L310.2,542.9L298.1,557.4L303.7,560.4L299.6,565.6L304.6,571.7L302.4,578.2L311.9,581.7L310.6,587.2L312.8,595.6L305.5,596.2L299.7,605.3L301.7,608.4L293.2,623.9L278.9,624.9L277.9,632.4L270.7,633.5L262.4,639.8L262.2,652.8L230.3,657.6L224.8,665.4L209.4,675.2L200.2,673.9L198.9,661.1L205.0,652.6L197.1,649.2L196.2,652.1L190.2,650.2L179.4,655.0L170.9,651.1L178.6,659.6L179.5,664.4L163.6,670.4L155.7,678.8L144.0,678.4L137.9,681.6L126.4,669.1L109.9,673.9L97.0,674.1L95.1,667.8L89.9,667.2L79.9,668.2L73.0,678.1L52.2,675.4L46.8,675.4L42.0,680.0L36.7,677.8L37.3,673.9L44.6,670.4L48.0,662.9L51.3,662.4L50.0,658.7L55.2,652.0L65.6,657.4L70.5,650.6L68.4,647.9Z","communes":[["Achères-la-Forêt",92.7,530.7,"viable"],["Amillis",355.0,275.3,"viable"],["Amponville",76.3,569.1,"risque"],["Andrezel",202.1,354.1,"risque"],["Annet-sur-Marne",157.2,149.0,"risque"],["Arbonne-la-Forêt",88.5,491.7,"viable"],["Argentières",231.1,328.5,"viable"],["Armentières-en-Brie",296.8,113.1,"viable"],["Arville",89.2,640.6,"risque"],["Aubepierre-Ozouer-le-Repos",243.2,350.7,"risque"],["Aufferville",109.5,626.7,"viable"],["Augers-en-Brie",452.7,319.0,"viable"],["Aulnoy",331.6,198.3,"viable"],["Avon",169.5,487.7,"risque"],["Baby",449.2,500.9,"non-viable"],["Bagneaux-sur-Loing",157.8,614.9,"viable"],["Bailly-Romainvilliers",208.5,200.8,"viable"],["Balloy",359.3,499.2,"risque"],["Bannost-Villegagnon",380.2,312.8,"risque"],["Barbey",313.1,518.8,"non-viable"],["Barbizon",110.1,464.6,"viable"],["Barcy",236.0,87.5,"viable"],["Bassevelle",417.4,148.2,"viable"],["Bazoches-lès-Bray",377.9,497.4,"non-viable"],["Beauchery-Saint-Martin",483.7,363.0,"non-viable"],["Beaumont-du-Gâtinais",58.1,666.0,"risque"],["Beauvoir",230.4,334.6,"risque"],["Bellot",439.6,202.1,"risque"],["Bernay-Vilbert",261.6,312.1,"risque"],["Beton-Bazoches",404.7,293.1,"viable"],["Bezalles",400.3,318.6,"viable"],["Blandy",198.0,388.9,"risque"],["Blennes",297.3,601.4,"non-viable"],["Boisdon",393.5,313.4,"risque"],["Bois-le-Roi",158.3,447.2,"viable"],["Boissettes",116.0,413.9,"viable"],["Boissise-la-Bertrand",103.8,408.4,"viable"],["Boissise-le-Roi",94.2,420.3,"risque"],["Boissy-aux-Cailles",58.2,555.7,"risque"],["Boissy-le-Châtel",354.1,214.3,"risque"],["Boitron",410.4,166.1,"viable"],["Bombon",233.3,384.1,"viable"],["Bougligny",136.3,631.4,"risque"],["Boulancourt",39.3,588.4,"risque"],["Bouleurs",250.1,176.5,"risque"],["Bourron-Marlotte",153.3,538.0,"viable"],["Boutigny",260.3,154.8,"viable"],["Bransles",214.3,663.0,"risque"],["Bray-sur-Seine",403.3,485.5,"risque"],["Bréau",236.6,391.7,"risque"],["Brie-Comte-Robert",114.5,303.3,"viable"],["La Brosse-Montceaux",303.4,538.8,"risque"],["Brou-sur-Chantereine",126.5,171.6,"viable"],["Burcy",75.0,606.9,"risque"],["Bussières",398.2,145.4,"risque"],["Bussy-Saint-Georges",158.3,211.0,"non-evaluable"],["Bussy-Saint-Martin",144.3,200.0,"viable"],["Buthiers",44.7,568.8,"risque"],["Cannes-Écluse",286.0,521.9,"risque"],["Carnetin",154.0,161.6,"viable"],["La Celle-sur-Morin",276.6,231.3,"risque"],["Cély",73.7,456.1,"viable"],["Cerneux",447.8,289.7,"risque"],["Cesson",103.9,383.7,"risque"],["Cessoy-en-Montois",355.3,423.6,"non-viable"],["Chailly-en-Bière",113.9,448.0,"viable"],["Chailly-en-Brie",352.4,239.6,"viable"],["Chaintreaux",206.8,634.3,"risque"],["Chalautre-la-Grande",495.7,396.1,"risque"],["Chalautre-la-Petite",431.2,410.5,"non-viable"],["Chalifert",187.8,167.1,"viable"],["Chalmaison",408.3,436.0,"risque"],["Chambry",239.1,98.6,"viable"],["Chamigny",354.9,106.6,"risque"],["Champagne-sur-Seine",204.4,491.2,"non-evaluable"],["Champcenest",418.5,317.2,"viable"],["Champdeuil",168.6,348.5,"viable"],["Champeaux",208.1,372.0,"risque"],["Champs-sur-Marne",105.8,198.5,"viable"],["Changis-sur-Marne",304.8,120.6,"risque"],["Chanteloup-en-Brie",172.4,192.1,"viable"],["La Chapelle-Gauthier",225.9,408.7,"viable"],["La Chapelle-Iger",288.5,328.9,"risque"],["La Chapelle-la-Reine",94.4,553.2,"risque"],["La Chapelle-Rablais",272.9,423.9,"risque"],["La Chapelle-Saint-Sulpice",372.3,390.6,"viable"],["Les Chapelles-Bourbon",215.9,267.6,"viable"],["La Chapelle-Moutils",465.6,247.1,"risque"],["Charmentray",189.5,130.3,"viable"],["Charny",179.7,116.6,"viable"],["Chartrettes",158.3,432.4,"viable"],["Chartronges",411.5,261.9,"viable"],["Châteaubleau",340.4,373.9,"risque"],["Château-Landon",153.1,662.4,"non-viable"],["Le Châtelet-en-Brie",200.5,428.7,"non-evaluable"],["Châtenay-sur-Seine",335.4,482.8,"risque"],["Châtenoy",121.0,607.9,"risque"],["Châtillon-la-Borde",210.1,403.7,"risque"],["Châtres",207.4,292.6,"risque"],["Chauffry",374.3,215.3,"viable"],["Chaumes-en-Brie",221.4,321.2,"viable"],["Chelles",106.4,174.6,"viable"],["Chenoise-Cucharmoy",373.7,356.0,"risque"],["Chenou",132.5,651.9,"non-viable"],["Chessy",186.0,183.0,"viable"],["Chevrainvilliers",109.9,598.1,"risque"],["Chevru",380.8,272.8,"risque"],["Chevry-Cossigny",142.6,283.1,"viable"],["Chevry-en-Sereine",274.7,598.1,"non-viable"],["Choisy-en-Brie",386.0,254.7,"viable"],["Citry",403.5,123.9,"viable"],["Claye-Souilly",145.0,137.1,"viable"],["Clos-Fontaine",296.7,360.8,"risque"],["Cocherel",340.1,85.9,"viable"],["Collégien",143.1,214.1,"risque"],["Combs-la-Ville",97.8,323.4,"viable"],["Compans",131.4,104.2,"viable"],["Conches-sur-Gondoire",163.6,191.6,"viable"],["Condé-Sainte-Libiaire",216.5,165.5,"viable"],["Congis-sur-Thérouanne",280.2,90.3,"risque"],["Coubert",157.5,311.4,"viable"],["Couilly-Pont-aux-Dames",228.8,176.5,"viable"],["Coulombs-en-Valois",348.6,48.0,"viable"],["Coulommes",256.9,170.4,"viable"],["Coulommiers",333.0,224.3,"risque"],["Coupvray",196.8,174.1,"viable"],["Courcelles-en-Bassée",312.6,486.1,"risque"],["Courchamp",423.0,335.0,"risque"],["Courpalay",270.6,333.1,"risque"],["Courquetaine",175.9,310.5,"risque"],["Courtacon",424.0,293.1,"viable"],["Courtomer",244.5,323.8,"viable"],["Courtry",109.8,153.1,"viable"],["Coutençon",289.7,448.2,"risque"],["Coutevroult",220.3,195.8,"risque"],["Crécy-la-Chapelle",256.7,192.0,"risque"],["Crégy-lès-Meaux",233.6,114.0,"viable"],["Crèvecœur-en-Brie",252.0,258.6,"viable"],["Crisenoy",175.9,362.9,"risque"],["Croissy-Beaubourg",134.8,219.8,"viable"],["La Croix-en-Brie",322.6,366.3,"risque"],["Crouy-sur-Ourcq",328.2,41.4,"viable"],["Cuisy",190.9,84.6,"viable"],["Dagny",365.9,286.5,"risque"],["Dammarie-les-Lys",117.6,419.9,"risque"],["Dammartin-en-Goële",144.0,64.6,"viable"],["Dammartin-sur-Tigeaux",246.2,225.0,"viable"],["Dampmart",175.4,168.6,"viable"],["Darvault",164.2,578.4,"risque"],["Dhuisy",366.2,73.8,"viable"],["Diant",293.6,568.0,"non-evaluable"],["Donnemarie-Dontilly",346.2,441.8,"risque"],["Dormelles",241.2,554.6,"risque"],["Doue",367.9,183.4,"risque"],["Douy-la-Ramée",237.6,57.2,"viable"],["Échouboulains",260.8,450.9,"viable"],["Les Écrennes",233.3,432.7,"risque"],["Égligny",348.2,471.6,"risque"],["Égreville",239.5,638.1,"non-viable"],["Émerainville",112.2,218.3,"viable"],["Esbly",205.4,163.6,"viable"],["Esmans",277.9,534.7,"risque"],["Étrépilly",258.2,65.6,"viable"],["Everly",411.8,456.2,"viable"],["Évry-Grégy-sur-Yerre",127.2,328.1,"viable"],["Faremoutiers",292.9,244.8,"viable"],["Favières",186.2,242.6,"viable"],["Faÿ-lès-Nemours",138.0,611.0,"non-viable"],["Féricy",200.9,453.2,"non-evaluable"],["Férolles-Attilly",127.4,274.3,"viable"],["Ferrières-en-Brie",156.3,218.7,"viable"],["La Ferté-Gaucher",430.2,236.4,"risque"],["La Ferté-sous-Jouarre",352.7,127.1,"risque"],["Flagy",253.3,556.7,"non-viable"],["Fleury-en-Bière",81.2,464.6,"viable"],["Fontainebleau",145.8,480.3,"risque"],["Fontaine-Fourches",471.3,487.8,"risque"],["Fontaine-le-Port",184.0,443.1,"risque"],["Fontains",295.1,416.0,"viable"],["Fontenailles",257.0,410.1,"viable"],["Fontenay-Trésigny",230.3,297.7,"viable"],["Forfry",223.5,62.3,"viable"],["Forges",267.5,481.1,"risque"],["Fouju",182.8,371.4,"viable"],["Fresnes-sur-Marne",171.0,137.5,"viable"],["Frétoy",382.0,292.7,"risque"],["Fromont",65.4,592.1,"risque"],["Fublaines",265.2,138.8,"viable"],["Garentreville",89.4,605.8,"non-evaluable"],["Gastins",301.1,345.5,"viable"],["La Genevraye",177.4,551.4,"risque"],["Germigny-l'Évêque",271.8,105.4,"viable"],["Germigny-sous-Coulombs",365.4,55.7,"viable"],["Gesvres-le-Chapitre",219.9,75.3,"viable"],["Giremoutiers",305.3,193.9,"viable"],["Gironville",80.3,650.4,"risque"],["Gouaix",426.8,445.7,"risque"],["Gouvernes",151.1,192.3,"viable"],["La Grande-Paroisse",241.7,500.0,"non-viable"],["Grandpuits-Bailly-Carrois",281.2,376.6,"viable"],["Gravon",347.0,503.8,"risque"],["Gressy",137.6,120.6,"viable"],["Gretz-Armainvilliers",166.6,261.4,"risque"],["Grez-sur-Loing",147.0,557.1,"viable"],["Grisy-Suisnes",145.1,310.2,"viable"],["Grisy-sur-Seine",436.8,468.5,"risque"],["Guérard",269.8,222.2,"viable"],["Guercheville",88.8,587.5,"risque"],["Guermantes",160.6,196.2,"risque"],["Guignes",200.9,339.2,"viable"],["Gurcy-le-Châtel",328.7,438.3,"risque"],["Hautefeuille",274.6,253.0,"viable"],["La Haute-Maison",293.8,175.6,"risque"],["Héricy",193.4,466.8,"risque"],["Hermé",449.8,437.5,"risque"],["Hondevilliers",433.3,161.0,"viable"],["La Houssaye-en-Brie",231.6,259.2,"viable"],["Ichy",82.9,623.3,"risque"],["Isles-les-Meldeuses",296.0,99.3,"risque"],["Isles-lès-Villenoy",212.8,153.3,"viable"],["Iverny",196.3,99.7,"viable"],["Jablines",181.8,153.9,"viable"],["Jaignes",327.6,109.3,"viable"],["Jaulnes",415.7,486.4,"non-viable"],["Jossigny",183.4,211.5,"viable"],["Jouarre",344.0,160.8,"viable"],["Jouy-le-Châtel",354.8,319.3,"risque"],["Jouy-sur-Morin",416.0,234.0,"risque"],["Juilly",156.6,83.7,"viable"],["Jutigny",394.0,434.6,"non-viable"],["Lagny-sur-Marne",156.2,183.2,"viable"],["Larchant",108.5,571.7,"risque"],["Laval-en-Brie",278.2,460.1,"risque"],["Léchelle",468.2,381.3,"risque"],["Lescherolles",452.3,254.2,"risque"],["Lesches",196.0,152.9,"viable"],["Lésigny",116.8,265.1,"viable"],["Leudon-en-Brie",411.2,278.7,"risque"],["Lieusaint",85.2,344.9,"risque"],["Limoges-Fourches",138.7,346.3,"risque"],["Lissy",155.5,351.0,"viable"],["Liverdy-en-Brie",190.5,299.8,"viable"],["Livry-sur-Seine",149.5,427.0,"risque"],["Lizines",366.6,410.8,"risque"],["Lizy-sur-Ourcq",299.7,75.2,"viable"],["Lognes",125.2,209.1,"non-evaluable"],["Longperrier",134.4,64.5,"viable"],["Longueville",401.3,419.8,"risque"],["Lorrez-le-Bocage-Préaux",242.4,600.5,"risque"],["Louan-Villegruis-Fontaine",518.6,356.6,"risque"],["Luisetaines",375.4,456.0,"non-viable"],["Lumigny-Nesles-Ormeaux",271.6,280.8,"viable"],["Luzancy",372.9,114.3,"viable"],["Machault",222.3,461.2,"risque"],["La Madeleine-sur-Loing",154.8,626.2,"non-viable"],["Magny-le-Hongre",207.6,185.9,"risque"],["Maincy",155.9,393.7,"viable"],["Maisoncelles-en-Brie",289.2,193.2,"viable"],["Maisoncelles-en-Gâtinais",118.6,639.4,"risque"],["Maison-Rouge",361.1,393.2,"risque"],["Marchémoret",177.4,63.0,"viable"],["Marcilly",235.5,73.5,"viable"],["Les Marêts",435.3,316.1,"viable"],["Mareuil-lès-Meaux",234.9,147.6,"viable"],["Marles-en-Brie",238.9,280.2,"risque"],["Marolles-en-Brie",365.8,249.3,"risque"],["Marolles-sur-Seine",304.6,508.3,"non-evaluable"],["Mary-sur-Marne",306.2,88.4,"viable"],["Mauperthuis",308.7,250.0,"viable"],["Mauregard",93.8,78.8,"viable"],["May-en-Multien",303.6,52.5,"viable"],["Meaux",247.1,126.3,"risque"],["Le Mée-sur-Seine",122.3,403.0,"viable"],["Meigneux",332.5,420.9,"risque"],["Meilleray",481.1,231.4,"risque"],["Melun",133.7,401.7,"risque"],["Melz-sur-Seine",472.3,427.2,"non-viable"],["Méry-sur-Marne",384.7,115.7,"viable"],["Le Mesnil-Amelot",107.3,86.4,"viable"],["Messy",156.0,120.4,"viable"],["Misy-sur-Yonne",334.1,520.6,"risque"],["Mitry-Mory",113.8,111.5,"viable"],["Moisenay",171.9,387.4,"viable"],["Moissy-Cramayel",106.6,346.9,"viable"],["Mondreville",108.6,660.9,"risque"],["Mons-en-Montois",353.8,434.8,"risque"],["Montceaux-lès-Meaux",287.6,134.8,"non-evaluable"],["Montceaux-lès-Provins",494.3,298.2,"viable"],["Moncourt-Fromonville",161.1,563.4,"risque"],["Montdauphin",483.9,195.1,"risque"],["Montenils",508.8,209.4,"risque"],["Montereau-Fault-Yonne",273.8,503.4,"non-viable"],["Montereau-sur-le-Jard",141.7,365.4,"viable"],["Montévrain",177.5,186.0,"viable"],["Montgé-en-Goële",174.8,79.5,"viable"],["Monthyon",215.6,91.6,"viable"],["Montigny-le-Guesdier",405.0,506.7,"non-viable"],["Montigny-Lencoup",315.8,458.8,"viable"],["Montigny-sur-Loing",180.3,537.0,"risque"],["Montmachoux",286.1,548.7,"risque"],["Montolivet",488.2,212.5,"risque"],["Montry",210.2,173.2,"risque"],["Moret-Loing-et-Orvanne",210.5,526.1,"viable"],["Mormant",235.1,365.9,"viable"],["Mortcerf",244.1,243.9,"viable"],["Mortery",404.1,369.5,"risque"],["Mouroux",313.3,214.1,"risque"],["Mousseaux-lès-Bray",399.4,499.8,"non-viable"],["Moussy-le-Neuf",110.2,50.9,"viable"],["Moussy-le-Vieux",118.6,66.2,"viable"],["Mouy-sur-Seine",402.6,474.2,"non-viable"],["Nandy",84.6,375.5,"risque"],["Nangis",294.7,391.5,"viable"],["Nanteau-sur-Essonne",29.2,550.0,"viable"],["Nanteau-sur-Lunain",204.3,593.5,"risque"],["Nanteuil-lès-Meaux",246.3,143.3,"viable"],["Nanteuil-sur-Marne",391.7,111.3,"risque"],["Nantouillet",156.2,98.5,"viable"],["Nemours",162.7,586.6,"risque"],["Chauconin-Neufmontiers",214.6,117.9,"viable"],["Neufmoutiers-en-Brie",213.2,248.6,"risque"],["Noisiel",117.0,200.1,"viable"],["Noisy-Rudignon",260.6,537.6,"risque"],["Noisy-sur-École",68.1,513.6,"risque"],["Nonville",187.5,569.3,"risque"],["Noyen-sur-Seine",448.6,462.0,"non-viable"],["Obsonville",93.6,619.3,"non-viable"],["Ocquerre",317.5,72.9,"viable"],["Oissery",207.4,49.9,"viable"],["Orly-sur-Morin",395.4,163.9,"viable"],["Les Ormes-sur-Voulzie",394.1,455.3,"non-viable"],["Ormesson",130.7,598.9,"viable"],["Othis",134.6,41.0,"viable"],["Ozoir-la-Ferrière",142.9,255.1,"viable"],["Ozouer-le-Voulgis",188.6,320.1,"risque"],["Paley",225.6,602.9,"risque"],["Pamfou",228.8,451.1,"viable"],["Paroy",382.6,443.1,"risque"],["Passy-sur-Seine",448.8,477.2,"risque"],["Pécy",320.4,332.9,"risque"],["Penchard",226.1,104.1,"non-evaluable"],["Perthes",84.4,443.8,"viable"],["Pézarches",286.4,266.3,"viable"],["Pierre-Levée",306.9,167.5,"viable"],["Le Pin",121.6,155.2,"risque"],["Le Plessis-aux-Bois",185.9,94.8,"viable"],["Le Plessis-Feu-Aussoux",309.4,288.4,"viable"],["Le Plessis-l'Évêque",195.8,94.8,"viable"],["Le Plessis-Placy",284.4,62.6,"viable"],["Poigny",417.7,399.8,"non-viable"],["Poincy",256.4,115.3,"viable"],["Poligny",181.1,603.8,"risque"],["Pommeuse",294.6,219.4,"viable"],["Pomponne",143.9,173.0,"viable"],["Pontault-Combault",116.4,238.3,"risque"],["Pontcarré",156.9,233.7,"viable"],["Précy-sur-Marne",185.6,141.0,"viable"],["Presles-en-Brie",172.7,289.9,"viable"],["Pringy",85.6,418.0,"risque"],["Provins",421.0,387.9,"non-evaluable"],["Puisieux",252.9,56.4,"viable"],["Quiers",273.4,353.7,"viable"],["Quincy-Voisins",234.7,165.5,"viable"],["Rampillon",324.9,403.2,"risque"],["Réau",119.9,358.2,"risque"],["Rebais",397.1,192.5,"viable"],["Recloses",128.6,536.5,"risque"],["Remauville",212.8,614.3,"risque"],["Reuil-en-Brie",364.5,126.0,"viable"],["La Rochette",134.9,425.0,"risque"],["Roissy-en-Brie",138.0,236.4,"viable"],["Rouilly",423.4,369.1,"risque"],["Rouvres",162.8,54.4,"viable"],["Rozay-en-Brie",273.9,308.8,"risque"],["Rubelles",145.4,386.2,"risque"],["Rumont",61.3,581.7,"viable"],["Rupéreux",442.2,336.7,"viable"],["Saâcy-sur-Marne",388.3,129.6,"viable"],["Sablonnières",425.0,179.9,"risque"],["Saint-Augustin",306.0,239.3,"non-evaluable"],["Sainte-Aulde",370.1,94.8,"viable"],["Saint-Barthélemy",455.6,218.8,"viable"],["Saint-Brice",444.7,381.0,"risque"],["Sainte-Colombe",410.3,405.3,"risque"],["Saint-Cyr-sur-Morin",370.8,155.0,"risque"],["Saint-Denis-lès-Rebais",380.1,199.2,"viable"],["Saint-Fargeau-Ponthierry",76.1,402.4,"viable"],["Saint-Fiacre",269.6,148.8,"viable"],["Saint-Germain-Laval",291.3,489.0,"risque"],["Saint-Germain-Laxis",156.3,370.3,"risque"],["Saint-Germain-sous-Doue",355.7,196.4,"viable"],["Saint-Germain-sur-École",68.1,446.5,"viable"],["Saint-Germain-sur-Morin",219.4,181.2,"viable"],["Saint-Hilliers",410.4,341.9,"risque"],["Saint-Jean-les-Deux-Jumeaux",304.4,139.1,"risque"],["Saint-Just-en-Brie",348.6,356.1,"viable"],["Saint-Léger",414.8,202.5,"viable"],["Saint-Loup-de-Naud",390.2,405.2,"risque"],["Saint-Mammès",209.2,505.0,"risque"],["Saint-Mard",152.4,72.3,"viable"],["Saint-Mars-Vieux-Maisons",438.3,271.1,"risque"],["Saint-Martin-des-Champs",443.9,241.4,"viable"],["Saint-Martin-du-Boschet",486.9,276.4,"risque"],["Saint-Martin-en-Bière",96.1,472.0,"risque"],["Saint-Méry",217.0,387.0,"risque"],["Saint-Mesmes",159.0,107.3,"viable"],["Saint-Ouen-en-Brie",255.1,385.0,"viable"],["Saint-Ouen-sur-Morin",383.9,160.1,"viable"],["Saint-Pathus",192.9,48.9,"viable"],["Saint-Pierre-lès-Nemours",139.2,585.7,"non-viable"],["Saint-Rémy-de-la-Vanne",404.0,223.6,"viable"],["Beautheil-Saints",324.3,256.1,"viable"],["Saint-Sauveur-lès-Bray",384.2,470.3,"risque"],["Saint-Sauveur-sur-École",79.0,429.0,"risque"],["Saint-Siméon",379.5,224.2,"risque"],["Saint-Soupplets",199.3,74.9,"viable"],["Saint-Thibault-des-Vignes",144.7,189.0,"viable"],["Salins",300.3,473.3,"risque"],["Sammeron",325.6,137.8,"viable"],["Samois-sur-Seine",178.6,460.5,"risque"],["Samoreau",188.4,482.3,"non-viable"],["Sancy",272.3,179.4,"viable"],["Sancy-lès-Provins",470.8,289.9,"risque"],["Savigny-le-Temple",97.5,373.5,"viable"],["Savins",384.1,423.2,"risque"],["Seine-Port",88.8,394.1,"risque"],["Sept-Sorts",339.8,137.5,"viable"],["Serris",194.0,200.6,"viable"],["Servon",104.6,286.5,"viable"],["Signy-Signets",318.6,154.5,"viable"],["Sigy",367.3,447.8,"non-viable"],["Sivry-Courtry",180.2,410.7,"viable"],["Sognolles-en-Montois",360.3,415.5,"risque"],["Soignolles-en-Brie",159.1,332.5,"viable"],["Soisy-Bouy",427.8,423.7,"risque"],["Solers",166.1,323.8,"risque"],["Souppes-sur-Loing",173.6,637.6,"non-evaluable"],["Sourdun",457.4,407.4,"risque"],["Tancrou",328.0,95.4,"viable"],["Thénisy",373.0,436.1,"risque"],["Thieux",135.1,92.2,"viable"],["Thomery",187.4,494.5,"non-viable"],["Thorigny-sur-Marne",159.5,169.1,"viable"],["Thoury-Férottes",263.3,561.2,"risque"],["Tigeaux",244.0,215.1,"viable"],["La Tombe",334.4,504.4,"risque"],["Torcy",130.2,195.2,"risque"],["Touquin",305.2,276.0,"viable"],["Tournan-en-Brie",189.3,269.8,"viable"],["Tousson",44.2,532.1,"risque"],["La Trétoire",401.8,179.1,"risque"],["Treuzy-Levelay",196.0,581.3,"non-viable"],["Trilbardou",201.9,132.5,"viable"],["Trilport",275.6,125.7,"viable"],["Trocy-en-Multien",274.1,70.0,"viable"],["Ury",109.2,535.1,"risque"],["Ussy-sur-Marne",324.0,117.4,"risque"],["Vaires-sur-Marne",123.7,184.0,"non-evaluable"],["Valence-en-Brie",242.3,462.2,"viable"],["Vanvillé",344.1,395.0,"risque"],["Varennes-sur-Seine",259.9,516.2,"risque"],["Varreddes",258.4,94.4,"viable"],["Vaucourtois",271.1,164.9,"risque"],["Le Vaudoué",71.7,531.2,"viable"],["Vaudoy-en-Brie",329.6,298.5,"viable"],["Vaux-le-Pénil",153.5,413.6,"risque"],["Vaux-sur-Lunain",271.0,619.1,"non-viable"],["Vendrest",341.0,69.4,"viable"],["Verdelot",458.3,175.7,"viable"],["Verneuil-l'Étang",213.3,339.0,"risque"],["Vernou-la-Celle-sur-Seine",223.1,492.1,"risque"],["Vert-Saint-Denis",120.7,386.2,"viable"],["Vieux-Champagne",356.3,370.9,"viable"],["Vignely",207.9,143.6,"viable"],["Villebéon",258.1,626.4,"non-evaluable"],["Villecerf",219.9,544.3,"risque"],["Villemaréchal",235.6,580.1,"non-viable"],["Villemareuil",284.8,150.7,"risque"],["Villemer",210.1,561.3,"risque"],["Villenauxe-la-Petite",433.5,494.9,"risque"],["Villeneuve-le-Comte",217.7,223.2,"viable"],["Villeneuve-les-Bordes",303.8,433.1,"risque"],["Villeneuve-Saint-Denis",196.6,222.3,"risque"],["Villeneuve-sous-Dammartin",124.5,79.4,"viable"],["Villeneuve-sur-Bellot",443.0,179.3,"viable"],["Villenoy",223.4,137.4,"viable"],["Villeparisis",116.6,137.3,"viable"],["Villeroy",189.8,110.4,"viable"],["Ville-Saint-Jacques",245.2,533.3,"viable"],["Villevaudé",138.0,155.3,"viable"],["Villiers-en-Bière",110.6,431.9,"viable"],["Villiers-Saint-Georges",477.8,327.9,"risque"],["Villiers-sous-Grez",126.6,552.7,"risque"],["Villiers-sur-Morin",230.8,197.1,"risque"],["Villiers-sur-Seine",466.0,458.2,"risque"],["Villuis",454.3,494.7,"risque"],["Vimpelles",367.7,467.0,"risque"],["Vinantes",171.8,95.8,"viable"],["Vincy-Manœuvre",270.7,48.1,"viable"],["Voinsles",299.2,309.6,"viable"],["Voisenon",137.6,383.5,"viable"],["Voulangis",241.8,205.3,"viable"],["Voulton",446.8,353.9,"risque"],["Voulx",276.9,570.5,"non-viable"],["Vulaines-lès-Provins",391.9,387.4,"viable"],["Vulaines-sur-Seine",188.7,473.7,"viable"],["Yèbles",186.5,338.2,"viable"]]}};
+</script>
+
+<script>
+/* ==========================================================================
+   DONNÉES DE LA MAQUETTE (statiques)
+   Dans l'application, elles viendront de la base via les templates Jinja.
+   ========================================================================== */
+/* Les 507 communes de Seine-et-Marne (77), territoire du MVP, prises dans les données de la carte */
+const COMMUNES = [];
+for (const commune of CARTE.seineEtMarne.communes) {
+  COMMUNES.push(commune[0]);
+}
+COMMUNES.sort((a, b) => a.localeCompare(b, "fr"));
+
+/* Périodes du MVP : chaque période est comparée à sa période de référence */
+const REFERENCES = { "2021-2030": "2011-2020", "2031-2040": "2011-2020", "2041-2050": "2011-2020", "2021-2050": "1991-2020" };
+let periodeChoisie = "2041-2050";
+
+/* Sources et scénarios servis par notre API Jimmy-Data.
+   Deux sources ou deux scénarios ne sont jamais mélangés dans un même résultat. */
+const OPEN_METEO = 'Données climatiques : <a href="https://open-meteo.com/">Open-Meteo.com</a>, à partir du programme CMIP6, servies par notre API Jimmy-Data (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>)';
+const DRIAS = 'Données climatiques : DRIAS, données Météo-France, CERFACS, IPSL, servies par notre API Jimmy-Data (<a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence Ouverte</a>)';
+const SOURCES = {
+  openmeteo: { rappel: "Open-Meteo, HighResMIP : scénario d'émissions élevé, proche du RCP 8.5",
+    scenario: "Scénario d'émissions élevé, proche du RCP 8.5, grille d'environ 10 km", credit: OPEN_METEO },
+  drias45: { rappel: "DRIAS, RCP 4.5 : scénario d'émissions modéré",
+    scenario: "Scénario d'émissions modéré (RCP 4.5), grille de 8 km", credit: DRIAS },
+  drias85: { rappel: "DRIAS, RCP 8.5 : scénario d'émissions élevé",
+    scenario: "Scénario d'émissions élevé (RCP 8.5), grille de 8 km", credit: DRIAS }
+};
+let sourceChoisie = "openmeteo";
+
+/* Modèles climatiques : nommés sous chaque groupe de barres.
+   Open-Meteo en a 7 ; DRIAS n'en a qu'un, le même pour ses deux scénarios. */
+const MODELES = [
+  { id: "FGOALS",  nom: "FGOALS_f3_H",    source: "openmeteo" },
+  { id: "MRI",     nom: "MRI_AGCM3_2_S",  source: "openmeteo" },
+  { id: "CMCC",    nom: "CMCC_CM2_VHR4",  source: "openmeteo" },
+  { id: "HIRAM",   nom: "HiRAM_SIT_HR",   source: "openmeteo" },
+  { id: "ECEARTH", nom: "EC_Earth3P_HR",  source: "openmeteo" },
+  { id: "MPI",     nom: "MPI_ESM1_2_XR",  source: "openmeteo" },
+  { id: "NICAM",   nom: "NICAM16_8S",     source: "openmeteo" },
+  { id: "DRIAS45", nom: "CNRM-ALADIN63",  source: "drias45" },
+  { id: "DRIAS85", nom: "CNRM-ALADIN63",  source: "drias85" }
+];
+
+/* Indicateurs Melun × Blé : VALEURS FICTIVES [période de référence, période choisie] */
+const INDICATEURS = [
+  { id: "echaudage", titre: "Jours d'échaudage",
+    definition: "Jours où la température maximale dépasse 25 °C, du 1er avril au 30 juin.",
+    unite: "jours/an", domaine: [0, 20], pas: 5, suffixe: "",
+    robustesse: { icone: "i-prudence", texte: "Indicateur d'extrêmes : prudence" },
+    valeurs: { FGOALS: [8, 15], MRI: [6, 10], CMCC: [9, 19], HIRAM: [7, 13], ECEARTH: [8, 14], MPI: [6, 12], NICAM: [9, 17],
+      DRIAS45: [7, 11], DRIAS85: [7, 14] } },
+  { id: "degres-jours", titre: "Degrés-jours base 0 °C",
+    definition: "Somme des températures moyennes (entre 0 et 25 °C), du 15 octobre au 31 juillet.",
+    unite: "°C·j", domaine: [0, 3500], pas: 500, suffixe: " : maturité plus précoce",
+    robustesse: { icone: "i-fiable", texte: "Fiable sur les moyennes" },
+    valeurs: { FGOALS: [2850, 3180], MRI: [2920, 3150], CMCC: [2880, 3260], HIRAM: [2900, 3200], ECEARTH: [2870, 3170],
+      MPI: [2890, 3140], NICAM: [2860, 3230], DRIAS45: [2880, 3090], DRIAS85: [2880, 3190] } },
+  { id: "gel-montaison", titre: "Gel pendant la montaison",
+    definition: "Jours où la température minimale descend sous −4 °C, entre les stades épi 1 cm et 2 nœuds.",
+    unite: "jours/an", domaine: [0, 10], pas: 2, suffixe: " : gel moins fréquent",
+    robustesse: { icone: "i-prudence", texte: "Indicateur d'extrêmes : prudence" },
+    valeurs: { FGOALS: [6, 3], MRI: [5, 3], CMCC: [7, 2], HIRAM: [6, 4], ECEARTH: [5, 2], MPI: [6, 3], NICAM: [7, 3],
+      DRIAS45: [6, 4], DRIAS85: [6, 3] } },
+  { id: "bilan-hydrique", titre: "Bilan hydrique en montaison",
+    definition: "Pluie moins besoin en eau de la plante, du stade 2 nœuds à l'épiaison. Négatif = déficit.",
+    unite: "mm", domaine: [-80, 0], pas: 20, suffixe: " : déficit plus marqué",
+    robustesse: { icone: "i-prudence", texte: "Fiabilité moyenne : dépend de la pluie" },
+    valeurs: { FGOALS: [-35, -58], MRI: [-28, -41], CMCC: [-40, -72], HIRAM: [-33, -52], ECEARTH: [-30, -47],
+      MPI: [-36, -55], NICAM: [-38, -66], DRIAS45: [-32, -44], DRIAS85: [-32, -53] } }
+];
+
+/* Bilan de Melun, blé tendre d'hiver : verdicts FICTIFS, une ligne par période */
+const BILAN = [
+  { categorie: "Périodes de 10 ans", lignes: [
+    { periode: "2021-2030", reference: "2011-2020", ref: "viable", hor: "viable", evolution: "Peu de changement", accord: "7 sur 7" },
+    { periode: "2031-2040", reference: "2011-2020", ref: "viable", hor: "risque", evolution: "Plus de jours échaudants en juin", accord: "5 sur 7" },
+    { periode: "2041-2050", reference: "2011-2020", ref: "viable", hor: "risque", evolution: "Plus de jours échaudants en juin", accord: "7 sur 7" } ] },
+  { categorie: "Période de 30 ans", lignes: [
+    { periode: "2021-2050", reference: "1991-2020", ref: "viable", hor: "risque", evolution: "Remplissage du grain plus chaud", accord: "6 sur 7" } ] }
+];
+
+/* Fiche blé : VALEURS RÉELLES du référentiel (§3.1), sans modification.
+   valeur null = cellule vide dans le référentiel → « non trouvée ». */
+const URL = {
+  agriclim: "https://pays-de-la-loire.chambres-agriculture.fr/fileadmin/user_upload/National/FAL_commun/publications/Pays_de_la_Loire/2022/2022_Catalogue_Indicateur_AgriClim_novembre_2022.pdf",
+  gate: "https://www.ocl-journal.org/fr/articles/ocl/pdf/2008/05/ocl2008155p332.pdf",
+  oracle: "https://www.centre-val-de-loire.developpement-durable.gouv.fr/IMG/pdf/oracle_version_intermediaire.pdf",
+  arvalisGel: "https://www.arvalis.fr/infos-techniques/gel-quel-risque-pour-les-bles-qui-entament-leur-montaison",
+  arvalisEndurcissement: "https://www.arvalis.fr/infos-techniques/lendurcissement-determine-la-tolerance-au-gel-des-cereales",
+  faoKc: "https://www.fao.org/3/x0490e/x0490e0b.htm",
+  tarn: "https://tarn.chambre-agriculture.fr/fileadmin/user_upload/Occitanie/074_Inst-Tarn/1-PRODUCTIONS_TECHNIQUES/Cultures/Grandes_cultures/Bulletins_VigiCultures_C%C3%A9r%C3%A9ales/Message17_Irrigation_Avril2020.pdf",
+  arvalisVernal: "https://www.arvalis.fr/infos-techniques/la-vernalisation-un-passage-oblige-pour-fleurir"
+};
+const SEUILS_BLE = [
+  { param: "Température de base", valeur: "0 °C", fourchette: null, stade: "Tout le cycle", statut: "verifiee",
+    sources: [["Chambres d'agriculture (AgriClim 2022)", URL.agriclim], ["ARVALIS ; INRAE GDEC", null]], type: "Primaire" },
+  { param: "Plafond des degrés-jours", valeur: "25 °C", fourchette: null, stade: "Calcul des degrés-jours, depuis le semis", statut: "unique",
+    sources: [["Chambres d'agriculture (AgriClim 2022, p. 37-40)", URL.agriclim]], type: "Primaire" },
+  { param: "Somme semis → épi 1 cm", valeur: "1 100 °C·j", fourchette: "650 – 1 250 °C·j", stade: "Début montaison", statut: "verifiee",
+    sources: [["Chambres d'agriculture (AgriClim 2022)", URL.agriclim], ["ARVALIS", null]], type: "Primaire" },
+  { param: "Somme épiaison → maturité", valeur: "780 °C·j", fourchette: "700 – 850 °C·j", stade: "Remplissage du grain", statut: "verifiee",
+    sources: [["ARVALIS (2023) ; INRAE GDEC", null]], type: "Primaire" },
+  { param: "Somme semis → grain pâteux", valeur: "2 800 °C·j", fourchette: null, stade: "Semis → grain pâteux", statut: "unique",
+    sources: [["Chambres d'agriculture (AgriClim 2022)", URL.agriclim]], type: "Primaire" },
+  { param: "Seuil d'échaudage (Tx)", valeur: "25 °C", fourchette: null, stade: "Remplissage du grain", statut: "verifiee",
+    sources: [["Gate et al., OCL 2008", URL.gate], ["ORACLE Centre-Val de Loire", URL.oracle], ["AgriClim ; Climadiag", null]], type: "Primaire" },
+  { param: "Gel à la montaison (sous abri)", valeur: "−4 °C", fourchette: null, stade: "Montaison, dès épi 1 cm", statut: "verifiee",
+    sources: [["ARVALIS", URL.arvalisGel], ["Chambres d'agriculture (AgriClim)", URL.agriclim]], type: "Primaire" },
+  { param: "Gel à la floraison (sous abri)", valeur: "0 °C", fourchette: null, stade: "Floraison", statut: "unique",
+    sources: [["ARVALIS (02/05/2024)", null]], type: "Primaire" },
+  { param: "Gel létal d'hiver", valeur: null, fourchette: "−20 à −12 °C", stade: "Tallage, plante endurcie", statut: "contradictoire",
+    sources: [["ARVALIS (−12 à −15 °C)", URL.arvalisEndurcissement], ["FAO / ECOCROP (−20 °C)", null]], type: "Primaire" },
+  { param: "Chaleur : avortement", valeur: "32 / 30 °C", fourchette: null, stade: "Méiose-fécondation / avant floraison", statut: "unique",
+    sources: [["Gate et al. 2008 ; ARVALIS 2017", URL.gate]], type: "Primaire" },
+  { param: "Besoin en eau du cycle", valeur: null, fourchette: "400 – 650 mm", stade: "Cycle complet", statut: "contradictoire",
+    sources: [["ARVALIS via CA du Tarn (≈ 400)", URL.tarn], ["FAO (450 – 650)", null]], type: "Primaire" },
+  { param: "Déficit hydrique en montaison", valeur: "40 mm", fourchette: null, stade: "2 nœuds → floraison", statut: "unique",
+    sources: [["ARVALIS via CA du Tarn", URL.tarn]], type: "Primaire" },
+  { param: "Coefficient cultural Kc", valeur: "1,15", fourchette: null, stade: "Mi-saison (ini 0,7 ; fin 0,25 – 0,4)", statut: "unique",
+    sources: [["FAO-56, table 12", URL.faoKc]], type: "Primaire" },
+  { param: "Température optimale minimale", valeur: "15 °C", fourchette: null, stade: "Croissance, tallage", statut: "unique",
+    sources: [["FAO ; ECOCROP", null]], type: "Primaire" },
+  { param: "Température optimale maximale", valeur: null, fourchette: "20 – 23 °C", stade: "—", statut: "contradictoire",
+    sources: [["FAO (20) ; ECOCROP (23)", null]], type: "Primaire" },
+  { param: "Vernalisation : température", valeur: "3 – 10 °C", fourchette: null, stade: "Automne – hiver", statut: "verifiee",
+    sources: [["ARVALIS (2019)", URL.arvalisVernal], ["Académie d'Agriculture", null]], type: "Primaire" },
+  { param: "Vernalisation : durée", valeur: "60 jours", fourchette: "45 – 60 jours", stade: "Types hiver", statut: "verifiee",
+    sources: [["ARVALIS", URL.arvalisVernal], ["Réussir", null]], type: "Primaire" }
+];
+
+const LIBELLES_VERDICT = { "viable": "Viable", "risque": "À risque", "non-viable": "Non viable", "non-evaluable": "Non évaluable" };
+const LIBELLES_STATUT = { verifiee: "Vérifiée", unique: "Source unique", contradictoire: "Contradictoire", "non-trouvee": "Non trouvée" };
+
+/* ==========================================================================
+   OUTILS
+   ========================================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const NS = "http://www.w3.org/2000/svg";
+
+/* Nombre au format français, avec signe moins typographique */
+function formater(n, signe = false) {
+  const t = Math.abs(n).toLocaleString("fr-FR");
+  if (n < 0) return "−" + t;
+  return (signe && n > 0 ? "+" : "") + t;
+}
+const EXEMPLE = `<span class="exemple"><svg aria-hidden="true"><use href="#i-exemple"/></svg>Valeurs d'exemple</span>`;
+const badgeVerdict = c => `<span class="verdict verdict-${c}"><svg aria-hidden="true"><use href="#i-${c}"/></svg>${LIBELLES_VERDICT[c]}</span>`;
+
+function el(nom, attrs = {}, texte) {
+  const e = document.createElementNS(NS, nom);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (texte !== undefined) e.textContent = texte;
+  return e;
+}
+
+/* ==========================================================================
+   NAVIGATION ENTRE LES 5 VUES (ancres)
+   ========================================================================== */
+const VUES = ["accueil", "departement", "resultat", "bilan", "fiche", "compte"];
+const nav = $("#nav-principale"), boutonMenu = $(".bouton-menu");
+
+function afficherVue(deplacerFocus) {
+  const cible = location.hash.slice(1) || "accueil";
+  if (!VUES.includes(cible)) return;   // ex. #contenu : on reste sur la vue courante
+  VUES.forEach(v => { $("#vue-" + v).hidden = v !== cible; });
+  $$("a", nav).forEach(a => a.getAttribute("href") === "#" + cible ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  const vue = $("#vue-" + cible);
+  document.title = vue.dataset.titre + " – Magensia";
+  nav.dataset.ouvert = "false"; boutonMenu.setAttribute("aria-expanded", "false");
+  window.scrollTo({ top: 0, behavior: "instant" });
+  if (cible === "resultat") dessinerGraphiques();
+  if (deplacerFocus) $$("h1", vue).find(h => !h.closest("[hidden]"))?.focus({ preventScroll: true });
+}
+window.addEventListener("hashchange", () => afficherVue(true));
+boutonMenu.addEventListener("click", () => {
+  const ouvert = nav.dataset.ouvert === "true";
+  nav.dataset.ouvert = String(!ouvert);
+  boutonMenu.setAttribute("aria-expanded", String(!ouvert));
+});
+
+/* ==========================================================================
+   ACCUEIL : autocomplétion simulée
+   ========================================================================== */
+const champ = $("#commune-accueil"), liste = $("#suggestions-communes"), erreurCommune = $("#erreur-commune");
+const sansAccent = t => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+let actif = -1;
+
+function fermerListe() { liste.hidden = true; champ.setAttribute("aria-expanded", "false"); champ.removeAttribute("aria-activedescendant"); }
+function proposer() {
+  const s = sansAccent(champ.value.trim());
+  erreurCommune.hidden = true; champ.removeAttribute("aria-invalid");
+  const res = s ? COMMUNES.filter(c => sansAccent(c).startsWith(s)) : COMMUNES;
+  liste.innerHTML = res.map((c, i) => `<li role="option" id="sugg-${i}" aria-selected="false" data-valeur="${c}"><mark>${c.slice(0, s.length)}</mark>${c.slice(s.length)}</li>`).join("");
+  actif = -1;
+  if (res.length) { liste.hidden = false; champ.setAttribute("aria-expanded", "true"); } else fermerListe();
+}
+function choisir(nom) { champ.value = nom; fermerListe(); erreurCommune.hidden = true; champ.removeAttribute("aria-invalid"); }
+champ.addEventListener("input", proposer);
+champ.addEventListener("focus", proposer);
+champ.addEventListener("blur", fermerListe);
+champ.addEventListener("keydown", e => {
+  const items = $$("li", liste);
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    if (liste.hidden) proposer();
+    if (!items.length) return;
+    actif = (actif + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+    items.forEach((li, i) => li.setAttribute("aria-selected", String(i === actif)));
+    champ.setAttribute("aria-activedescendant", items[actif].id);
+    items[actif].scrollIntoView({ block: "nearest" });
+  } else if (e.key === "Enter" && actif >= 0 && !liste.hidden) {
+    e.preventDefault(); choisir(items[actif].dataset.valeur);
+  } else if (e.key === "Escape") fermerListe();
+});
+liste.addEventListener("mousedown", e => { const li = e.target.closest("li"); if (li) { e.preventDefault(); choisir(li.dataset.valeur); } });
+
+$("#form-accueil").addEventListener("submit", e => {
+  e.preventDefault();
+  const s = sansAccent(champ.value.trim());
+  if (s && !COMMUNES.some(c => sansAccent(c) === s)) {
+    champ.focus();   // d'abord le focus : il relance la liste, qui efface l'erreur
+    fermerListe();
+    erreurCommune.hidden = false;
+    champ.setAttribute("aria-invalid", "true");
+    return;
+  }
+  location.hash = "#resultat";   // maquette : toujours l'exemple Melun × Blé
+});
+
+/* ==========================================================================
+   RÉSULTAT : sélection, légende, panneaux, graphiques en haltères
+   ========================================================================== */
+let optionsCommunes = "";
+for (const nom of COMMUNES) {
+  if (nom === "Melun") {
+    optionsCommunes += `<option selected>${nom}</option>`;
+  } else {
+    optionsCommunes += `<option>${nom}</option>`;
+  }
+}
+$("#commune-resultat").innerHTML = optionsCommunes;
+const actifs = new Set();
+const modelesChoisis = () => MODELES.filter(m => m.source === sourceChoisie && actifs.has(m.id));
+
+/* Une case par modèle de la source choisie, toutes cochées au départ */
+function remplirModeles() {
+  actifs.clear();
+  let cases = "";
+  for (const m of MODELES) {
+    if (m.source === sourceChoisie) {
+      actifs.add(m.id);
+      cases += `<label class="case"><input type="checkbox" value="${m.id}" checked>${m.nom}</label>`;
+    }
+  }
+  $("#modeles-coches").innerHTML = cases;
+}
+remplirModeles();
+
+/* Période et source sont les mêmes sur les pages Département et Résultat : changer l'une change l'autre */
+function changerChoix() {
+  for (const liste of $$(".choix-periode")) {
+    liste.value = periodeChoisie;
+  }
+  for (const liste of $$(".choix-source")) {
+    liste.value = sourceChoisie;
+  }
+  remplirModeles();
+  majResultat();
+  majDepartement();
+}
+for (const liste of $$(".choix-periode")) {
+  liste.addEventListener("change", e => {
+    periodeChoisie = e.target.value;
+    changerChoix();
+  });
+}
+for (const liste of $$(".choix-source")) {
+  liste.addEventListener("change", e => {
+    sourceChoisie = e.target.value;
+    changerChoix();
+  });
+}
+$("#modeles-coches").addEventListener("change", e => {
+  const c = e.target;
+  if (!c.checked && actifs.size === 1) { c.checked = true; return; }   // au moins un modèle
+  c.checked ? actifs.add(c.value) : actifs.delete(c.value);
+  majResultat();
+});
+$("#form-selection").addEventListener("submit", e => e.preventDefault());
+
+/* Fourchette des écarts entre modèles : jamais un chiffre unique */
+function synthese(ind) {
+  const ecarts = modelesChoisis().map(m => ind.valeurs[m.id][1] - ind.valeurs[m.id][0]);
+  const min = Math.min(...ecarts), max = Math.max(...ecarts);
+  if (ecarts.length === 1) return `${formater(min, true)} ${ind.unite} (un seul modèle : pas de fourchette)`;
+  return `${formater(min, true)} à ${formater(max, true)} ${ind.unite} selon les modèles${ind.suffixe}`;
+}
+
+function majResultat() {
+  const modeles = modelesChoisis(), n = modeles.length;
+  $("#rappel-modeles").textContent = n === 1 ? "1 modèle" : `${n} modèles`;
+  $("#accord-verdict").textContent = n === 1 ? "1 modèle sur 1 : pas de fourchette possible, interprétation fragile." : `${n} modèles sur ${n} vont dans le même sens.`;
+
+  // Source et scénario : rappelés en haut, dans l'avertissement et sous chaque graphique
+  const source = SOURCES[sourceChoisie];
+  const reference = REFERENCES[periodeChoisie];
+  $("#rappel-periode").textContent = reference + " → " + periodeChoisie;
+  $("#rappel-source").textContent = source.rappel;
+  $("#avertissement-resultat").textContent = "Projection climatique, pas une prévision. " + source.scenario + ", chiffres moins fiables sur les extrêmes.";
+  if (n === 1) {
+    $("#selon-modeles").textContent = "le modèle " + modeles[0].nom;
+  } else {
+    $("#selon-modeles").textContent = `les ${n} modèles`;
+  }
+
+  // Légende commune aux graphiques (une seule fois, au-dessus)
+  const pastille = c => `<svg viewBox="0 0 18 18"><rect x="1" y="1" width="16" height="16" rx="3" fill="${c}"/></svg>`;
+  $("#legende-graphiques").innerHTML =
+    `<span>${pastille(COULEUR_REF)}${reference} (référence)</span>
+     <span>${pastille(COULEUR_HOR)}${periodeChoisie} (période choisie)</span>`;
+
+  $("#panneaux-indicateurs").innerHTML = INDICATEURS.map(ind => {
+    const lignes = modeles.map(m => {
+      const [r, h] = ind.valeurs[m.id];
+      return `<tr><th scope="row">${m.nom}</th><td class="num">${formater(r)}</td><td class="num">${formater(h)}</td><td class="num">${formater(h - r, true)}</td></tr>`;
+    }).join("");
+    return `
+    <article class="carte indicateur" aria-labelledby="titre-${ind.id}">
+      <div>
+        <div class="tete-bloc"><h3 id="titre-${ind.id}">${ind.titre}</h3>${EXEMPLE}</div>
+        <p class="definition">${ind.definition}</p>
+      </div>
+      <p class="synthese">${synthese(ind)}</p>
+      <div class="graphique" data-indicateur="${ind.id}"></div>
+      <div class="pied-indicateur">
+        <span class="badge"><svg aria-hidden="true"><use href="#${ind.robustesse.icone}"/></svg>${ind.robustesse.texte}</span>
+        <p class="credit">${source.credit}</p>
+      </div>
+      <details class="donnees">
+        <summary>Voir les données</summary>
+        <div class="table-defilante">
+          <table class="tableau">
+            <caption class="sr-only">${ind.titre} (${ind.unite}), Melun, valeurs d'exemple</caption>
+            <thead><tr><th scope="col">Modèle</th><th scope="col" class="num">${reference}</th><th scope="col" class="num">${periodeChoisie}</th><th scope="col" class="num">Évolution</th></tr></thead>
+            <tbody>${lignes}</tbody>
+          </table>
+        </div>
+      </details>
+    </article>`;
+  }).join("");
+  dessinerGraphiques();
+}
+
+/* Histogramme groupé : pour chaque modèle, une barre 2011-2020 (claire) et une barre 2041-2050 (foncée),
+   valeur écrite sur chaque barre. Les barres partent de 0 (vers le bas si la valeur est négative).
+   Dessiné à la largeur réelle du conteneur pour rester lisible à 360 px. */
+const COULEUR_REF = "#9CA3AB", COULEUR_HOR = "#334155";
+function dessinerBarres(conteneur, ind) {
+  const modeles = modelesChoisis();
+  const L = Math.max(260, conteneur.clientWidth), etroit = L < 520;
+  const g = etroit ? 44 : 56, d = 8, haut = 22, hZone = etroit ? 190 : 220, bas = 30;
+  const H = haut + hZone + bas;
+  const [d0, d1] = ind.domaine;
+  const y = v => haut + (d1 - v) / (d1 - d0) * hZone;
+  const fs = etroit ? 11 : 12;
+  const largeurGroupe = (L - g - d) / modeles.length;
+  const lb = Math.min(46, largeurGroupe * 0.3);            // largeur d'une barre
+
+  const svg = el("svg", { viewBox: `0 0 ${L} ${H}`, width: L, height: H, role: "img", "aria-label": `${ind.titre} : ${synthese(ind)}. Valeurs d'exemple ; détail dans « Voir les données ».` });
+
+  // Graduations horizontales + unité en haut de l'axe
+  for (let v = d0; v <= d1; v += ind.pas) {
+    svg.appendChild(el("line", { x1: g, x2: L - d, y1: y(v), y2: y(v), stroke: v === 0 ? "#8A939B" : "#EEF0F2" }));
+    svg.appendChild(el("text", { x: g - 8, y: y(v) + 4, "text-anchor": "end", "font-size": fs, fill: "#5C636A" }, formater(v)));
+  }
+  svg.appendChild(el("text", { x: 0, y: 12, "font-size": fs, fill: "#5C636A" }, ind.unite));
+
+  modeles.forEach((m, i) => {
+    const cx = g + largeurGroupe * (i + 0.5);
+    ind.valeurs[m.id].forEach((v, k) => {
+      const x0 = k === 0 ? cx - lb - 3 : cx + 3;
+      const y0 = Math.min(y(v), y(0)), h = Math.abs(y(v) - y(0));
+      svg.appendChild(el("rect", { x: x0, y: y0, width: lb, height: Math.max(h, 1), rx: 3, fill: k === 0 ? COULEUR_REF : COULEUR_HOR }));
+      const ty = v >= 0 ? y(v) - 6 : y(v) + 14;            // étiquette au bout de la barre
+      svg.appendChild(el("text", { x: x0 + lb / 2, y: ty, "text-anchor": "middle", "font-size": fs, "font-weight": 600, fill: "#212529", style: "font-variant-numeric: tabular-nums" }, formater(v)));
+    });
+    // Nom du modèle sous le groupe (abrégé sur petit écran)
+    const nom = etroit ? m.nom.split("_")[0] : m.nom;
+    svg.appendChild(el("text", { x: cx, y: haut + hZone + 20, "text-anchor": "middle", "font-size": fs, fill: "#212529", "font-weight": 500 }, nom));
+  });
+  conteneur.replaceChildren(svg);
+}
+function dessinerGraphiques() {
+  if ($("#vue-resultat").hidden) return;
+  $$(".graphique").forEach(c => dessinerBarres(c, INDICATEURS.find(i => i.id === c.dataset.indicateur)));
+}
+let minuterie;
+window.addEventListener("resize", () => { clearTimeout(minuterie); minuterie = setTimeout(dessinerGraphiques, 120); });
+
+$("#btn-favori").addEventListener("click", () => { $("#msg-favori").hidden = false; $("#msg-export").hidden = true; });
+$("#btn-export").addEventListener("click", () => { $("#msg-export").hidden = false; $("#msg-favori").hidden = true; });
+
+/* ==========================================================================
+   DÉPARTEMENT : carte de France, communes du 77, répartition et tableau
+   ========================================================================== */
+const ORDRE_VERDICTS = ["viable", "risque", "non-viable", "non-evaluable"];
+
+function dessinerCartes() {
+  const france = CARTE.france;
+  let chemins = "";
+  for (const dep of france.departements) {
+    if (dep.code === "77") {
+      chemins += `<a href="#departement"><path class="dep-actif" d="${dep.d}"><title>Seine-et-Marne (77) : calculé</title></path></a>`;
+    } else {
+      chemins += `<path class="dep" d="${dep.d}"><title>Département ${dep.code} : pas encore calculé</title></path>`;
+    }
+  }
+  $("#carte-france").innerHTML = `<svg viewBox="0 0 ${france.largeur} ${france.hauteur}" role="img" aria-label="Carte de France : seule la Seine-et-Marne est calculée">${chemins}</svg>`;
+
+  const zone = CARTE.seineEtMarne;
+  let points = "";
+  let lignes = "";
+  for (const [nom, x, y, verdict] of zone.communes) {
+    points += `<a href="#resultat"><circle class="point point-${verdict}" cx="${x}" cy="${y}" r="4.5"><title>${nom} : ${LIBELLES_VERDICT[verdict]}</title></circle></a>`;
+    lignes += `<tr><td>${nom}</td><td>${badgeVerdict(verdict)}</td></tr>`;
+  }
+  $("#carte-77").innerHTML = `<svg viewBox="0 0 ${zone.largeur} ${zone.hauteur}" role="img" aria-label="Communes de Seine-et-Marne colorées selon leur verdict ; détail dans le tableau des communes"><path class="contour-77" d="${zone.contour}"/>${points}</svg>`;
+  $("#corps-communes").innerHTML = lignes;
+
+  let legende = "";
+  for (const verdict of ORDRE_VERDICTS) {
+    legende += `<span><svg viewBox="0 0 12 12"><circle class="point-${verdict}" cx="6" cy="6" r="5"/></svg>${LIBELLES_VERDICT[verdict]}</span>`;
+  }
+  $("#legende-carte").innerHTML = legende;
+}
+
+function majDepartement() {
+  const source = SOURCES[sourceChoisie];
+  let nombreModeles = 0;
+  for (const m of MODELES) {
+    if (m.source === sourceChoisie) {
+      nombreModeles += 1;
+    }
+  }
+  $("#dep-periode").textContent = REFERENCES[periodeChoisie] + " → " + periodeChoisie;
+  if (nombreModeles === 1) {
+    $("#dep-modeles").textContent = "1 modèle";
+  } else {
+    $("#dep-modeles").textContent = nombreModeles + " modèles";
+  }
+  $("#dep-source").textContent = source.rappel;
+  $("#credit-departement").innerHTML = source.credit;
+  $("#avertissement-departement").textContent = "Projection climatique, pas une prévision. " + source.scenario + ", chiffres moins fiables sur les extrêmes.";
+
+  const compte = { "viable": 0, "risque": 0, "non-viable": 0, "non-evaluable": 0 };
+  for (const commune of CARTE.seineEtMarne.communes) {
+    compte[commune[3]] += 1;
+  }
+  let compteurs = "";
+  for (const verdict of ORDRE_VERDICTS) {
+    compteurs += `<div class="compteur" style="color:var(--${verdict})"><svg aria-hidden="true"><use href="#i-${verdict}"/></svg><strong>${compte[verdict]}</strong><span>${LIBELLES_VERDICT[verdict]}</span></div>`;
+  }
+  $("#compteurs-departement").innerHTML = compteurs;
+}
+dessinerCartes();
+majDepartement();
+
+/* ==========================================================================
+   BILAN : tableau groupé ; chaque ligne mène au résultat
+   ========================================================================== */
+let lignesBilan = "";
+for (const groupe of BILAN) {
+  lignesBilan += `<tr class="groupe"><th colspan="5" scope="colgroup">${groupe.categorie}</th></tr>`;
+  for (const l of groupe.lignes) {
+    lignesBilan += `<tr class="ligne-cliquable">
+      <td><a href="#resultat">${l.periode}</a></td>
+      <td>${l.reference} : ${badgeVerdict(l.ref)}</td>
+      <td>${badgeVerdict(l.hor)}</td>
+      <td>${l.evolution}</td>
+      <td class="nombre">${l.accord}</td>
+    </tr>`;
+  }
+}
+$("#corps-bilan").innerHTML = lignesBilan;
+$("#corps-bilan").addEventListener("click", e => {
+  if (e.target.closest(".ligne-cliquable") && !e.target.closest("a")) location.hash = "#resultat";
+});
+
+/* ==========================================================================
+   FICHE CULTURE : tableau des seuils (4 colonnes, infos secondaires en dessous)
+   ========================================================================== */
+$("#corps-seuils").innerHTML = SEUILS_BLE.map(s => `<tr>
+  <th scope="row" style="font-weight:500">${s.param}<span class="sous-ligne">${s.stade}</span></th>
+  <td class="nombre"><strong>${s.valeur === null ? '<span class="non-trouvee">non trouvée</span>' : s.valeur}</strong>${s.fourchette ? `<span class="sous-ligne">${s.fourchette}</span>` : ""}</td>
+  <td><span class="statut statut-${s.statut}"><svg aria-hidden="true"><use href="#i-${s.statut}"/></svg>${LIBELLES_STATUT[s.statut]}</span></td>
+  <td>${s.sources.map(([nom, url]) => url ? `<a href="${url}" target="_blank" rel="noopener">${nom}<span class="sr-only"> (nouvel onglet)</span></a>` : nom).join("<br>")}<span class="sous-ligne">${s.type}</span></td>
+</tr>`).join("");
+
+/* ==========================================================================
+   COMPTE : vérifications simples, aucun envoi
+   ========================================================================== */
+function erreur(champ, id, ko) {
+  $(id).hidden = !ko;
+  ko ? champ.setAttribute("aria-invalid", "true") : champ.removeAttribute("aria-invalid");
+}
+$("#form-compte").addEventListener("submit", e => {
+  e.preventDefault();
+  const email = $("#email"), mdp = $("#mdp"), ok = $("#consentement");
+  const emailKo = !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim());
+  const mdpKo = mdp.value.length < 12 || !/[a-z]/i.test(mdp.value) || !/\d/.test(mdp.value) || mdp.value === email.value;
+  erreur(email, "#erreur-email", emailKo);
+  erreur(mdp, "#erreur-mdp", mdpKo);
+  erreur(ok, "#erreur-consentement", !ok.checked);
+  const premier = [[emailKo, email], [mdpKo, mdp], [!ok.checked, ok]].find(([ko]) => ko);
+  $("#msg-compte").hidden = !!premier;
+  if (premier) premier[1].focus();
+});
+
+/* DÉMARRAGE */
+majResultat();
+afficherVue(false);
+</script>
+</body>
+</html>

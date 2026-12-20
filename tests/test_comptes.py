@@ -54,6 +54,7 @@ def app(base, monkeypatch):
         DATABASE_URL = URL
         TESTING = True
         ENVOI_LIEN = staticmethod(garder_lien)
+        MAQUETTE_EN_LIGNE = False             # les comptes sont testés sans la maquette par-dessus
     monkeypatch.setattr(comptes, "un", detail_fixe)
     a = create_app(C)
     a.liens = liens
