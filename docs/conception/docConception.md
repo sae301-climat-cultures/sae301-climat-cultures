@@ -137,16 +137,18 @@ Détail : [`contratInterface.md`](contratInterface.md), [`clientApi.md`](clientA
 
 ## 8. Écrans
 
+Le site en ligne affiche la maquette cliquable, reprise pour coller au MVP : les communes du 77, le blé seul, et le choix de la période, de la source et du scénario.
+
 | Écran | Rôle |
 |---|---|
-| Accueil et recherche | Trouver une commune par son nom ou son code INSEE |
-| Département | Carte et répartition des communes par verdict, avec un tableau équivalent |
-| Fiche commune | Verdict, fiabilité, fourchette entre modèles, courbe de semis, déroulé des stades, repères climatiques |
-| Fiche culture | Stades, règles, seuils et leurs sources |
-| Sources et licences | Mentions des données |
-| Compte et Confidentialité | Connexion, favoris, export, suppression, information RGPD |
+| Accueil | Choisir une commune de Seine-et-Marne et la culture, puis aller vers le résultat, la carte, le bilan ou la fiche culture |
+| Département | Répartition des 507 communes par verdict, carte de France (seul le 77 est calculé), carte des communes et tableau équivalent |
+| Résultat | Verdict de la période choisie, sa cause, l'accord des modèles, et un graphique par indicateur avec sa fourchette |
+| Bilan commune | Le blé d'une commune sur toutes les périodes, chacune comparée à sa référence |
+| Fiche culture | Seuils retenus et leurs sources, façon de calculer, limites |
+| Compte | Création d'un compte facultatif, pour garder des favoris, et ce que nous conservons |
 
-Le verdict est toujours écrit avec un mot et une icône, jamais avec la couleur seule. Chaque graphique a un tableau équivalent. La cible est le niveau WCAG 2.1 AA. La maquette cliquable a été reprise pour coller au MVP : communes du 77, blé seul, page Département, choix de la période, de la source et du scénario.
+Le verdict est toujours écrit avec un mot et une icône, jamais avec la couleur seule. Chaque graphique a un tableau équivalent, et la carte a le tableau des communes. La cible est le niveau WCAG 2.1 AA. Les pages calculées depuis la base restent dans le code : le réglage `FLORA_MAQUETTE=0` les remet en ligne.
 
 Détail : [`maquettes-ihm.md`](maquettes-ihm.md).
 
