@@ -1,6 +1,6 @@
 # Maquettes et écrans
 
-Maquette : [`maquette/maquette-magensia.html`](maquette/maquette-magensia.html), à ouvrir dans un navigateur. Sa justification : [`maquette/justificationMaquette_Magensia.pdf`](maquette/justificationMaquette_Magensia.pdf).
+Maquette : [`app/static/maquette-magensia.html`](../../app/static/maquette-magensia.html), à ouvrir dans un navigateur. C'est elle que le site en ligne affiche, à la place des pages calculées (voir `app/maquette.py`). Sa justification : [`maquette/justificationMaquette_Magensia.pdf`](maquette/justificationMaquette_Magensia.pdf).
 
 C'est notre maquette cliquable du départ, reprise pour coller au MVP. Elle couvre les 507 communes de Seine-et-Marne et le blé tendre d'hiver, et une page Département montre la carte. On y choisit la période, puis la source et le scénario : Open-Meteo HighResMIP avec 7 modèles, ou DRIAS en RCP 4.5 ou RCP 8.5 avec un seul modèle. Les données passent par notre API Jimmy-Data. Tout est en HTML, CSS et JavaScript, sans framework, et les graphiques comme les verdicts sont des valeurs d'exemple.
 

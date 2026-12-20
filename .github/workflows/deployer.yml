@@ -87,7 +87,7 @@ jobs:
 
       - name: Vérification en ligne
         run: |
-          for page in /api/health / /sources; do
+          for page in /api/health /; do
             for essai in 1 2 3 4 5 6; do
               code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE_URL$page") && [ "$code" = 200 ] && break
               sleep 10

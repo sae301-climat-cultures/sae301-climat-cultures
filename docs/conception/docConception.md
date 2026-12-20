@@ -11,7 +11,7 @@ Ce document résume la conception du site. Chaque partie renvoie au document qui
 | [`calcul-indicateurs.md`](calcul-indicateurs.md) | Moteur de calcul, score, verdict, calibration, limites |
 | [`contratInterface.md`](contratInterface.md) | Contrat d'interface DEV ↔ DATA, API Jimmy-Data |
 | [`clientApi.md`](clientApi.md) | Client de l'API dans le site |
-| [`maquettes-ihm.md`](maquettes-ihm.md) et [`maquette/`](maquette/maquette-magensia.html) | Écrans, formulaires, accessibilité |
+| [`maquettes-ihm.md`](maquettes-ihm.md) et [`maquette`](../../app/static/maquette-magensia.html) | Écrans, formulaires, accessibilité |
 | [`rgpd.md`](rgpd.md) | Données personnelles, sécurité, registre |
 | [`plan-de-tests.md`](plan-de-tests.md) | Tests automatiques et recette |
 | [`sources-licences.md`](sources-licences.md) | Sources des données et mentions |
