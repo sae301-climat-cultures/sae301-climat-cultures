@@ -4,7 +4,7 @@ Ce dossier contient deux documents, qui ont chacun leur rôle :
 
 | Document | Rôle | Fichiers |
 |---|---|---|
-| **Agrégat de recherche** | **Pour le rendu.** Toutes les valeurs trouvées pendant la SAÉ (J1 et J2), **chacune avec sa source** : organisme, titre, URL, citation, date de consultation. C'est le fichier qu'on complète quand on trouve une nouvelle valeur | `seuils_toutes_cultures.xlsx` (onglets « A lire », « Tous les seuils », puis un par culture) et `seuils_toutes_cultures.csv` (496 lignes) |
+| **Agrégat de recherche** | **Pour le rendu.** Toutes les valeurs trouvées pendant le projet, **chacune avec sa source** : organisme, titre, URL, citation, date de consultation. C'est le fichier qu'on complète quand on trouve une nouvelle valeur | `seuils_toutes_cultures.xlsx` (onglets « A lire », « Tous les seuils », puis un par culture) et `seuils_toutes_cultures.csv` (496 lignes) |
 | **Référentiel structuré** | **Ce qu'on utilise concrètement.** Tiré de l'agrégat par `outils/structurer_seuils.py`, avec des codes fermés et une ligne par valeur chiffrée. On ne le modifie jamais à la main | `referentiel/referentiel_seuils.xlsx`, et les CSV `seuils`, `sources`, `notes`, `listes` |
 
 | Fichier du référentiel | Contenu |
@@ -113,16 +113,16 @@ La description de chaque code est dans `listes.csv` et dans l'onglet `listes` du
 
 | `raison` | Lignes | Ce que c'est |
 |---|---|---|
-| `SANS_SOURCE` | 32 | Valeur chiffrée sans document, surtout la fiche résumé par culture du J1. À rattacher à une source avant tout usage |
-| `NON_SOURCEE` | 28 | Jeu d'amorçage du prof (betterave, pomme de terre, soja…). **Ne pas utiliser dans un calcul** |
+| `SANS_SOURCE` | 32 | Valeur chiffrée sans document, surtout la première fiche résumé par culture. À rattacher à une source avant tout usage |
+| `NON_SOURCEE` | 28 | Jeu de départ fourni sans source (betterave, pomme de terre, soja…). **Ne pas utiliser dans un calcul** |
 | `QUALITATIF` | 16 | Information utile mais sans seuil chiffré (périodes de semis, stades sensibles à l'eau) |
 | `NON_TROUVEE` | 6 | Valeur cherchée mais pas trouvée |
 
-Les valeurs de l'amorçage du prof restent dans les notes. Pour le soja, la betterave et la pomme de terre, des sources ont été trouvées le 11/12/2026 (section suivante).
+Les valeurs de ce jeu de départ restent dans les notes. Pour le soja, la betterave et la pomme de terre, des sources ont été trouvées le 11/12/2026 (section suivante).
 
 ## Sources trouvées pour le soja, la betterave et la pomme de terre (11/12/2026)
 
-Jusqu'au 10/12, ces trois cultures n'avaient que les valeurs de l'amorçage du prof, sans source. 37 valeurs sourcées ont été ajoutées à l'agrégat (`origine = J2-recherche-11-12`, `verifie_par = À RELIRE`) :
+Jusqu'au 10/12, ces trois cultures n'avaient que les valeurs du jeu de départ, sans source. 37 valeurs sourcées ont été ajoutées à l'agrégat (`origine = J2-recherche-11-12`, `verifie_par = À RELIRE`) :
 
 | Amorçage | Betterave | Pomme de terre | Soja |
 |---|---|---|---|
@@ -170,4 +170,4 @@ Pour ajouter une valeur : une ligne dans `seuils_toutes_cultures.csv`, avec sa s
 
 Le script contient toutes les règles de classement : quel paramètre donne quel indicateur, quel libellé donne quelle phase. Pour corriger un classement, on change la règle dans le script, puis on régénère. On ne modifie jamais à la main les fichiers du dossier `referentiel/`, sauf `choix_seuils.csv`, qui contient les choix de l'équipe.
 
-L'ancien tableau v1 et son Excel à un onglet par culture restent dans l'historique git (commit `e8bc29f`). `outils/fusion_seuils.py` est l'outil qui avait fusionné les fichiers du J1 et du J2 en ce tableau.
+L'ancien tableau v1 et son Excel à un onglet par culture restent dans l'historique git (commit `e8bc29f`). `outils/fusion_seuils.py` est l'outil qui avait fusionné les deux campagnes de recherche en ce tableau.

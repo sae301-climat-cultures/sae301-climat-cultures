@@ -115,6 +115,6 @@ Les règles de ce document sont testées par `tests/test_comptes.py` (cas R-1 à
 | Limite | Conséquence | En attendant |
 |---|---|---|
 | Aucun envoi d'e-mail branché | En production, le lien « Mot de passe oublié » et l'e-mail de prévenance avant purge (§8) ne partent pas | Les pages « Mot de passe oublié » et Confidentialité le disent ; les demandes passent par le contact (§4) |
-| Les empreintes de `echec_connexion` ne sont effacées qu'après une connexion réussie | Une adresse qui ne se reconnecte jamais reste en base sans limite de durée | Purge à ajouter à la commande `comptes-inactifs` (J3) |
-| La commande `comptes-inactifs` n'est pas planifiée | Un compte inactif n'est supprimé que si quelqu'un lance la commande | Lancement à la main ; tâche planifiée sur AlwaysData à mettre en place (J3) |
+| Les empreintes de `echec_connexion` ne sont effacées qu'après une connexion réussie | Une adresse qui ne se reconnecte jamais reste en base sans limite de durée | Purge à ajouter à la commande `comptes-inactifs` (prochaine version) |
+| La commande `comptes-inactifs` n'est pas planifiée | Un compte inactif n'est supprimé que si quelqu'un lance la commande | Lancement à la main ; tâche planifiée sur AlwaysData à mettre en place (prochaine version) |
 | Journaux d'accès d'AlwaysData gardés tant que le compte existe (réglage par défaut) | Adresses IP et pages consultées conservées sans limite de durée | Fixer une durée dans Avancé > Logs, à faire par le titulaire du compte AlwaysData, puis mettre à jour le §2 et la page Confidentialité |

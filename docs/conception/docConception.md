@@ -146,7 +146,7 @@ Détail : [`contratInterface.md`](contratInterface.md), [`clientApi.md`](clientA
 | Sources et licences | Mentions des données |
 | Compte et Confidentialité | Connexion, favoris, export, suppression, information RGPD |
 
-Le verdict est toujours écrit avec un mot et une icône, jamais avec la couleur seule. Chaque graphique a un tableau équivalent. La cible est le niveau WCAG 2.1 AA. La maquette cliquable, mise à jour, montre le choix de la source et du scénario.
+Le verdict est toujours écrit avec un mot et une icône, jamais avec la couleur seule. Chaque graphique a un tableau équivalent. La cible est le niveau WCAG 2.1 AA. La maquette cliquable a été reprise pour coller au MVP : communes du 77, blé seul, page Département, choix de la période, de la source et du scénario.
 
 Détail : [`maquettes-ihm.md`](maquettes-ihm.md).
 
