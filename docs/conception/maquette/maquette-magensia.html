@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magensia – Viabilité des cultures à l'horizon 2050</title>
+<meta name="description" content="Maquette cliquable Magensia (SAÉ 3.01, BUT Informatique). Valeurs d'exemple, aucune donnée calculée.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ==========================================================================
+   1. CHARTE GRAPHIQUE (variables)
+   Seul endroit à modifier pour faire évoluer la charte.
+   ========================================================================== */
+:root {
+  /* Marque */
+  --vert-fonce: #166534;      /* en-tête, pied de page, boutons principaux, liens */
+  --vert-fonce-survol: #14532D;
+  --vert-pale: #DCFCE7;       /* élément sélectionné */
+  --vert-vif: #16A34A;        /* décoration uniquement (logo), jamais sous du texte */
+
+  /* Neutres */
+  --fond: #F8F9FA;
+  --fond-doux: #F1F3F5;       /* bandeaux discrets */
+  --carte: #FFFFFF;
+  --texte: #212529;
+  --texte-secondaire: #5C636A;
+  --bordure: #DEE2E6;
+  --bordure-champ: #8A939B;
+
+  /* Verdicts (distincts du vert de la marque) */
+  --viable: #0F766E;          --viable-fond: #E6F4F2;
+  --risque: #B45309;          --risque-fond: #FDF3E4;
+  --non-viable: #9F1239;      --non-viable-fond: #FBE9EE;
+  --non-evaluable: #4B5563;
+  --hachures: repeating-linear-gradient(135deg, #F3F4F6 0 5px, #E2E5E9 5px 8px);
+
+  /* Statuts des sources (fiche culture) */
+  --statut-verifiee: #0F766E;
+  --statut-unique: #1E40AF;
+  --statut-contradictoire: #B45309;
+  --statut-non-trouvee: #4B5563;
+
+  /* Divers */
+  --erreur: #B91C1C;
+  --focus: #1D4ED8;
+
+  /* Typographie, espacements, formes */
+  --police: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --rayon: 12px;
+  --rayon-petit: 8px;
+  --espace: 24px;             /* unité d'espacement entre blocs */
+  --largeur-max: 1040px;
+}
+
+/* ==========================================================================
+   2. BASE
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; font-family: var(--police); font-size: 1rem; line-height: 1.6;
+  color: var(--texte); background: var(--fond);
+  display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden;
+}
+h1, h2, h3 { line-height: 1.25; margin: 0; letter-spacing: -.01em; }
+h1 { font-size: clamp(1.6rem, 1.25rem + 1.4vw, 2.1rem); font-weight: 700; }
+h2 { font-size: 1.25rem; font-weight: 650; }
+h3 { font-size: 1.05rem; font-weight: 600; }
+p { margin: 0; }
+ul { margin: 0; }
+a { color: var(--vert-fonce); text-underline-offset: 3px; }
+a:hover { color: var(--vert-fonce-survol); }
+table, .nombre { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.en-tete :focus-visible, .pied :focus-visible { outline-color: #FFFFFF; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lien-evitement { position: absolute; left: 8px; top: -60px; z-index: 100; background: #FFF; padding: 8px 12px; border-radius: 6px; }
+.lien-evitement:focus { top: 8px; }
+.conteneur { width: 100%; max-width: var(--largeur-max); margin: 0 auto; padding: 0 16px; }
+
+/* Empilement vertical régulier : tout bloc d'une vue est séparé par --espace */
+.pile > * + * { margin-top: var(--espace); }
+.pile-serree > * + * { margin-top: 8px; }
+
+/* ==========================================================================
+   3. EN-TÊTE ET NAVIGATION
+   ========================================================================== */
+.en-tete { background: var(--vert-fonce); color: #FFF; }
+.en-tete .conteneur { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; flex-wrap: wrap; }
+.logo { display: inline-flex; align-items: center; gap: 10px; color: #FFF; text-decoration: none; font-weight: 700; font-size: 1.2rem; }
+.logo:hover { color: #FFF; }
+.logo svg { width: 28px; height: 28px; }
+.nav-principale ul { list-style: none; padding: 0; display: flex; gap: 2px; }
+.nav-principale a { display: block; color: #FFF; text-decoration: none; padding: 8px 12px; border-radius: 6px; font-weight: 500; font-size: .95rem; }
+.nav-principale a:hover { background: rgba(255,255,255,.12); color: #FFF; }
+.nav-principale a[aria-current="page"] { background: var(--vert-pale); color: var(--vert-fonce); }
+.bouton-menu { display: none; background: none; color: #FFF; border: 1px solid rgba(255,255,255,.6); border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+
+/* ==========================================================================
+   4. COMPOSANTS
+   ========================================================================== */
+main { flex: 1; padding: 32px 0 64px; }
+.vue[hidden], [hidden] { display: none !important; }
+
+.carte { background: var(--carte); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: var(--espace); }
+.secondaire { color: var(--texte-secondaire); }
+.petit { font-size: .875rem; }
+.chapeau { color: var(--texte-secondaire); font-size: 1.05rem; margin-top: 8px; max-width: 60ch; }
+
+/* En-tête de bloc : titre à gauche, mentions à droite */
+.tete-bloc { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+
+/* Grilles */
+.grille-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grille-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+/* Boutons */
+.bouton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+  padding: 10px 18px; min-height: 44px; border-radius: var(--rayon-petit);
+  border: 1.5px solid var(--vert-fonce);
+}
+.bouton-principal { background: var(--vert-fonce); color: #FFF; }
+.bouton-principal:hover { background: var(--vert-fonce-survol); color: #FFF; }
+.bouton-secondaire { background: var(--carte); color: var(--vert-fonce); }
+.bouton-secondaire:hover { background: var(--vert-pale); color: var(--vert-fonce); }
+.bouton-large { width: 100%; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* Mention « Valeurs d'exemple » : discrète mais présente sur chaque graphique, verdict et tableau fictifs */
+.exemple { display: inline-flex; align-items: center; gap: 5px; font-size: .8rem; color: var(--texte-secondaire); white-space: nowrap; font-weight: 500; }
+.exemple svg { width: 13px; height: 13px; }
+
+/* Verdicts : icône (forme propre) + libellé, jamais la couleur seule */
+.verdict { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: .875rem; padding: 2px 10px 2px 7px; border-radius: 999px; white-space: nowrap; }
+.verdict svg { width: 16px; height: 16px; flex: none; }
+.verdict-viable { color: var(--viable); background: var(--viable-fond); }
+.verdict-risque { color: var(--risque); background: var(--risque-fond); }
+.verdict-non-viable { color: var(--non-viable); background: var(--non-viable-fond); }
+.verdict-non-evaluable { color: var(--non-evaluable); background: var(--hachures); }
+
+/* Badge neutre (robustesse, confiance) */
+.badge { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 500; color: var(--texte-secondaire); background: var(--fond-doux); padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+.badge svg { width: 14px; height: 14px; flex: none; }
+
+/* Statuts des sources */
+.statut { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: .85rem; }
+.statut svg { width: 15px; height: 15px; flex: none; }
+.statut-verifiee { color: var(--statut-verifiee); }
+.statut-unique { color: var(--statut-unique); }
+.statut-contradictoire { color: var(--statut-contradictoire); }
+.statut-non-trouvee { color: var(--statut-non-trouvee); }
+
+/* Bandeau d'avertissement discret */
+.avertissement { display: flex; gap: 10px; align-items: flex-start; background: var(--fond-doux); border-radius: var(--rayon-petit); padding: 12px 16px; color: var(--texte-secondaire); font-size: .9rem; }
+.avertissement svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+
+.credit { font-size: .8rem; color: var(--texte-secondaire); }
+
+/* Tableaux */
+.table-defilante { position: relative; overflow-x: auto; } /* relative : garde les .sr-only dans la zone */
+.tableau { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.tableau th, .tableau td { padding: 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--bordure); }
+.tableau thead th { font-size: .8rem; font-weight: 600; color: var(--texte-secondaire); border-bottom-width: 2px; padding-top: 0; }
+.tableau tbody tr:last-child > * { border-bottom: 0; }
+.tableau .num { text-align: right; }
+.tableau .groupe th { padding: 20px 12px 6px; font-size: .8rem; font-weight: 600; color: var(--texte-secondaire); text-transform: uppercase; letter-spacing: .05em; }
+.sous-ligne { display: block; font-size: .82rem; color: var(--texte-secondaire); font-weight: 400; margin-top: 2px; }
+
+/* Bouton « voir les données » (repliable) */
+details.donnees > summary { cursor: pointer; font-size: .875rem; font-weight: 600; color: var(--vert-fonce); width: fit-content; }
+details.donnees[open] > summary { margin-bottom: 12px; }
+
+/* Formulaires */
+.champ > label, .legende-champ { display: block; font-weight: 600; margin-bottom: 6px; }
+.aide { display: block; font-size: .85rem; color: var(--texte-secondaire); margin-top: 6px; }
+input[type="text"], input[type="email"], input[type="password"], select {
+  width: 100%; font: inherit; color: var(--texte); background: var(--carte);
+  border: 1.5px solid var(--bordure-champ); border-radius: var(--rayon-petit); padding: 10px 12px; min-height: 46px;
+}
+input[aria-invalid="true"] { border-color: var(--erreur); }
+.message-erreur { display: flex; gap: 6px; align-items: flex-start; color: var(--erreur); font-size: .875rem; margin-top: 6px; }
+.message-erreur svg { width: 16px; height: 16px; flex: none; margin-top: 3px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; }
+
+.fil-ariane ol { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0 0 8px; font-size: .875rem; color: var(--texte-secondaire); }
+.fil-ariane li + li::before { content: "›"; margin-right: 6px; }
+
+.message-info { background: var(--vert-pale); border-radius: var(--rayon-petit); padding: 10px 14px; font-size: .92rem; }
+
+/* ==========================================================================
+   5. ACCUEIL
+   ========================================================================== */
+.accueil-haut { text-align: center; max-width: 640px; margin: 8px auto 0; }
+.accueil-haut .chapeau { margin: 10px auto 0; }
+.form-accueil { max-width: 640px; margin-left: auto; margin-right: auto; }
+.form-accueil > * + * { margin-top: 22px; }
+.combobox { position: relative; }
+.liste-suggestions { position: absolute; z-index: 20; left: 0; right: 0; top: 76px; margin: 0; padding: 4px; list-style: none; background: #FFF; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); box-shadow: 0 6px 20px rgba(0,0,0,.08); max-height: 240px; overflow-y: auto; }
+.liste-suggestions li { padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.liste-suggestions li[aria-selected="true"], .liste-suggestions li:hover { background: var(--vert-pale); }
+.liste-suggestions mark { background: none; color: inherit; font-weight: 700; }
+
+.cultures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.cultures legend { font-size: .8rem; font-weight: 600; color: var(--texte-secondaire); margin-bottom: 6px; }
+.option { display: block; position: relative; }
+.option + .option { margin-top: 6px; }
+.option input { position: absolute; opacity: 0; }
+.option span { display: block; padding: 9px 12px; border: 1.5px solid var(--bordure); border-radius: var(--rayon-petit); cursor: pointer; }
+.option span:hover { border-color: var(--bordure-champ); }
+.option input:checked + span { background: var(--vert-pale); border-color: var(--vert-fonce); font-weight: 600; }
+.option input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.etapes { list-style: none; padding: 0; counter-reset: e; }
+.etapes li { counter-increment: e; }
+.etapes li::before { content: counter(e); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--vert-pale); color: var(--vert-fonce); font-weight: 700; font-size: .9rem; margin-bottom: 10px; }
+.etapes strong { display: block; }
+
+.lien-carte { display: flex; justify-content: space-between; align-items: center; gap: 16px; text-decoration: none; color: var(--texte); }
+.lien-carte:hover { border-color: var(--vert-fonce); color: var(--texte); }
+.lien-carte .fleche { font-size: 1.4rem; color: var(--vert-fonce); }
+
+/* ==========================================================================
+   6. RÉSULTAT
+   ========================================================================== */
+.rappel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; font-size: .92rem; color: var(--texte-secondaire); margin-top: 12px; }
+.rappel span { display: inline-flex; align-items: center; gap: 6px; }
+.rappel svg { width: 15px; height: 15px; }
+details.modifier > summary { list-style: none; cursor: pointer; color: var(--vert-fonce); font-weight: 600; font-size: .92rem; text-decoration: underline; text-underline-offset: 3px; width: fit-content; }
+details.modifier > summary::-webkit-details-marker { display: none; }
+.form-selection { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+.form-selection .pleine { grid-column: 1 / -1; }
+.cases { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.case { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.case input { width: 18px; height: 18px; accent-color: var(--vert-fonce); }
+
+.carte-verdict { display: flex; gap: 20px; align-items: flex-start; border-left: 6px solid var(--risque); }
+.icone-verdict { width: 52px; height: 52px; color: var(--risque); flex: none; }
+.titre-verdict { font-size: 1.6rem; font-weight: 700; color: var(--risque); }
+.carte-verdict p + p { margin-top: 6px; }
+
+.legende { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .85rem; color: var(--texte-secondaire); }
+.legende span { display: inline-flex; align-items: center; gap: 6px; }
+.legende svg { width: 15px; height: 15px; flex: none; }
+
+.indicateur > * + * { margin-top: 14px; }
+.indicateur .definition { font-size: .9rem; color: var(--texte-secondaire); margin-top: 4px; }
+.synthese { font-size: 1.15rem; font-weight: 600; }
+.graphique svg { display: block; width: 100%; height: auto; }
+.pied-indicateur { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding-top: 12px; border-top: 1px solid var(--bordure); }
+
+.alternative > * + * { margin-top: 14px; }
+.viable-utile { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 0; }
+.viable-utile dt { font-size: .8rem; font-weight: 600; color: var(--texte-secondaire); margin-bottom: 4px; }
+.viable-utile dd { margin: 0; font-size: .92rem; }
+
+/* ==========================================================================
+   7. BILAN
+   ========================================================================== */
+.compteurs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.compteur { display: flex; align-items: center; gap: 12px; }
+.compteur strong { font-size: 2rem; line-height: 1; }
+.compteur svg { width: 28px; height: 28px; flex: none; }
+.compteur span { color: var(--texte); }
+.ligne-cliquable { cursor: pointer; }
+.ligne-cliquable:hover > * { background: #F6FBF7; }
+.tableau-bilan td:first-child a { font-weight: 600; }
+
+/* ==========================================================================
+   8. FICHE CULTURE
+   ========================================================================== */
+.choix-culture { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; }
+.choix-culture button { font: inherit; font-size: .9rem; cursor: pointer; padding: 6px 14px; border: 1.5px solid var(--bordure); border-radius: 999px; background: var(--carte); color: var(--texte); }
+.choix-culture button[aria-pressed="true"] { background: var(--vert-pale); border-color: var(--vert-fonce); color: var(--vert-fonce); font-weight: 600; }
+.identite { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 20px 0 0; }
+.identite dt { font-size: .8rem; font-weight: 600; color: var(--texte-secondaire); }
+.identite dd { margin: 2px 0 0; }
+.legende-statuts { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: .85rem; }
+.non-trouvee { color: var(--statut-non-trouvee); font-style: italic; font-weight: 500; }
+.methodes { list-style: none; padding: 0; }
+.methodes li { padding: 16px 0; border-top: 1px solid var(--bordure); }
+.methodes li:first-child { border-top: 0; padding-top: 4px; }
+.methodes li:last-child { padding-bottom: 0; }
+.methodes p { margin-top: 6px; }
+.limites { background: var(--fond-doux); border-radius: var(--rayon); padding: var(--espace); }
+.limites ul { padding-left: 1.2em; margin-top: 10px; }
+.limites li + li { margin-top: 4px; }
+
+/* ==========================================================================
+   9. COMPTE
+   ========================================================================== */
+.compte { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; max-width: 880px; margin: 0 auto; align-items: start; }
+.compte form > * + * { margin-top: 20px; }
+.regles { list-style: none; padding: 0; font-size: .85rem; color: var(--texte-secondaire); margin-top: 8px; }
+.regles li::before { content: "– "; }
+.consentement { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.consentement input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--vert-fonce); flex: none; }
+.conserve ul { padding-left: 1.2em; margin: 10px 0; }
+
+/* ==========================================================================
+   10. PIED DE PAGE
+   ========================================================================== */
+.pied { background: var(--vert-fonce); color: #FFF; padding: 36px 0 24px; font-size: .9rem; }
+.pied a { color: #FFF; }
+.pied h2 { font-size: .95rem; margin-bottom: 10px; }
+.pied ul { list-style: none; padding: 0; }
+.pied li + li { margin-top: 4px; }
+.pied .bas { border-top: 1px solid rgba(255,255,255,.25); margin-top: 28px; padding-top: 14px; font-size: .82rem; }
+
+/* ==========================================================================
+   11. PETITS ÉCRANS (jusqu'à 360 px)
+   ========================================================================== */
+@media (max-width: 860px) {
+  .identite { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compte { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  :root { --espace: 18px; }
+  main { padding-top: 20px; }
+  .bouton-menu { display: inline-block; }
+  .nav-principale { width: 100%; }
+  .nav-principale[data-ouvert="false"] { display: none; }
+  .nav-principale ul { flex-direction: column; padding-bottom: 12px; }
+  .grille-2, .grille-3, .cultures, .compteurs, .form-selection { grid-template-columns: 1fr; }
+  .carte-verdict { flex-direction: column; gap: 10px; }
+  .icone-verdict { width: 40px; height: 40px; }
+}
+@media (max-width: 420px) {
+  .identite { grid-template-columns: 1fr; }
+  .tableau th, .tableau td { padding: 10px 8px; }
+  .actions .bouton { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<!-- ==========================================================================
+     Icônes (symboles SVG). Chaque verdict a sa FORME :
+     coche (viable), triangle (à risque), octogone barré (non viable), « ? » pointillé (non évaluable).
+     ========================================================================== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-viable" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-risque" viewBox="0 0 24 24"><path d="M12 3L22 20H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.5v5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="i-non-viable" viewBox="0 0 24 24"><path d="M8 2.5h8l5.5 5.5v8L16 21.5H8L2.5 16V8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-non-evaluable" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.5"/><path d="M9.3 9.3a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.8v.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="i-cadenas" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-source" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-calendrier"viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-modeles" viewBox="0 0 24 24"><path d="M4 18l5-7 4 4 7-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-exemple" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/></symbol>
+  <symbol id="i-prudence" viewBox="0 0 24 24"><path d="M12 3L22 20H2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9.5v5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-fiable" viewBox="0 0 24 24"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.3 12l2.6 2.6 4.8-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-erreur" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M12 7v6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="16.8" r="1.4" fill="#fff"/></symbol>
+  <symbol id="i-verifiee" viewBox="0 0 24 24"><path d="M3 12.5l4 4L13 9M11 15.5l1 1 8-8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-unique" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.5 9l2-1.5V17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-contradictoire" viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-non-trouvee" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21M8 13l5-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 32 32"><path d="M6 26C6 13 14 6 27 5c0 13-7 21-19 21" fill="#16A34A"/><path d="M6 26C11 19 16 14 22 10" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+
+<a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
+<!-- EN-TÊTE (futur base.html Jinja) -->
+<header class="en-tete">
+  <div class="conteneur">
+    <a class="logo" href="#accueil" aria-label="Magensia, accueil">
+      <svg aria-hidden="true"><use href="#i-logo"/></svg>Magensia
+    </a>
+    <button class="bouton-menu" type="button" aria-expanded="false" aria-controls="nav-principale">Menu</button>
+    <nav class="nav-principale" id="nav-principale" aria-label="Navigation principale" data-ouvert="false">
+      <ul>
+        <li><a href="#accueil">Accueil</a></li>
+        <li><a href="#resultat">Résultat</a></li>
+        <li><a href="#bilan">Bilan commune</a></li>
+        <li><a href="#fiche">Fiche culture</a></li>
+        <li><a href="#compte">Compte</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="contenu" tabindex="-1">
+<div class="conteneur">
+
+<!-- ==========================================================================
+     VUE 1 : ACCUEIL (#accueil)
+     ========================================================================== -->
+<section class="vue pile" id="vue-accueil" data-titre="Accueil" aria-labelledby="titre-accueil">
+  <div class="accueil-haut">
+    <h1 id="titre-accueil" tabindex="-1">Votre culture tiendra-t-elle en 2050 ?</h1>
+    <p class="chapeau">Nous comparons le climat de 2011-2020 à celui projeté pour 2041-2050, pour une commune et une culture.</p>
+  </div>
+
+  <form class="carte form-accueil" id="form-accueil" novalidate>
+    <div class="champ combobox">
+      <label for="commune-accueil">Commune</label>
+      <input type="text" id="commune-accueil" autocomplete="off" placeholder="Ex. : Orléans"
+             role="combobox" aria-autocomplete="list" aria-expanded="false"
+             aria-controls="suggestions-communes" aria-describedby="aide-commune erreur-commune">
+      <ul class="liste-suggestions" id="suggestions-communes" role="listbox" aria-label="Communes proposées" hidden></ul>
+      <span class="aide" id="aide-commune">16 communes étudiées.</span>
+      <p class="message-erreur" id="erreur-commune" hidden>
+        <svg aria-hidden="true"><use href="#i-erreur"/></svg>
+        <span>Commune non disponible : choisissez parmi les 16 communes étudiées.</span>
+      </p>
+    </div>
+
+    <fieldset>
+      <legend class="legende-champ">Culture</legend>
+      <div class="cultures">
+        <fieldset>
+          <legend>Cultures d'hiver</legend>
+          <label class="option"><input type="radio" name="culture" value="ble" checked><span>Blé tendre</span></label>
+          <label class="option"><input type="radio" name="culture" value="orge"><span>Orge</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>Cultures d'été</legend>
+          <label class="option"><input type="radio" name="culture" value="mais"><span>Maïs grain</span></label>
+          <label class="option"><input type="radio" name="culture" value="tournesol"><span>Tournesol</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>Cultures pérennes</legend>
+          <label class="option"><input type="radio" name="culture" value="vigne"><span>Vigne</span></label>
+          <label class="option"><input type="radio" name="culture" value="olivier"><span>Olivier</span></label>
+        </fieldset>
+      </div>
+    </fieldset>
+
+    <button type="submit" class="bouton bouton-principal bouton-large">Voir le résultat</button>
+  </form>
+
+  <section aria-labelledby="titre-comment" style="margin-top:48px">
+    <h2 id="titre-comment">Comment ça marche</h2>
+    <ol class="etapes grille-3" style="margin-top:16px">
+      <li><strong>Vous choisissez</strong><span class="secondaire">une commune et une culture.</span></li>
+      <li><strong>Nous comparons</strong><span class="secondaire">2011-2020 et 2041-2050, avec la source et le scénario de votre choix.</span></li>
+      <li><strong>Vous lisez</strong><span class="secondaire">un verdict, sa raison et les seuils utilisés, avec leurs sources.</span></li>
+    </ol>
+  </section>
+
+  <div class="grille-2">
+    <a class="carte lien-carte" href="#bilan">
+      <span class="pile-serree"><h2>Bilan d'une commune</h2><span class="secondaire" style="display:block">Les 6 cultures d'une commune en un coup d'œil.</span></span>
+      <span class="fleche" aria-hidden="true">→</span>
+    </a>
+    <a class="carte lien-carte" href="#fiche">
+      <span class="pile-serree"><h2>Fiches cultures</h2><span class="secondaire" style="display:block">Les seuils utilisés et leurs sources.</span></span>
+      <span class="fleche" aria-hidden="true">→</span>
+    </a>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     VUE 2 : RÉSULTAT COMMUNE × CULTURE (#resultat)
+     ========================================================================== -->
+<section class="vue pile" id="vue-resultat" data-titre="Orléans × Blé tendre d'hiver" aria-labelledby="titre-resultat" hidden>
+
+  <!-- En-tête + rappel de la sélection (modifiable) -->
+  <div>
+    <nav class="fil-ariane" aria-label="Fil d'Ariane">
+      <ol><li><a href="#accueil">Accueil</a></li><li>Orléans</li><li aria-current="page">Blé tendre d'hiver</li></ol>
+    </nav>
+    <h1 id="titre-resultat" tabindex="-1">Orléans · Blé tendre d'hiver</h1>
+    <div class="rappel">
+      <span><svg aria-hidden="true"><use href="#i-calendrier"/></svg>2011-2020 → 2041-2050</span>
+      <span><svg aria-hidden="true"><use href="#i-modeles"/></svg><span id="rappel-modeles">7 modèles</span></span>
+      <span><svg aria-hidden="true"><use href="#i-source"/></svg><span id="rappel-source">Open-Meteo, HighResMIP : scénario d'émissions élevé, proche du RCP 8.5</span></span>
+    </div>
+    <details class="modifier" style="margin-top:10px">
+      <summary>Modifier la sélection</summary>
+      <form class="carte form-selection" id="form-selection">
+        <div class="champ">
+          <label for="commune-resultat">Commune</label>
+          <select id="commune-resultat"></select>
+        </div>
+        <div class="champ">
+          <label for="culture-resultat">Culture</label>
+          <select id="culture-resultat">
+            <optgroup label="Cultures d'hiver"><option selected>Blé tendre d'hiver</option><option>Orge d'hiver</option></optgroup>
+            <optgroup label="Cultures d'été"><option>Maïs grain</option><option>Tournesol</option></optgroup>
+            <optgroup label="Cultures pérennes"><option>Vigne (raisin de cuve)</option><option>Olivier</option></optgroup>
+          </select>
+        </div>
+        <div class="champ pleine">
+          <label for="source-resultat">Source et scénario</label>
+          <select id="source-resultat">
+            <optgroup label="Open-Meteo">
+              <option value="openmeteo" selected>HighResMIP, proche du RCP 8.5 (7 modèles)</option>
+            </optgroup>
+            <optgroup label="DRIAS">
+              <option value="drias45">RCP 4.5, émissions modérées (1 modèle)</option>
+              <option value="drias85">RCP 8.5, émissions élevées (1 modèle)</option>
+            </optgroup>
+          </select>
+        </div>
+        <fieldset class="pleine">
+          <legend class="legende-champ">Modèles climatiques</legend>
+          <div class="cases" id="modeles-coches"><!-- rempli par le script --></div>
+        </fieldset>
+        <p class="pleine petit secondaire">Toutes les données viennent de notre API Jimmy-Data. Deux sources ou deux scénarios ne sont jamais mélangés dans un même résultat.</p>
+      </form>
+    </details>
+  </div>
+
+  <!-- Verdict -->
+  <section class="carte carte-verdict" aria-labelledby="titre-verdict">
+    <svg class="icone-verdict" aria-hidden="true"><use href="#i-risque"/></svg>
+    <div style="flex:1">
+      <div class="tete-bloc">
+        <h2 id="titre-verdict" class="titre-verdict"><span class="sr-only">Verdict 2041-2050 : </span>À risque</h2>
+        <span class="exemple"><svg aria-hidden="true"><use href="#i-exemple"/></svg>Valeurs d'exemple</span>
+      </div>
+      <p style="margin-top:8px">Les jours échaudants pendant le remplissage du grain augmenteraient selon <span id="selon-modeles">les 7 modèles</span>.</p>
+      <p class="secondaire petit" id="accord-verdict">7 modèles sur 7 vont dans le même sens.</p>
+      <p style="margin-top:12px"><a href="#fiche">Voir les seuils et leurs sources</a></p>
+    </div>
+  </section>
+
+  <!-- Indicateurs -->
+  <section class="pile" aria-labelledby="titre-change" style="--espace:16px">
+    <div class="pile-serree">
+      <h2 id="titre-change">Ce qui change</h2>
+      <div class="legende" id="legende-graphiques" aria-hidden="true"><!-- légende commune aux graphiques --></div>
+    </div>
+    <div id="panneaux-indicateurs" class="pile" style="--espace:16px"><!-- panneaux générés par le script --></div>
+  </section>
+
+  <div class="avertissement" role="note">
+    <svg aria-hidden="true"><use href="#i-info"/></svg>
+    <p id="avertissement-resultat">Projection climatique, pas une prévision. Scénario d'émissions élevé, proche du RCP 8.5, grille d'environ 10 km, chiffres moins fiables sur les extrêmes.</p>
+  </div>
+
+  <!-- Substitution culturale -->
+  <section class="pile" aria-labelledby="titre-alternatives" style="--espace:16px">
+    <div class="pile-serree">
+      <h2 id="titre-alternatives">Et si on remplaçait ?</h2>
+      <p class="secondaire">Pistes de substitution culturale : même catégorie d'abord, puis même usage final.</p>
+    </div>
+    <div class="grille-2">
+      <article class="carte alternative">
+        <div class="tete-bloc"><h3>Orge d'hiver</h3><span class="exemple"><svg aria-hidden="true"><use href="#i-exemple"/></svg>Valeurs d'exemple</span></div>
+        <dl class="viable-utile">
+          <div><dt>Viable ?</dt><dd><span class="verdict verdict-viable"><svg aria-hidden="true"><use href="#i-viable"/></svg>Viable</span></dd></div>
+          <div><dt>Utile ?</dt><dd>En partie : brasserie et alimentation animale, pas la meunerie.</dd></div>
+        </dl>
+        <p class="petit secondaire">Plus précoce, esquive en partie la chaleur de juin, mais plus exposée au gel d'avril.</p>
+      </article>
+      <article class="carte alternative">
+        <div class="tete-bloc"><h3>Maïs grain</h3><span class="exemple"><svg aria-hidden="true"><use href="#i-exemple"/></svg>Valeurs d'exemple</span></div>
+        <dl class="viable-utile">
+          <div><dt>Viable ?</dt><dd><span class="verdict verdict-non-evaluable"><svg aria-hidden="true"><use href="#i-non-evaluable"/></svg>Non évaluable</span></dd></div>
+          <div><dt>Utile ?</dt><dd>En partie : alimentation animale, pas l'alimentation humaine.</dd></div>
+        </dl>
+        <p class="petit secondaire">Non évaluable ici : pas de seuil sourcé pour le manque d'eau à la floraison.</p>
+      </article>
+    </div>
+  </section>
+
+  <div class="pile-serree">
+    <div class="actions">
+      <button type="button" class="bouton bouton-secondaire" id="btn-favori">Ajouter aux favoris</button>
+      <button type="button" class="bouton bouton-secondaire" id="btn-export">Exporter (CSV)</button>
+    </div>
+    <p class="message-info" id="msg-favori" role="status" hidden>Connectez-vous pour enregistrer des favoris. Le compte est facultatif. <a href="#compte">Créer un compte</a></p>
+    <p class="message-info" id="msg-export" role="status" hidden>Maquette : l'export CSV sera disponible dans l'application.</p>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     VUE 3 : BILAN D'UNE COMMUNE (#bilan)
+     ========================================================================== -->
+<section class="vue pile" id="vue-bilan" data-titre="Bilan de Toulouse" aria-labelledby="titre-bilan" hidden>
+  <div>
+    <nav class="fil-ariane" aria-label="Fil d'Ariane"><ol><li><a href="#accueil">Accueil</a></li><li aria-current="page">Bilan de Toulouse</li></ol></nav>
+    <h1 id="titre-bilan" tabindex="-1">Toulouse : les 6 cultures</h1>
+    <p class="chapeau">Verdict de chaque culture en 2011-2020 et en 2041-2050.</p>
+    <p class="rappel"><span><svg aria-hidden="true"><use href="#i-source"/></svg>Open-Meteo, HighResMIP : scénario d'émissions élevé, proche du RCP 8.5 (7 modèles)</span></p>
+  </div>
+
+  <section class="carte" aria-label="Résumé">
+    <div class="tete-bloc">
+      <p><strong>2 cultures gagnent, 3 perdent, 1 non évaluable</strong> (valeurs d'exemple).</p>
+      <span class="exemple"><svg aria-hidden="true"><use href="#i-exemple"/></svg>Valeurs d'exemple</span>
+    </div>
+    <div class="compteurs" style="margin-top:16px">
+      <div class="compteur" style="color:var(--viable)"><svg aria-hidden="true"><use href="#i-viable"/></svg><strong>2</strong><span>gagnent</span></div>
+      <div class="compteur" style="color:var(--non-viable)"><svg aria-hidden="true"><use href="#i-non-viable"/></svg><strong>3</strong><span>perdent</span></div>
+      <div class="compteur" style="color:var(--non-evaluable)"><svg aria-hidden="true"><use href="#i-non-evaluable"/></svg><strong>1</strong><span>non évaluable</span></div>
+    </div>
+  </section>
+
+  <section class="carte" aria-labelledby="titre-tableau-bilan">
+    <div class="tete-bloc">
+      <h2 id="titre-tableau-bilan">Détail par culture</h2>
+      <span class="exemple"><svg aria-hidden="true"><use href="#i-exemple"/></svg>Valeurs d'exemple</span>
+    </div>
+    <div class="table-defilante" style="margin-top:16px">
+      <table class="tableau tableau-bilan">
+        <caption class="sr-only">Toulouse : verdicts par culture (valeurs d'exemple)</caption>
+        <thead>
+          <tr>
+            <th scope="col">Culture</th>
+            <th scope="col">2011-2020</th>
+            <th scope="col">2041-2050</th>
+            <th scope="col">Évolution</th>
+            <th scope="col">Accord des modèles</th>
+            <th scope="col">Confiance des sources</th>
+            <th scope="col">Utilité</th>
+          </tr>
+        </thead>
+        <tbody id="corps-bilan"></tbody>
+      </table>
+    </div>
+    <p class="credit" style="margin-top:12px">Données : <a href="https://open-meteo.com/">Open-Meteo.com</a> (CMIP6 HighResMIP, <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>), servies par notre API Jimmy-Data</p>
+  </section>
+
+  <div class="avertissement" role="note">
+    <svg aria-hidden="true"><use href="#i-info"/></svg>
+    <p>Projection climatique, pas une prévision. Scénario d'émissions élevé, proche du RCP 8.5, grille d'environ 10 km, chiffres moins fiables sur les extrêmes.</p>
+  </div>
+</section>
+
+<!-- ==========================================================================
+     VUE 4 : FICHE CULTURE (#fiche)
+     Seuils RÉELS repris de 21-referentiel-cultures-seuils.md (v1, 10/10/2026) :
+     pas de mention « Valeurs d'exemple » ici.
+     ========================================================================== -->
+<section class="vue pile" id="vue-fiche" data-titre="Fiche culture" aria-labelledby="titre-fiche" hidden>
+  <div class="pile-serree">
+    <nav class="fil-ariane" aria-label="Fil d'Ariane"><ol><li><a href="#accueil">Accueil</a></li><li>Fiches cultures</li><li aria-current="page" id="ariane-fiche">Blé tendre d'hiver</li></ol></nav>
+    <ul class="choix-culture" id="choix-culture" aria-label="Choisir une culture">
+      <li><button type="button" data-culture="ble" aria-pressed="true">Blé tendre d'hiver</button></li>
+      <li><button type="button" data-culture="orge" aria-pressed="false">Orge d'hiver</button></li>
+      <li><button type="button" data-culture="mais" aria-pressed="false">Maïs grain</button></li>
+      <li><button type="button" data-culture="tournesol" aria-pressed="false">Tournesol</button></li>
+      <li><button type="button" data-culture="vigne" aria-pressed="false">Vigne</button></li>
+      <li><button type="button" data-culture="olivier" aria-pressed="false">Olivier</button></li>
+    </ul>
+  </div>
+
+  <div id="fiche-ble" class="pile">
+    <section class="carte" aria-labelledby="titre-fiche">
+      <div class="tete-bloc">
+        <h1 id="titre-fiche" tabindex="-1">Blé tendre d'hiver</h1>
+        <span class="badge"><svg aria-hidden="true"><use href="#i-info"/></svg>Confiance des sources : moyenne</span>
+      </div>
+      <p class="chapeau">D'où viennent ces chiffres ? Chaque seuil renvoie à sa source.</p>
+      <dl class="identite">
+        <div><dt>Catégorie</dt><dd>Culture d'hiver</dd></div>
+        <div><dt>Usage final</dt><dd>Alimentation humaine et animale</dd></div>
+        <div><dt>Semis</dt><dd>Octobre – novembre</dd></div>
+        <div><dt>Récolte</dt><dd>Juillet (mi-août au nord)</dd></div>
+      </dl>
+    </section>
+
+    <section class="carte" aria-labelledby="titre-seuils">
+      <h2 id="titre-seuils">Seuils retenus</h2>
+      <div class="legende-statuts" aria-label="Légende des statuts" style="margin-top:10px">
+        <span class="statut statut-verifiee"><svg aria-hidden="true"><use href="#i-verifiee"/></svg>Vérifiée</span>
+        <span class="statut statut-unique"><svg aria-hidden="true"><use href="#i-unique"/></svg>Source unique</span>
+        <span class="statut statut-contradictoire"><svg aria-hidden="true"><use href="#i-contradictoire"/></svg>Contradictoire</span>
+        <span class="statut statut-non-trouvee"><svg aria-hidden="true"><use href="#i-non-trouvee"/></svg>Non trouvée</span>
+      </div>
+      <div class="table-defilante" style="margin-top:20px">
+        <table class="tableau">
+          <caption class="sr-only">Seuils agronomiques du blé tendre d'hiver</caption>
+          <thead>
+            <tr>
+              <th scope="col">Paramètre <span class="sous-ligne">stade concerné</span></th>
+              <th scope="col">Valeur retenue <span class="sous-ligne">fourchette</span></th>
+              <th scope="col">Statut</th>
+              <th scope="col">Source <span class="sous-ligne">type</span></th>
+            </tr>
+          </thead>
+          <tbody id="corps-seuils"></tbody>
+        </table>
+      </div>
+      <p class="petit secondaire" style="margin-top:12px">Vérifiée : au moins 2 organismes dont 1 primaire, valeurs concordantes. Une valeur contradictoire n'est pas retenue. Référentiel v1 du 10/10/2026, relecture manuelle des extraits en cours.</p>
+    </section>
+
+    <section class="carte" aria-labelledby="titre-calcul">
+      <h2 id="titre-calcul">Comment on calcule</h2>
+      <p class="secondaire petit" style="margin:6px 0 12px">Pour chaque modèle, sur 2011-2020 puis sur 2041-2050. Même date de semis aux deux périodes.</p>
+      <ul class="methodes">
+        <li>
+          <div class="tete-bloc"><h3>Jours d'échaudage</h3><span class="badge"><svg aria-hidden="true"><use href="#i-prudence"/></svg>Robustesse moyenne</span></div>
+          <p>On compte les jours où la température maximale dépasse 25 °C entre le 1er avril et le 30 juin, puis on fait la moyenne sur 10 ans.</p>
+        </li>
+        <li>
+          <div class="tete-bloc"><h3>Degrés-jours base 0 °C</h3><span class="badge"><svg aria-hidden="true"><use href="#i-fiable"/></svg>Robustesse bonne</span></div>
+          <p>Du 15 octobre au 31 juillet, on additionne chaque jour la température moyenne, ramenée entre 0 et 25 °C. On regarde quand le total atteint 2 800 °C·j (grain pâteux).</p>
+        </li>
+        <li>
+          <div class="tete-bloc"><h3>Gel pendant la montaison</h3><span class="badge"><svg aria-hidden="true"><use href="#i-prudence"/></svg>Robustesse faible : extrêmes</span></div>
+          <p>On compte les jours où la température minimale descend sous −4 °C entre les stades épi 1 cm et 2 nœuds (1 100 à 1 300 °C·j depuis le semis).</p>
+        </li>
+        <li>
+          <div class="tete-bloc"><h3>Bilan hydrique en montaison</h3><span class="badge"><svg aria-hidden="true"><use href="#i-prudence"/></svg>Robustesse moyenne</span></div>
+          <p>Du stade 2 nœuds à l'épiaison, on additionne chaque jour la pluie moins 1,15 fois l'évapotranspiration de référence, puis on compare au déficit de 40 mm.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="limites" aria-labelledby="titre-limites">
+      <h2 id="titre-limites">Limites</h2>
+      <ul>
+        <li>Les seuils varient selon la variété et le stade de la plante.</li>
+        <li>Ce sont des valeurs moyennes pour la France.</li>
+        <li>Ce n'est pas un conseil agronomique.</li>
+      </ul>
+    </section>
+  </div>
+
+  <section class="carte" id="fiche-autre" hidden aria-labelledby="titre-fiche-autre">
+    <h1 id="titre-fiche-autre" tabindex="-1">Orge d'hiver</h1>
+    <p class="secondaire" style="margin-top:8px">Fiche en cours de rédaction.</p>
+  </section>
+</section>
+
+<!-- ==========================================================================
+     VUE 5 : CRÉATION DE COMPTE (#compte)
+     ========================================================================== -->
+<section class="vue" id="vue-compte" data-titre="Créer un compte" aria-labelledby="titre-compte" hidden>
+  <div class="compte">
+    <form class="carte" id="form-compte" novalidate>
+      <div>
+        <h1 id="titre-compte" tabindex="-1">Créer un compte</h1>
+        <p class="secondaire" style="margin-top:6px">Facultatif : il sert seulement à garder vos favoris.</p>
+      </div>
+      <div class="champ">
+        <label for="email">Adresse e-mail</label>
+        <input type="email" id="email" autocomplete="email" value="camille.martin@exemple" aria-invalid="true" aria-describedby="erreur-email">
+        <p class="message-erreur" id="erreur-email"><svg aria-hidden="true"><use href="#i-erreur"/></svg><span>Adresse e-mail invalide. Exemple : nom@domaine.fr</span></p>
+      </div>
+      <div class="champ">
+        <label for="mdp">Mot de passe</label>
+        <input type="password" id="mdp" autocomplete="new-password" aria-describedby="regles-mdp erreur-mdp">
+        <ul class="regles" id="regles-mdp">
+          <li>12 caractères minimum</li>
+          <li>au moins une lettre et un chiffre</li>
+          <li>différent de votre adresse e-mail</li>
+        </ul>
+        <p class="message-erreur" id="erreur-mdp" hidden><svg aria-hidden="true"><use href="#i-erreur"/></svg><span>Le mot de passe ne respecte pas ces règles.</span></p>
+      </div>
+      <div>
+        <label class="consentement" for="consentement">
+          <input type="checkbox" id="consentement" aria-describedby="erreur-consentement">
+          <span>J'ai lu la <a href="#compte">politique de confidentialité</a>.</span>
+        </label>
+        <p class="message-erreur" id="erreur-consentement" hidden><svg aria-hidden="true"><use href="#i-erreur"/></svg><span>Cochez cette case pour créer un compte.</span></p>
+      </div>
+      <button type="submit" class="bouton bouton-principal bouton-large">Créer mon compte</button>
+      <p style="text-align:center"><a href="#accueil">Continuer sans compte</a></p>
+      <p class="message-info" id="msg-compte" role="status" hidden>Maquette : aucun compte n'est créé.</p>
+    </form>
+
+    <aside class="carte conserve" aria-labelledby="titre-conserve">
+      <h2 id="titre-conserve">Ce que nous conservons</h2>
+      <ul>
+        <li>votre e-mail ;</li>
+        <li>un mot de passe chiffré ;</li>
+        <li>vos favoris.</li>
+      </ul>
+      <p><strong>Rien d'autre.</strong> Vous pouvez tout supprimer à tout moment.</p>
+    </aside>
+  </div>
+</section>
+
+</div>
+</main>
+
+<!-- PIED DE PAGE : mentions, contact, à propos -->
+<footer class="pied">
+  <div class="conteneur">
+    <div class="grille-3">
+      <section aria-labelledby="pied-mentions">
+        <h2 id="pied-mentions">Mentions</h2>
+        <ul>
+          <li><a href="#accueil">Mentions légales</a></li>
+          <li><a href="#compte">Confidentialité</a></li>
+          <li><a href="#accueil">Accessibilité</a></li>
+        </ul>
+      </section>
+      <section aria-labelledby="pied-contact">
+        <h2 id="pied-contact">Contact</h2>
+        <ul>
+          <li>Équipe projet SAÉ 3.01</li>
+          <li>BUT Informatique, IUT</li>
+        </ul>
+      </section>
+      <section aria-labelledby="pied-apropos">
+        <h2 id="pied-apropos">À propos</h2>
+        <p>Projet pédagogique. Projections climatiques, pas des prévisions.</p>
+        <p style="margin-top:4px">Données : <a href="https://open-meteo.com/">Open-Meteo.com</a> (CMIP6 HighResMIP, <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>) et DRIAS, données Météo-France, CERFACS, IPSL (<a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence Ouverte</a>), servies par notre API Jimmy-Data</p>
+      </section>
+    </div>
+    <p class="bas">Magensia · Maquette cliquable · Graphiques et verdicts : valeurs d'exemple.</p>
+  </div>
+</footer>
+
+<script>
+/* ==========================================================================
+   DONNÉES DE LA MAQUETTE (statiques)
+   Dans l'application, elles viendront de la base via les templates Jinja.
+   ========================================================================== */
+const COMMUNES = ["Lille", "Brest", "Rennes", "Reims", "Paris", "Orléans", "Strasbourg", "Nancy",
+  "Dijon", "Clermont-Ferrand", "Lyon", "Bordeaux", "Toulouse", "Avignon", "Montpellier", "Briançon"];
+
+/* Sources et scénarios servis par notre API Jimmy-Data.
+   Deux sources ou deux scénarios ne sont jamais mélangés dans un même résultat. */
+const OPEN_METEO = 'Données : <a href="https://open-meteo.com/">Open-Meteo.com</a> (CMIP6 HighResMIP, <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>), servies par notre API Jimmy-Data';
+const DRIAS = 'Données : DRIAS, données Météo-France, CERFACS, IPSL (<a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/">Licence Ouverte</a>), servies par notre API Jimmy-Data';
+const SOURCES = {
+  openmeteo: { rappel: "Open-Meteo, HighResMIP : scénario d'émissions élevé, proche du RCP 8.5",
+    scenario: "Scénario d'émissions élevé, proche du RCP 8.5, grille d'environ 10 km", credit: OPEN_METEO },
+  drias45: { rappel: "DRIAS, RCP 4.5 : scénario d'émissions modéré",
+    scenario: "Scénario d'émissions modéré (RCP 4.5), grille de 8 km", credit: DRIAS },
+  drias85: { rappel: "DRIAS, RCP 8.5 : scénario d'émissions élevé",
+    scenario: "Scénario d'émissions élevé (RCP 8.5), grille de 8 km", credit: DRIAS }
+};
+let sourceChoisie = "openmeteo";
+
+/* Modèles climatiques : nommés sous chaque groupe de barres.
+   Open-Meteo en a 7 ; DRIAS n'en a qu'un, le même pour ses deux scénarios. */
+const MODELES = [
+  { id: "FGOALS",  nom: "FGOALS_f3_H",    source: "openmeteo" },
+  { id: "MRI",     nom: "MRI_AGCM3_2_S",  source: "openmeteo" },
+  { id: "CMCC",    nom: "CMCC_CM2_VHR4",  source: "openmeteo" },
+  { id: "HIRAM",   nom: "HiRAM_SIT_HR",   source: "openmeteo" },
+  { id: "ECEARTH", nom: "EC_Earth3P_HR",  source: "openmeteo" },
+  { id: "MPI",     nom: "MPI_ESM1_2_XR",  source: "openmeteo" },
+  { id: "NICAM",   nom: "NICAM16_8S",     source: "openmeteo" },
+  { id: "DRIAS45", nom: "CNRM-ALADIN63",  source: "drias45" },
+  { id: "DRIAS85", nom: "CNRM-ALADIN63",  source: "drias85" }
+];
+
+/* Indicateurs Orléans × Blé : VALEURS FICTIVES [2011-2020, 2041-2050] */
+const INDICATEURS = [
+  { id: "echaudage", titre: "Jours d'échaudage",
+    definition: "Jours où la température maximale dépasse 25 °C, du 1er avril au 30 juin.",
+    unite: "jours/an", domaine: [0, 20], pas: 5, suffixe: "",
+    robustesse: { icone: "i-prudence", texte: "Indicateur d'extrêmes : prudence" },
+    valeurs: { FGOALS: [8, 15], MRI: [6, 10], CMCC: [9, 19], HIRAM: [7, 13], ECEARTH: [8, 14], MPI: [6, 12], NICAM: [9, 17],
+      DRIAS45: [7, 11], DRIAS85: [7, 14] } },
+  { id: "degres-jours", titre: "Degrés-jours base 0 °C",
+    definition: "Somme des températures moyennes (entre 0 et 25 °C), du 15 octobre au 31 juillet.",
+    unite: "°C·j", domaine: [0, 3500], pas: 500, suffixe: " : maturité plus précoce",
+    robustesse: { icone: "i-fiable", texte: "Fiable sur les moyennes" },
+    valeurs: { FGOALS: [2850, 3180], MRI: [2920, 3150], CMCC: [2880, 3260], HIRAM: [2900, 3200], ECEARTH: [2870, 3170],
+      MPI: [2890, 3140], NICAM: [2860, 3230], DRIAS45: [2880, 3090], DRIAS85: [2880, 3190] } },
+  { id: "gel-montaison", titre: "Gel pendant la montaison",
+    definition: "Jours où la température minimale descend sous −4 °C, entre les stades épi 1 cm et 2 nœuds.",
+    unite: "jours/an", domaine: [0, 10], pas: 2, suffixe: " : gel moins fréquent",
+    robustesse: { icone: "i-prudence", texte: "Indicateur d'extrêmes : prudence" },
+    valeurs: { FGOALS: [6, 3], MRI: [5, 3], CMCC: [7, 2], HIRAM: [6, 4], ECEARTH: [5, 2], MPI: [6, 3], NICAM: [7, 3],
+      DRIAS45: [6, 4], DRIAS85: [6, 3] } },
+  { id: "bilan-hydrique", titre: "Bilan hydrique en montaison",
+    definition: "Pluie moins besoin en eau de la plante, du stade 2 nœuds à l'épiaison. Négatif = déficit.",
+    unite: "mm", domaine: [-80, 0], pas: 20, suffixe: " : déficit plus marqué",
+    robustesse: { icone: "i-prudence", texte: "Fiabilité moyenne : dépend de la pluie" },
+    valeurs: { FGOALS: [-35, -58], MRI: [-28, -41], CMCC: [-40, -72], HIRAM: [-33, -52], ECEARTH: [-30, -47],
+      MPI: [-36, -55], NICAM: [-38, -66], DRIAS45: [-32, -44], DRIAS85: [-32, -53] } }
+];
+
+/* Bilan de Toulouse : verdicts FICTIFS ; confiance et usages issus du référentiel v1 */
+const BILAN = [
+  { categorie: "Cultures d'hiver", lignes: [
+    { culture: "Blé tendre d'hiver", ref: "viable", hor: "risque", evolution: "Plus de jours échaudants en juin", accord: "7 sur 7", confiance: "Moyenne", usage: "Alimentation humaine et animale" },
+    { culture: "Orge d'hiver", ref: "viable", hor: "risque", evolution: "Remplissage du grain plus chaud", accord: "5 sur 7", confiance: "Faible", usage: "Boisson (malt), alimentation animale" } ] },
+  { categorie: "Cultures d'été", lignes: [
+    { culture: "Maïs grain", ref: "risque", hor: "non-viable", evolution: "Chaleur plus fréquente à la floraison", accord: "6 sur 7", confiance: "Moyenne", usage: "Alimentation animale" },
+    { culture: "Tournesol", ref: "non-evaluable", hor: "non-evaluable", evolution: "Pas de conclusion : un seuil manque de source", accord: "—", confiance: "Moyenne", usage: "Huile" } ] },
+  { categorie: "Cultures pérennes", lignes: [
+    { culture: "Vigne", ref: "risque", hor: "viable", evolution: "Gelées de printemps plus rares", accord: "5 sur 7", confiance: "Moyenne", usage: "Boisson" },
+    { culture: "Olivier", ref: "risque", hor: "viable", evolution: "Hivers moins froids", accord: "7 sur 7", confiance: "Moyenne", usage: "Huile" } ] }
+];
+
+/* Fiche blé : VALEURS RÉELLES du référentiel (§3.1), sans modification.
+   valeur null = cellule vide dans le référentiel → « non trouvée ». */
+const URL = {
+  agriclim: "https://pays-de-la-loire.chambres-agriculture.fr/fileadmin/user_upload/National/FAL_commun/publications/Pays_de_la_Loire/2022/2022_Catalogue_Indicateur_AgriClim_novembre_2022.pdf",
+  gate: "https://www.ocl-journal.org/fr/articles/ocl/pdf/2008/05/ocl2008155p332.pdf",
+  oracle: "https://www.centre-val-de-loire.developpement-durable.gouv.fr/IMG/pdf/oracle_version_intermediaire.pdf",
+  arvalisGel: "https://www.arvalis.fr/infos-techniques/gel-quel-risque-pour-les-bles-qui-entament-leur-montaison",
+  arvalisEndurcissement: "https://www.arvalis.fr/infos-techniques/lendurcissement-determine-la-tolerance-au-gel-des-cereales",
+  faoKc: "https://www.fao.org/3/x0490e/x0490e0b.htm",
+  tarn: "https://tarn.chambre-agriculture.fr/fileadmin/user_upload/Occitanie/074_Inst-Tarn/1-PRODUCTIONS_TECHNIQUES/Cultures/Grandes_cultures/Bulletins_VigiCultures_C%C3%A9r%C3%A9ales/Message17_Irrigation_Avril2020.pdf",
+  arvalisVernal: "https://www.arvalis.fr/infos-techniques/la-vernalisation-un-passage-oblige-pour-fleurir"
+};
+const SEUILS_BLE = [
+  { param: "Température de base", valeur: "0 °C", fourchette: null, stade: "Tout le cycle", statut: "verifiee",
+    sources: [["Chambres d'agriculture (AgriClim 2022)", URL.agriclim], ["ARVALIS ; INRAE GDEC", null]], type: "Primaire" },
+  { param: "Plafond des degrés-jours", valeur: "25 °C", fourchette: null, stade: "Calcul des degrés-jours, depuis le semis", statut: "unique",
+    sources: [["Chambres d'agriculture (AgriClim 2022, p. 37-40)", URL.agriclim]], type: "Primaire" },
+  { param: "Somme semis → épi 1 cm", valeur: "1 100 °C·j", fourchette: "650 – 1 250 °C·j", stade: "Début montaison", statut: "verifiee",
+    sources: [["Chambres d'agriculture (AgriClim 2022)", URL.agriclim], ["ARVALIS", null]], type: "Primaire" },
+  { param: "Somme épiaison → maturité", valeur: "780 °C·j", fourchette: "700 – 850 °C·j", stade: "Remplissage du grain", statut: "verifiee",
+    sources: [["ARVALIS (2023) ; INRAE GDEC", null]], type: "Primaire" },
+  { param: "Somme semis → grain pâteux", valeur: "2 800 °C·j", fourchette: null, stade: "Semis → grain pâteux", statut: "unique",
+    sources: [["Chambres d'agriculture (AgriClim 2022)", URL.agriclim]], type: "Primaire" },
+  { param: "Seuil d'échaudage (Tx)", valeur: "25 °C", fourchette: null, stade: "Remplissage du grain", statut: "verifiee",
+    sources: [["Gate et al., OCL 2008", URL.gate], ["ORACLE Centre-Val de Loire", URL.oracle], ["AgriClim ; Climadiag", null]], type: "Primaire" },
+  { param: "Gel à la montaison (sous abri)", valeur: "−4 °C", fourchette: null, stade: "Montaison, dès épi 1 cm", statut: "verifiee",
+    sources: [["ARVALIS", URL.arvalisGel], ["Chambres d'agriculture (AgriClim)", URL.agriclim]], type: "Primaire" },
+  { param: "Gel à la floraison (sous abri)", valeur: "0 °C", fourchette: null, stade: "Floraison", statut: "unique",
+    sources: [["ARVALIS (02/05/2024)", null]], type: "Primaire" },
+  { param: "Gel létal d'hiver", valeur: null, fourchette: "−20 à −12 °C", stade: "Tallage, plante endurcie", statut: "contradictoire",
+    sources: [["ARVALIS (−12 à −15 °C)", URL.arvalisEndurcissement], ["FAO / ECOCROP (−20 °C)", null]], type: "Primaire" },
+  { param: "Chaleur : avortement", valeur: "32 / 30 °C", fourchette: null, stade: "Méiose-fécondation / avant floraison", statut: "unique",
+    sources: [["Gate et al. 2008 ; ARVALIS 2017", URL.gate]], type: "Primaire" },
+  { param: "Besoin en eau du cycle", valeur: null, fourchette: "400 – 650 mm", stade: "Cycle complet", statut: "contradictoire",
+    sources: [["ARVALIS via CA du Tarn (≈ 400)", URL.tarn], ["FAO (450 – 650)", null]], type: "Primaire" },
+  { param: "Déficit hydrique en montaison", valeur: "40 mm", fourchette: null, stade: "2 nœuds → floraison", statut: "unique",
+    sources: [["ARVALIS via CA du Tarn", URL.tarn]], type: "Primaire" },
+  { param: "Coefficient cultural Kc", valeur: "1,15", fourchette: null, stade: "Mi-saison (ini 0,7 ; fin 0,25 – 0,4)", statut: "unique",
+    sources: [["FAO-56, table 12", URL.faoKc]], type: "Primaire" },
+  { param: "Température optimale minimale", valeur: "15 °C", fourchette: null, stade: "Croissance, tallage", statut: "unique",
+    sources: [["FAO ; ECOCROP", null]], type: "Primaire" },
+  { param: "Température optimale maximale", valeur: null, fourchette: "20 – 23 °C", stade: "—", statut: "contradictoire",
+    sources: [["FAO (20) ; ECOCROP (23)", null]], type: "Primaire" },
+  { param: "Vernalisation : température", valeur: "3 – 10 °C", fourchette: null, stade: "Automne – hiver", statut: "verifiee",
+    sources: [["ARVALIS (2019)", URL.arvalisVernal], ["Académie d'Agriculture", null]], type: "Primaire" },
+  { param: "Vernalisation : durée", valeur: "60 jours", fourchette: "45 – 60 jours", stade: "Types hiver", statut: "verifiee",
+    sources: [["ARVALIS", URL.arvalisVernal], ["Réussir", null]], type: "Primaire" }
+];
+
+const LIBELLES_VERDICT = { "viable": "Viable", "risque": "À risque", "non-viable": "Non viable", "non-evaluable": "Non évaluable" };
+const LIBELLES_STATUT = { verifiee: "Vérifiée", unique: "Source unique", contradictoire: "Contradictoire", "non-trouvee": "Non trouvée" };
+
+/* ==========================================================================
+   OUTILS
+   ========================================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const NS = "http://www.w3.org/2000/svg";
+
+/* Nombre au format français, avec signe moins typographique */
+function formater(n, signe = false) {
+  const t = Math.abs(n).toLocaleString("fr-FR");
+  if (n < 0) return "−" + t;
+  return (signe && n > 0 ? "+" : "") + t;
+}
+const EXEMPLE = `<span class="exemple"><svg aria-hidden="true"><use href="#i-exemple"/></svg>Valeurs d'exemple</span>`;
+const badgeVerdict = c => `<span class="verdict verdict-${c}"><svg aria-hidden="true"><use href="#i-${c}"/></svg>${LIBELLES_VERDICT[c]}</span>`;
+
+function el(nom, attrs = {}, texte) {
+  const e = document.createElementNS(NS, nom);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (texte !== undefined) e.textContent = texte;
+  return e;
+}
+
+/* ==========================================================================
+   NAVIGATION ENTRE LES 5 VUES (ancres)
+   ========================================================================== */
+const VUES = ["accueil", "resultat", "bilan", "fiche", "compte"];
+const nav = $("#nav-principale"), boutonMenu = $(".bouton-menu");
+
+function afficherVue(deplacerFocus) {
+  const cible = location.hash.slice(1) || "accueil";
+  if (!VUES.includes(cible)) return;   // ex. #contenu : on reste sur la vue courante
+  VUES.forEach(v => { $("#vue-" + v).hidden = v !== cible; });
+  $$("a", nav).forEach(a => a.getAttribute("href") === "#" + cible ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  const vue = $("#vue-" + cible);
+  document.title = vue.dataset.titre + " – Magensia";
+  nav.dataset.ouvert = "false"; boutonMenu.setAttribute("aria-expanded", "false");
+  window.scrollTo({ top: 0, behavior: "instant" });
+  if (cible === "resultat") dessinerGraphiques();
+  if (deplacerFocus) $$("h1", vue).find(h => !h.closest("[hidden]"))?.focus({ preventScroll: true });
+}
+window.addEventListener("hashchange", () => afficherVue(true));
+boutonMenu.addEventListener("click", () => {
+  const ouvert = nav.dataset.ouvert === "true";
+  nav.dataset.ouvert = String(!ouvert);
+  boutonMenu.setAttribute("aria-expanded", String(!ouvert));
+});
+
+/* ==========================================================================
+   ACCUEIL : autocomplétion simulée
+   ========================================================================== */
+const champ = $("#commune-accueil"), liste = $("#suggestions-communes"), erreurCommune = $("#erreur-commune");
+const sansAccent = t => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+let actif = -1;
+
+function fermerListe() { liste.hidden = true; champ.setAttribute("aria-expanded", "false"); champ.removeAttribute("aria-activedescendant"); }
+function proposer() {
+  const s = sansAccent(champ.value.trim());
+  erreurCommune.hidden = true; champ.removeAttribute("aria-invalid");
+  const res = s ? COMMUNES.filter(c => sansAccent(c).startsWith(s)) : COMMUNES;
+  liste.innerHTML = res.map((c, i) => `<li role="option" id="sugg-${i}" aria-selected="false" data-valeur="${c}"><mark>${c.slice(0, s.length)}</mark>${c.slice(s.length)}</li>`).join("");
+  actif = -1;
+  if (res.length) { liste.hidden = false; champ.setAttribute("aria-expanded", "true"); } else fermerListe();
+}
+function choisir(nom) { champ.value = nom; fermerListe(); erreurCommune.hidden = true; champ.removeAttribute("aria-invalid"); }
+champ.addEventListener("input", proposer);
+champ.addEventListener("focus", proposer);
+champ.addEventListener("blur", fermerListe);
+champ.addEventListener("keydown", e => {
+  const items = $$("li", liste);
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    if (liste.hidden) proposer();
+    if (!items.length) return;
+    actif = (actif + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+    items.forEach((li, i) => li.setAttribute("aria-selected", String(i === actif)));
+    champ.setAttribute("aria-activedescendant", items[actif].id);
+    items[actif].scrollIntoView({ block: "nearest" });
+  } else if (e.key === "Enter" && actif >= 0 && !liste.hidden) {
+    e.preventDefault(); choisir(items[actif].dataset.valeur);
+  } else if (e.key === "Escape") fermerListe();
+});
+liste.addEventListener("mousedown", e => { const li = e.target.closest("li"); if (li) { e.preventDefault(); choisir(li.dataset.valeur); } });
+
+$("#form-accueil").addEventListener("submit", e => {
+  e.preventDefault();
+  const s = sansAccent(champ.value.trim());
+  if (s && !COMMUNES.some(c => sansAccent(c) === s)) {
+    erreurCommune.hidden = false; champ.setAttribute("aria-invalid", "true"); champ.focus(); fermerListe();
+    return;
+  }
+  location.hash = "#resultat";   // maquette : toujours l'exemple Orléans × Blé
+});
+
+/* ==========================================================================
+   RÉSULTAT : sélection, légende, panneaux, graphiques en haltères
+   ========================================================================== */
+$("#commune-resultat").innerHTML = COMMUNES.map(c => `<option${c === "Orléans" ? " selected" : ""}>${c}</option>`).join("");
+const actifs = new Set();
+const modelesChoisis = () => MODELES.filter(m => m.source === sourceChoisie && actifs.has(m.id));
+
+/* Une case par modèle de la source choisie, toutes cochées au départ */
+function remplirModeles() {
+  actifs.clear();
+  let cases = "";
+  for (const m of MODELES) {
+    if (m.source === sourceChoisie) {
+      actifs.add(m.id);
+      cases += `<label class="case"><input type="checkbox" value="${m.id}" checked>${m.nom}</label>`;
+    }
+  }
+  $("#modeles-coches").innerHTML = cases;
+}
+remplirModeles();
+
+$("#source-resultat").addEventListener("change", e => {
+  sourceChoisie = e.target.value;
+  remplirModeles();
+  majResultat();
+});
+$("#modeles-coches").addEventListener("change", e => {
+  const c = e.target;
+  if (!c.checked && actifs.size === 1) { c.checked = true; return; }   // au moins un modèle
+  c.checked ? actifs.add(c.value) : actifs.delete(c.value);
+  majResultat();
+});
+$("#form-selection").addEventListener("submit", e => e.preventDefault());
+
+/* Fourchette des écarts entre modèles : jamais un chiffre unique */
+function synthese(ind) {
+  const ecarts = modelesChoisis().map(m => ind.valeurs[m.id][1] - ind.valeurs[m.id][0]);
+  const min = Math.min(...ecarts), max = Math.max(...ecarts);
+  if (ecarts.length === 1) return `${formater(min, true)} ${ind.unite} (un seul modèle : pas de fourchette)`;
+  return `${formater(min, true)} à ${formater(max, true)} ${ind.unite} selon les modèles${ind.suffixe}`;
+}
+
+function majResultat() {
+  const modeles = modelesChoisis(), n = modeles.length;
+  $("#rappel-modeles").textContent = n === 1 ? "1 modèle" : `${n} modèles`;
+  $("#accord-verdict").textContent = n === 1 ? "1 modèle sur 1 : pas de fourchette possible, interprétation fragile." : `${n} modèles sur ${n} vont dans le même sens.`;
+
+  // Source et scénario : rappelés en haut, dans l'avertissement et sous chaque graphique
+  const source = SOURCES[sourceChoisie];
+  $("#rappel-source").textContent = source.rappel;
+  $("#avertissement-resultat").textContent = "Projection climatique, pas une prévision. " + source.scenario + ", chiffres moins fiables sur les extrêmes.";
+  if (n === 1) {
+    $("#selon-modeles").textContent = "le modèle " + modeles[0].nom;
+  } else {
+    $("#selon-modeles").textContent = `les ${n} modèles`;
+  }
+
+  // Légende commune aux graphiques (une seule fois, au-dessus)
+  const pastille = c => `<svg viewBox="0 0 18 18"><rect x="1" y="1" width="16" height="16" rx="3" fill="${c}"/></svg>`;
+  $("#legende-graphiques").innerHTML =
+    `<span>${pastille(COULEUR_REF)}2011-2020 (référence)</span>
+     <span>${pastille(COULEUR_HOR)}2041-2050 (horizon)</span>`;
+
+  $("#panneaux-indicateurs").innerHTML = INDICATEURS.map(ind => {
+    const lignes = modeles.map(m => {
+      const [r, h] = ind.valeurs[m.id];
+      return `<tr><th scope="row">${m.nom}</th><td class="num">${formater(r)}</td><td class="num">${formater(h)}</td><td class="num">${formater(h - r, true)}</td></tr>`;
+    }).join("");
+    return `
+    <article class="carte indicateur" aria-labelledby="titre-${ind.id}">
+      <div>
+        <div class="tete-bloc"><h3 id="titre-${ind.id}">${ind.titre}</h3>${EXEMPLE}</div>
+        <p class="definition">${ind.definition}</p>
+      </div>
+      <p class="synthese">${synthese(ind)}</p>
+      <div class="graphique" data-indicateur="${ind.id}"></div>
+      <div class="pied-indicateur">
+        <span class="badge"><svg aria-hidden="true"><use href="#${ind.robustesse.icone}"/></svg>${ind.robustesse.texte}</span>
+        <p class="credit">${source.credit}</p>
+      </div>
+      <details class="donnees">
+        <summary>Voir les données</summary>
+        <div class="table-defilante">
+          <table class="tableau">
+            <caption class="sr-only">${ind.titre} (${ind.unite}), Orléans, valeurs d'exemple</caption>
+            <thead><tr><th scope="col">Modèle</th><th scope="col" class="num">2011-2020</th><th scope="col" class="num">2041-2050</th><th scope="col" class="num">Évolution</th></tr></thead>
+            <tbody>${lignes}</tbody>
+          </table>
+        </div>
+      </details>
+    </article>`;
+  }).join("");
+  dessinerGraphiques();
+}
+
+/* Histogramme groupé : pour chaque modèle, une barre 2011-2020 (claire) et une barre 2041-2050 (foncée),
+   valeur écrite sur chaque barre. Les barres partent de 0 (vers le bas si la valeur est négative).
+   Dessiné à la largeur réelle du conteneur pour rester lisible à 360 px. */
+const COULEUR_REF = "#9CA3AB", COULEUR_HOR = "#334155";
+function dessinerBarres(conteneur, ind) {
+  const modeles = modelesChoisis();
+  const L = Math.max(260, conteneur.clientWidth), etroit = L < 520;
+  const g = etroit ? 44 : 56, d = 8, haut = 22, hZone = etroit ? 190 : 220, bas = 30;
+  const H = haut + hZone + bas;
+  const [d0, d1] = ind.domaine;
+  const y = v => haut + (d1 - v) / (d1 - d0) * hZone;
+  const fs = etroit ? 11 : 12;
+  const largeurGroupe = (L - g - d) / modeles.length;
+  const lb = Math.min(46, largeurGroupe * 0.3);            // largeur d'une barre
+
+  const svg = el("svg", { viewBox: `0 0 ${L} ${H}`, width: L, height: H, role: "img", "aria-label": `${ind.titre} : ${synthese(ind)}. Valeurs d'exemple ; détail dans « Voir les données ».` });
+
+  // Graduations horizontales + unité en haut de l'axe
+  for (let v = d0; v <= d1; v += ind.pas) {
+    svg.appendChild(el("line", { x1: g, x2: L - d, y1: y(v), y2: y(v), stroke: v === 0 ? "#8A939B" : "#EEF0F2" }));
+    svg.appendChild(el("text", { x: g - 8, y: y(v) + 4, "text-anchor": "end", "font-size": fs, fill: "#5C636A" }, formater(v)));
+  }
+  svg.appendChild(el("text", { x: 0, y: 12, "font-size": fs, fill: "#5C636A" }, ind.unite));
+
+  modeles.forEach((m, i) => {
+    const cx = g + largeurGroupe * (i + 0.5);
+    ind.valeurs[m.id].forEach((v, k) => {
+      const x0 = k === 0 ? cx - lb - 3 : cx + 3;
+      const y0 = Math.min(y(v), y(0)), h = Math.abs(y(v) - y(0));
+      svg.appendChild(el("rect", { x: x0, y: y0, width: lb, height: Math.max(h, 1), rx: 3, fill: k === 0 ? COULEUR_REF : COULEUR_HOR }));
+      const ty = v >= 0 ? y(v) - 6 : y(v) + 14;            // étiquette au bout de la barre
+      svg.appendChild(el("text", { x: x0 + lb / 2, y: ty, "text-anchor": "middle", "font-size": fs, "font-weight": 600, fill: "#212529", style: "font-variant-numeric: tabular-nums" }, formater(v)));
+    });
+    // Nom du modèle sous le groupe (abrégé sur petit écran)
+    const nom = etroit ? m.nom.split("_")[0] : m.nom;
+    svg.appendChild(el("text", { x: cx, y: haut + hZone + 20, "text-anchor": "middle", "font-size": fs, fill: "#212529", "font-weight": 500 }, nom));
+  });
+  conteneur.replaceChildren(svg);
+}
+function dessinerGraphiques() {
+  if ($("#vue-resultat").hidden) return;
+  $$(".graphique").forEach(c => dessinerBarres(c, INDICATEURS.find(i => i.id === c.dataset.indicateur)));
+}
+let minuterie;
+window.addEventListener("resize", () => { clearTimeout(minuterie); minuterie = setTimeout(dessinerGraphiques, 120); });
+
+$("#btn-favori").addEventListener("click", () => { $("#msg-favori").hidden = false; $("#msg-export").hidden = true; });
+$("#btn-export").addEventListener("click", () => { $("#msg-export").hidden = false; $("#msg-favori").hidden = true; });
+
+/* ==========================================================================
+   BILAN : tableau groupé ; chaque ligne mène au résultat
+   ========================================================================== */
+$("#corps-bilan").innerHTML = BILAN.map(g => `
+  <tr class="groupe"><th colspan="7" scope="colgroup">${g.categorie}</th></tr>
+  ${g.lignes.map(l => `<tr class="ligne-cliquable">
+    <td><a href="#resultat">${l.culture}</a></td>
+    <td>${badgeVerdict(l.ref)}</td>
+    <td>${badgeVerdict(l.hor)}</td>
+    <td>${l.evolution}</td>
+    <td class="nombre">${l.accord}</td>
+    <td>${l.confiance}</td>
+    <td>${l.usage}</td>
+  </tr>`).join("")}`).join("");
+$("#corps-bilan").addEventListener("click", e => {
+  if (e.target.closest(".ligne-cliquable") && !e.target.closest("a")) location.hash = "#resultat";
+});
+
+/* ==========================================================================
+   FICHE CULTURE : tableau des seuils (4 colonnes, infos secondaires en dessous)
+   ========================================================================== */
+$("#corps-seuils").innerHTML = SEUILS_BLE.map(s => `<tr>
+  <th scope="row" style="font-weight:500">${s.param}<span class="sous-ligne">${s.stade}</span></th>
+  <td class="nombre"><strong>${s.valeur === null ? '<span class="non-trouvee">non trouvée</span>' : s.valeur}</strong>${s.fourchette ? `<span class="sous-ligne">${s.fourchette}</span>` : ""}</td>
+  <td><span class="statut statut-${s.statut}"><svg aria-hidden="true"><use href="#i-${s.statut}"/></svg>${LIBELLES_STATUT[s.statut]}</span></td>
+  <td>${s.sources.map(([nom, url]) => url ? `<a href="${url}" target="_blank" rel="noopener">${nom}<span class="sr-only"> (nouvel onglet)</span></a>` : nom).join("<br>")}<span class="sous-ligne">${s.type}</span></td>
+</tr>`).join("");
+
+$("#choix-culture").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  $$("#choix-culture button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  const ble = b.dataset.culture === "ble";
+  $("#fiche-ble").hidden = !ble;
+  $("#fiche-autre").hidden = ble;
+  $("#titre-fiche-autre").textContent = b.textContent;
+  $("#ariane-fiche").textContent = b.textContent;
+});
+
+/* ==========================================================================
+   COMPTE : vérifications simples, aucun envoi
+   ========================================================================== */
+function erreur(champ, id, ko) {
+  $(id).hidden = !ko;
+  ko ? champ.setAttribute("aria-invalid", "true") : champ.removeAttribute("aria-invalid");
+}
+$("#form-compte").addEventListener("submit", e => {
+  e.preventDefault();
+  const email = $("#email"), mdp = $("#mdp"), ok = $("#consentement");
+  const emailKo = !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim());
+  const mdpKo = mdp.value.length < 12 || !/[a-z]/i.test(mdp.value) || !/\d/.test(mdp.value) || mdp.value === email.value;
+  erreur(email, "#erreur-email", emailKo);
+  erreur(mdp, "#erreur-mdp", mdpKo);
+  erreur(ok, "#erreur-consentement", !ok.checked);
+  const premier = [[emailKo, email], [mdpKo, mdp], [!ok.checked, ok]].find(([ko]) => ko);
+  $("#msg-compte").hidden = !!premier;
+  if (premier) premier[1].focus();
+});
+
+/* DÉMARRAGE */
+majResultat();
+afficherVue(false);
+</script>
+</body>
+</html>

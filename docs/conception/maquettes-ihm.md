@@ -1,6 +1,6 @@
 # Maquettes et écrans
 
-Maquettes : [`maquettes/index.html`](maquettes/index.html), à ouvrir dans un navigateur. Ce sont les écrans réels du site, enregistrés en HTML puis annotés (repères numérotés et notes). `maquettes/construire.py` les régénère. Elles prouvent que chaque écran se fait avec l'architecture retenue : Flask, gabarits Jinja, une feuille de style, SVG dessiné côté serveur, aucun framework JavaScript. Les mêmes écrans existent dans Figma.
+Maquette : [`maquette/maquette-magensia.html`](maquette/maquette-magensia.html), à ouvrir dans un navigateur. C'est la maquette cliquable du départ, mise à jour : nom Magensia, données servies par l'API Jimmy-Data, choix de la source et du scénario (Open-Meteo HighResMIP avec 7 modèles, DRIAS RCP 4.5 ou RCP 8.5 avec un modèle). Elle est en HTML, CSS et JavaScript, sans framework ; les graphiques et les verdicts sont des valeurs d'exemple. Sa justification décrit la charte, la structure du site et chaque page.
 
 ## 1. Carte des écrans
 

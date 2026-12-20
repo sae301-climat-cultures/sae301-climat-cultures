@@ -11,7 +11,7 @@ Ce document résume la conception du site. Chaque partie renvoie au document qui
 | [`calcul-indicateurs.md`](calcul-indicateurs.md) | Moteur de calcul, score, verdict, calibration, limites |
 | [`contratInterface.md`](contratInterface.md) | Contrat d'interface DEV ↔ DATA, API Jimmy-Data |
 | [`clientApi.md`](clientApi.md) | Client de l'API dans le site |
-| [`maquettes-ihm.md`](maquettes-ihm.md) et [`maquettes/`](maquettes/index.html) | Écrans, formulaires, accessibilité |
+| [`maquettes-ihm.md`](maquettes-ihm.md) et [`maquette/`](maquette/maquette-magensia.html) | Écrans, formulaires, accessibilité |
 | [`rgpd.md`](rgpd.md) | Données personnelles, sécurité, registre |
 | [`plan-de-tests.md`](plan-de-tests.md) | Tests automatiques et recette |
 | [`sources-licences.md`](sources-licences.md) | Sources des données et mentions |
@@ -146,7 +146,7 @@ Détail : [`contratInterface.md`](contratInterface.md), [`clientApi.md`](clientA
 | Sources et licences | Mentions des données |
 | Compte et Confidentialité | Connexion, favoris, export, suppression, information RGPD |
 
-Le verdict est toujours écrit avec un mot et une icône, jamais avec la couleur seule. Chaque graphique a un tableau équivalent. La cible est le niveau WCAG 2.1 AA. Les maquettes finalisées sont les écrans réels du site, annotés.
+Le verdict est toujours écrit avec un mot et une icône, jamais avec la couleur seule. Chaque graphique a un tableau équivalent. La cible est le niveau WCAG 2.1 AA. La maquette cliquable, mise à jour, montre le choix de la source et du scénario.
 
 Détail : [`maquettes-ihm.md`](maquettes-ihm.md).
 

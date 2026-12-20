@@ -15,7 +15,7 @@ Ce qui est fait, où le trouver, et ce qui reste pour le MVP.
 | Site : accueil, département, fiche commune, fiche culture, sources, comptes, Confidentialité | `app/` | 87 tests sur PostgreSQL jetable |
 | Client de l'API Jimmy-Data | `app/services/jimmy_data_client.py` | 12 tests, API simulée |
 | Site en ligne sur AlwaysData (base de démonstration Île-de-France et Gers, 171 Mo) | https://sae301-climat.alwaysdata.net | `deployer.yml` à chaque fusion dans `main` ; recette de décembre 2026 |
-| Maquettes finalisées | `docs/conception/maquettes/`, Figma | Écrans réels annotés |
+| Maquette à jour | `docs/conception/maquette/maquette-magensia.html` | Source et scénario au choix, données servies par Jimmy-Data |
 | Conception RGPD | `docs/conception/rgpd.md` | Tests R-1 à R-11 |
 
 Contrôles sur la base France (Open-Meteo, 7 modèles) : blé à Melun `VIABLE` 7 modèles sur 7 sur 1991-2020, 2011-2020 et 2021-2050 ; fiche commune en 0,2 à 0,3 s, carte de département en 0,5 s.
