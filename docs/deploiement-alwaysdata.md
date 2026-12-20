@@ -41,6 +41,8 @@ fichier `sql/0*.sql` une seule fois, dans l'ordre, et le note dans `public.flora
    - variables d'environnement : `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` (ou `DATABASE_URL`).
      `SECRET_KEY` est facultative : à défaut, l'application tire une clé au premier démarrage dans
      `instance/secret_key` (droits 600, jamais dans Git, conservée d'un déploiement à l'autre).
+     `FLORA_MAQUETTE` est facultative aussi : par défaut, le site affiche la maquette cliquable à la place de ses
+     pages. Avec `FLORA_MAQUETTE=0`, il revient aux pages calculées depuis la base.
    Si le répertoire ou le virtualenv changent, renseigner les variables GitHub `ALWAYSDATA_DOSSIER` et `ALWAYSDATA_VENV`.
 5. Jeton d'API : *Profil > Jetons d'API > Ajouter*.
 

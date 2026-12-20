@@ -33,7 +33,7 @@ Les valeurs agronomiques des jeux de test sont fictives (`est_test = true`) : un
 ## 3. Critères de réussite
 
 - Une PR vers `dev` ne se fusionne que si la CI est verte.
-- Une mise en production échoue si une page de contrôle (`/api/health`, `/`, `/sources`) ne répond pas en 200.
+- Une mise en production échoue si une page de contrôle (`/api/health`, `/`) ne répond pas en 200.
 - Une recette est réussie quand tous ses cas sont OK, ou KO avec une issue ouverte et corrigée avant la livraison suivante.
 
 ## 4. Données d'entrée
@@ -132,7 +132,7 @@ psql "$DATABASE_URL_TEST" -v ON_ERROR_STOP=1 -f sql/01_schema.sql -f sql/02_donn
 
 ## 8. Pages
 
-Fichier `tests/test_pages.py`.
+Le site en ligne affiche la maquette (fichier `tests/test_maquette.py`, lignes P-14 à P-16). Les pages calculées depuis la base restent testées avec la maquette coupée (fichier `tests/test_pages.py`, lignes P-1 à P-13).
 
 | # | Page | Attendu | Auto |
 |---|---|---|---|
@@ -149,6 +149,9 @@ Fichier `tests/test_pages.py`.
 | P-11 | Chaque requête appelée par une page existe dans `10_requetes_pages.sql` | ✅ |
 | P-12 | Code INSEE, département ou culture inconnus ; culture ou période inconnue dans l'URL | 404 ; pour les paramètres, « aucun résultat » | ✋ recette |
 | P-13 | Fiche d'une commune avec DRIAS (RCP 4.5 ou RCP 8.5) | Source et scénario nommés, mention « un seul modèle », ni fourchette entre modèles ni « n modèles sur 7 » | MVP |
+| P-14 | `/` avec la maquette en ligne | La maquette, avec la vue Département | ✅ |
+| P-15 | Anciennes adresses (`/departement/77`, `/commune/77288`, `/culture/1`, `/compte/…`, `/sources`, `/confidentialite`) | Renvoi vers la vue de la maquette qui les remplace | ✅ |
+| P-16 | `/api/health` avec la maquette en ligne | 200 : les API restent servies | ✅ |
 
 ## 9. RGPD et sécurité
 

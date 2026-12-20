@@ -34,6 +34,9 @@ class Config:
     # Source et scénario affichés par défaut (décision C13 du 04/12/2026, règle R8 : nommés en clair)
     SOURCE = os.environ.get("FLORA_SOURCE", "OPEN_METEO")
     SCENARIO = os.environ.get("FLORA_SCENARIO", "HIGHRESMIP")
+    # Le site sert la maquette cliquable à la place de ses pages (app/maquette.py) ; FLORA_MAQUETTE=0 pour revenir
+    # aux pages calculées depuis la base
+    MAQUETTE_EN_LIGNE = os.environ.get("FLORA_MAQUETTE", "1") == "1"
     # Cookie de session : seul cookie déposé, et seulement après une connexion ou un formulaire (rgpd.md §5, §6)
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
