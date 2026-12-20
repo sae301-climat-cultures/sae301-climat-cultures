@@ -15,7 +15,7 @@ Le site est entièrement utilisable sans compte. Le compte ne sert qu'à retrouv
 | Favoris (commune, culture, période, nom donné) | Le service demandé | `favori` | Tant que le compte existe |
 | Dates de création et de dernière connexion | Purge des comptes inactifs | `utilisateur` | Tant que le compte existe |
 | Empreinte du jeton de réinitialisation | Mot de passe oublié | `reinitialisation` | 1 heure |
-| Empreinte de l'adresse après un échec de connexion | Freiner la force brute | `echec_connexion` | Jusqu'à la connexion réussie |
+| Empreinte de l'adresse après un échec de connexion | Freiner la force brute | `echec_connexion` | Jusqu'à la connexion réussie ; sans elle, aucune suppression automatique (§12) |
 | Cookie de session | Rester connecté | Navigateur | Fin de session ou déconnexion |
 | Journaux de l'hébergeur (IP, date, page) | Sécurité, diagnostic | AlwaysData | Durée fixée par l'hébergeur |
 
@@ -55,7 +55,7 @@ L'API Jimmy-Data ne reçoit aucune donnée d'internaute. Au MVP, seul le chargem
 |---|---|
 | Mot de passe | Haché avec argon2id, jamais stocké ni journalisé en clair. 12 caractères avec majuscules, minuscules, chiffres et caractères spéciaux, ou 14 avec majuscules, minuscules et chiffres (environ 80 bits, recommandation CNIL, délibération 2022-100) |
 | Messages | Toujours « e-mail ou mot de passe incorrect », pour ne pas révéler quels e-mails sont inscrits. Même règle à l'inscription et pour « mot de passe oublié » |
-| Tentatives | Au 6e échec de suite, connexion refusée pendant un délai qui double à chaque nouvel échec. On garde l'empreinte de l'adresse, ni l'adresse ni l'IP |
+| Tentatives | Au 6e échec de suite, connexion refusée pendant un délai qui double à chaque nouvel échec. On garde l'empreinte de l'adresse, ni l'adresse ni l'IP.  L'empreinte est un SHA-256 sans sel : une donnée pseudonymisée, donc toujours personnelle (elle peut être reliée à une adresse connue). |
 | Jeton de réinitialisation | Aléatoire (`secrets.token_urlsafe`), à usage unique, valable 1 heure, seule son empreinte SHA-256 est stockée |
 | Cookie de session | `HttpOnly`, `SameSite=Lax`, `Secure` en production ; nouvel identifiant à la connexion |
 | Formulaires | Jeton CSRF (Flask-WTF) sur tous les formulaires qui modifient des données |
@@ -100,7 +100,7 @@ Le formulaire d'inscription le rappelle en une ligne : « Seuls votre e-mail et 
 | Contact | magensia.enterprise@gmail.com |
 | Finalité | Permettre à un utilisateur de retrouver ses vues favorites |
 | Personnes concernées | Utilisateurs qui créent un compte |
-| Données | E-mail, empreinte du mot de passe, favoris, dates de création et de dernière connexion |
+| Données | E-mail, empreinte du mot de passe, favoris, dates de création et de dernière connexion, empreinte de l'adresse après un échec de connexion |
 | Destinataires | L'équipe projet ; sous-traitant AlwaysData (hébergement) |
 | Transferts hors UE | Aucun |
 | Durée | Jusqu'à la suppression du compte, ou 2 ans d'inactivité |
@@ -115,3 +115,4 @@ Les règles de ce document sont testées par `tests/test_comptes.py` (cas R-1 à
 | Limite | Conséquence | En attendant |
 |---|---|---|
 | Aucun envoi d'e-mail branché | En production, le lien « Mot de passe oublié » et l'e-mail de prévenance avant purge (§8) ne partent pas | Les pages « Mot de passe oublié » et Confidentialité le disent ; les demandes passent par le contact (§4) |
+| Les empreintes de `echec_connexion` ne sont effacées qu'après une connexion réussie | Une adresse qui ne se reconnecte jamais reste en base sans limite de durée | Purge à ajouter à la commande `comptes-inactifs` (J3) |
