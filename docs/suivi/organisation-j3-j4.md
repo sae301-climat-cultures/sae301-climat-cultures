@@ -70,6 +70,8 @@ Règles tirées de la feuille de route :
 
 ## 3. GitHub : comment on s'en sert
 
+Le pas à pas (commandes git, `/relis`, relecture, fusion, erreurs fréquentes) est dans [`guide-github.md`](guide-github.md).
+
 ### Milestones
 
 - Une milestone par sprint, avec son échéance. Chaque issue du sprint y est rattachée.
