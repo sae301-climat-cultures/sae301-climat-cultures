@@ -18,8 +18,8 @@ Ce document dit comment on travaille pendant J3 et J4 : les sprints, les issues,
 | DEV | Application MVP communicante | Pages calculées derrière `FLORA_MAQUETTE=0` ; en ligne, c'est la maquette | #129 |
 | DEV | Client API opérationnel (le back-end récupère les séries Open-Meteo) | `app/services/jimmy_data_client.py`, 12 tests | #128 |
 | DEV | Navigation de base | Accueil, département, commune, culture | #129, #135, #87 |
-| Ensemble | MVP déployé avec l'indicateur de DATA intégré par DEV | Déploiement depuis `main` en place | #136, #137, #138 |
-| Ensemble | Plan de continuité de l'équipe | Rien | #139 |
+| Ensemble | MVP déployé avec l'indicateur de DATA intégré par DEV | Déploiement depuis `main` en place | #158, #136, #137, #138 |
+| Ensemble | Plan de continuité de l'équipe, rôles tracés | Rien | #139, #159 |
 | Ensemble | Fiche de revue de sprint | Rien | #140 |
 
 ### J4
@@ -105,10 +105,10 @@ Règles de relecture : pas de relecture de son propre travail ; un DATA relit au
 
 | Membre | Compte GitHub | Pôle | Issues J3 |
 |---|---|---|---|
-| Ethan Scelles (Lord) | Lord8814 | DATA | #126, #130, #141 |
+| Ethan Scelles (Lord) | Lord8814 | DATA | #126, #130, #141, #159 |
 | Simon Jamain | simon-jamain | DATA | #13, #127, #132, #139 |
 | Manoah Gille | Manoah007 | DATA | #45, #131, #134, #27 |
-| Arvin Gobalasamy | AG7dev | DEV | #125, #133, #137 |
+| Arvin Gobalasamy | AG7dev | DEV | #125, #133, #137, #158 |
 | Minh-Tam Nguyen | Nguyen9Minh-Tam | DEV | #129, #136, #140 |
 | Nina Gimenez | Ninagupec | DEV | #128, #135, #87, #138 |
 
@@ -128,6 +128,7 @@ Les issues de J4 seront attribuées au lancement du jalon, sur le même principe
 | #130 Organisation du dépôt | Transverse | Ethan |
 | #13 Référentiel blé relu par une deuxième personne | DATA | Simon |
 | #45 Règle de vernalisation du blé | DATA | Manoah |
+| #159 Rôles de l'équipe attribués et tracés | Transverse | Ethan |
 
 ### J3.2 Premier indicateur (semaine du 18 janvier, échéance 22/01)
 
@@ -145,6 +146,7 @@ Les issues de J4 seront attribuées au lancement du jalon, sur le même principe
 
 | Issue | Pôle | Assigné |
 |---|---|---|
+| #158 Chaîne de bout en bout : séries du client, module de calcul, table de faits | DEV + DATA | Arvin |
 | #137 Base du MVP en ligne à la place de la démonstration | DEV + DATA | Arvin |
 | #138 Recette depuis une autre machine | DEV | Nina |
 | #139 Plan de continuité de l'équipe | Transverse | Simon |
@@ -154,14 +156,14 @@ Les issues de J4 seront attribuées au lancement du jalon, sur le même principe
 
 ### J4 (à attribuer au lancement)
 
-- J4.1 (semaine du 8 février) : #142 France entière, #143 degrés-jours, #144 stress thermique, #145 bilan hydrique, #146 erreurs de l'API, #147 sécurité, #81 et #82 cache, #14 maïs, #33 calibration France.
-- J4.2 (semaine du 1er mars) : #148 carte, #149 courbes, #150 contrôle qualité, #151 accessibilité, #85, #58, #60, #61 incertitude et comparaison des modèles.
-- J4.3 (semaine du 8 mars) : #152 décalage des zones, #153 RGPD, #154 verdict justifié, #155 revue de sprint, #156 archive, #57, #76, #77.
+- J4.1 (semaine du 8 février) : #142 France entière, #143 degrés-jours, #144 stress thermique, #145 bilan hydrique, #146 erreurs de l'API, #147 sécurité, #81 et #82 cache, #14 maïs, #33 calibration France, #162 qualité du code.
+- J4.2 (semaine du 1er mars) : #148 carte, #149 courbes, #150 contrôle qualité, #151 accessibilité, #85, #58, #60, #61 incertitude et comparaison des modèles ; ajouts de l'équipe : #63 scénarios, #64 sources.
+- J4.3 (semaine du 8 mars) : #152 décalage des zones, #153 RGPD, #154 verdict justifié, #155 revue de sprint, #156 archive, #160 isolation par utilisateur, #161 journal IA, #57, #76, #77 ; ajout de l'équipe : #67 projection et limites.
 
 ### J5 (à détailler en mars)
 
 - J5.1 (semaine du 22 mars) : mise en production finale, code documenté, jeux d'essais.
-- J5.2 (semaine du 30 mars) : rapport final (avec #7, positionnement concurrentiel), guide d'utilisation, journal IA et empreinte CO2e.
+- J5.2 (semaine du 30 mars) : rapport final (avec #7, positionnement concurrentiel), guide d'utilisation (avec #65, page démarche), journal IA et empreinte CO2e.
 - J5.3 (semaine du 19 avril) : soutenance, tag du jalon 5.
 
 ## 6. Plan de continuité de l'équipe (squelette, rempli dans #139)
