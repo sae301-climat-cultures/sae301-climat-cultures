@@ -102,9 +102,9 @@ Règles de relecture : pas de relecture de son propre travail ; un DATA relit au
 ### Réglages du dépôt (faits le 21/12/2026)
 
 - Branche par défaut : `dev`. `Closes #N` ferme donc l'issue dès la fusion dans `dev`. Le déploiement reste déclenché par `main`.
-- Règle `protection-main` sur `main`, `dev` et `features/*` : PR obligatoire, une approbation d'une autre personne, approbation après le dernier push. Plus personne ne peut contourner la règle, administrateurs compris.
+- Règle `protection-main` sur `main`, `dev` et `features/*` : PR obligatoire, une approbation d'une autre personne, approbation après le dernier push. Seul l'administrateur de l'organisation (le chef de projet, Lord8814) peut contourner la règle, pour débloquer une PR urgente ; chaque contournement se justifie dans la PR.
 - Modèles d'issue et de PR dans `.github/`, commande `/relis` dans `.github/workflows/relis.yml`.
-- Dépôt `jimmy-data` : même règle sur `main` (une approbation, sans contournement), commande `/relis` sur les PR. La CI des tests du moteur arrive avec #201.
+- Dépôt `jimmy-data` : même règle sur `main` (une approbation, contournement réservé au chef de projet), commande `/relis` sur les PR. La CI des tests du moteur arrive avec #201.
 - Dépendances : chaque « Dépend de » est aussi un lien « bloquée par » de GitHub, visible dans la colonne de droite de l'issue.
 
 ## 4. Répartition
