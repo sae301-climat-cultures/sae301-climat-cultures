@@ -4,6 +4,7 @@ Les décisions qui ont façonné la conception, avec leur date. Chaque décision
 
 | N° | Date | Décision | Pourquoi | Où c'est appliqué |
 |---|---|---|---|---|
+| I1 | 21/12/2026 | Socle d'indicateurs : les 6 indicateurs annuels du prof sont les parents, nos indicateurs par stade s'y rattachent ; deux verdicts côte à côte, naïf (annuel) et par stade, distingués par une colonne `methode` | Rendre ce que demande le prof et montrer ce que le calcul par stade apporte | `socle-indicateurs.md` ; à coder en J4 (#190 à #199) |
 | E7 | 18/12/2026 | Le site s'appelle Magensia (avant : FLORA2050). Le nom technique `flora` reste (schéma, rôles, variables, projet Docker) | Renommer le schéma aurait changé des migrations déjà appliquées | Gabarits, documents |
 | E6 bis | 18/12/2026 | Projet complet : tout le précalculé reste dans Jimmy-Data et le site l'appelle pour tout ; seuls les comptes et les favoris restent dans la base d'AlwaysData | Une seule façon d'obtenir des données ; pas de deuxième base à remplir | `architecture.md` §1, contrat §1 |
 | R1 | 18/12/2026 | Responsables de traitement : Simon Jamain, Ethan Scelles, Manoah Gille ; contact magensia.enterprise@gmail.com ; référents RGPD : le pôle DATA ; pas de DPO | Article 37 non applicable | `rgpd.md` §4, page Confidentialité |
