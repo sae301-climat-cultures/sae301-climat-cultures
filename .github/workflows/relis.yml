@@ -3,7 +3,10 @@
 # - Sur une issue : le commentaire « /relis » écrit « Relecteur : @login » dans l'issue,
 #   puis demande la relecture sur les PR ouvertes qui la ferment.
 # - Sur une PR : le commentaire « /relis » ajoute son auteur aux relecteurs.
-# - À l'ouverture d'une PR qui ferme une issue, le relecteur noté dans l'issue est demandé.
+# - À l'ouverture d'une PR qui ferme une issue, le relecteur noté dans l'issue est demandé,
+#   la milestone, les labels et la personne assignée de l'issue sont recopiés sur la PR,
+#   et le texte de la PR est complété (« Closes #N », ligne « Relecteur »).
+# - Une PR ouverte sans issue liée ou sans « Ce qui change » reçoit un commentaire.
 # - Une PR de jimmy-data qui ferme une issue d'ici a son propre workflow dans jimmy-data.
 #
 # La personne assignée à l'issue, ou l'auteur de la PR, ne peut pas se désigner.
@@ -125,6 +128,10 @@ jobs:
               for (const pr of prs) {
                 if (pr.repository.name === context.repo.repo) {
                   await demanderRelecture(pr.number, pr.author.login, login);
+                  const lue = await github.rest.pulls.get({
+                    owner: context.repo.owner, repo: context.repo.repo, pull_number: pr.number,
+                  });
+                  await completerTexte(lue.data, issue.number, login);
                 } else {
                   ailleurs.push(`${pr.repository.name}#${pr.number}`);
                 }
@@ -145,19 +152,115 @@ jobs:
               await demanderRelecture(issue.number, issue.user.login, login);
             }
 
-            /** Ouverture d'une PR : demande la relecture au relecteur noté dans chaque issue fermée. */
-            async function prOuverte(pr) {
+            /** Dit si la section « Ce qui change » d'une PR est vide (les commentaires HTML ne comptent pas). */
+            function ceQuiChangeVide(texte) {
+              if (!texte) {
+                return true;
+              }
+              const trouve = texte.match(/## Ce qui change\s*([\s\S]*?)(\n## |$)/);
+              if (!trouve) {
+                return true;
+              }
+              const contenu = trouve[1].replace(/<!--[\s\S]*?-->/g, "").trim();
+              return contenu.length === 0;
+            }
+
+            /**
+             * Recopie sur la PR ce qui vient de l'issue : milestone, labels, personne assignée.
+             * La milestone n'est posée que si la PR n'en a pas encore.
+             */
+            async function reprendreIssue(pr, numeroIssue) {
+              const reponse = await github.rest.issues.get({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: numeroIssue,
+              });
+              const issue = reponse.data;
+              if (issue.milestone && !pr.milestone) {
+                await github.rest.issues.update({
+                  owner: context.repo.owner, repo: context.repo.repo,
+                  issue_number: pr.number, milestone: issue.milestone.number,
+                });
+              }
+              const labels = [];
+              for (const label of issue.labels) {
+                labels.push(label.name);
+              }
+              if (labels.length > 0) {
+                await github.rest.issues.addLabels({
+                  owner: context.repo.owner, repo: context.repo.repo,
+                  issue_number: pr.number, labels: labels,
+                });
+              }
+              const assignes = [];
+              for (const assigne of issue.assignees) {
+                assignes.push(assigne.login);
+              }
+              if (assignes.length > 0) {
+                await github.rest.issues.addAssignees({
+                  owner: context.repo.owner, repo: context.repo.repo,
+                  issue_number: pr.number, assignees: assignes,
+                });
+              }
+            }
+
+            /**
+             * Complète le texte de la PR : numéro de l'issue après « Closes # »
+             * et nom du relecteur dans la section « Relecture ».
+             */
+            async function completerTexte(pr, numeroIssue, relecteur) {
+              let texte = pr.body;
+              if (!texte) {
+                texte = "";
+              }
+              const avant = texte;
+              texte = texte.replace(/^Closes #[ \t]*$/m, `Closes #${numeroIssue}`);
+              if (relecteur) {
+                const ligne = `Relecteur : @${relecteur} (repris de l'issue #${numeroIssue})`;
+                if (MOTIF_RELECTEUR.test(texte)) {
+                  texte = texte.replace(MOTIF_RELECTEUR, ligne);
+                } else {
+                  texte = texte.replace(/^Le relecteur noté dans l'issue.*$/m, ligne);
+                }
+              }
+              if (texte !== avant) {
+                await github.rest.pulls.update({
+                  owner: context.repo.owner, repo: context.repo.repo,
+                  pull_number: pr.number, body: texte,
+                });
+              }
+            }
+
+            /**
+             * Ouverture d'une PR : pour chaque issue fermée, demande la relecture au relecteur noté,
+             * recopie milestone, labels et assigné, et complète le texte de la PR.
+             * À l'ouverture seulement, signale une PR sans issue ou sans « Ce qui change ».
+             */
+            async function prOuverte(pr, action) {
               const issues = await issuesFermees(pr.number);
               for (const issue of issues) {
                 const login = lireRelecteur(issue.body);
                 if (login) {
                   await demanderRelecture(pr.number, pr.user.login, login);
                 }
+                await reprendreIssue(pr, issue.number);
+                await completerTexte(pr, issue.number, login);
+              }
+              if (action !== "opened") {
+                return;
+              }
+              const manques = [];
+              if (issues.length === 0) {
+                manques.push("aucune issue liée : écris `Closes #numéro` en haut de la description");
+              }
+              if (ceQuiChangeVide(pr.body)) {
+                manques.push("la section « Ce qui change » est vide : deux ou trois lignes suffisent");
+              }
+              if (manques.length > 0) {
+                await repondre(pr.number, `@${pr.user.login} à compléter avant la relecture :\n- ${manques.join("\n- ")}`);
               }
             }
 
             if (context.eventName === "pull_request") {
-              await prOuverte(context.payload.pull_request);
+              await prOuverte(context.payload.pull_request, context.payload.action);
             } else {
               const issue = context.payload.issue;
               const login = context.payload.comment.user.login;
