@@ -93,6 +93,10 @@ Une issue = un livrable qu'une personne finit en un ou deux jours. Si c'est plus
 5. **Relecture** : le relecteur vérifie les critères d'acceptation, lance les tests si besoin, approuve ou demande des changements. Copilot peut relire en plus, il ne compte pas.
 6. **Fusion** : par l'auteur, après l'approbation et la CI verte. L'issue se ferme, la milestone avance.
 
+Migrations : une migration par PR, jamais de modification d'une migration déjà appliquée. Deux PR du même sprint peuvent viser le même numéro (par exemple `06`) : on vérifie le numéro juste avant de fusionner, et la seconde prend le suivant.
+
+Code de Jimmy-Data : les issues restent dans ce dépôt, la PR s'ouvre dans `jimmy-data` vers `main` avec `Closes sae301-climat-cultures/sae301-climat-cultures#N`. Si le relecteur s'est désigné après l'ouverture de la PR, il commente aussi `/relis` sur la PR.
+
 Règles de relecture : pas de relecture de son propre travail ; un DATA relit au moins une PR DEV par sprint et inversement, pour que chacun connaisse l'autre moitié (ça compte en soutenance) ; on répond à une demande de relecture sous 48 h.
 
 ### Réglages du dépôt (faits le 21/12/2026)
@@ -100,16 +104,18 @@ Règles de relecture : pas de relecture de son propre travail ; un DATA relit au
 - Branche par défaut : `dev`. `Closes #N` ferme donc l'issue dès la fusion dans `dev`. Le déploiement reste déclenché par `main`.
 - Règle `protection-main` sur `main`, `dev` et `features/*` : PR obligatoire, une approbation d'une autre personne, approbation après le dernier push. Plus personne ne peut contourner la règle, administrateurs compris.
 - Modèles d'issue et de PR dans `.github/`, commande `/relis` dans `.github/workflows/relis.yml`.
+- Dépôt `jimmy-data` : même règle sur `main` (une approbation, sans contournement), commande `/relis` sur les PR. La CI des tests du moteur arrive avec #201.
+- Dépendances : chaque « Dépend de » est aussi un lien « bloquée par » de GitHub, visible dans la colonne de droite de l'issue.
 
 ## 4. Répartition
 
 | Membre | Compte GitHub | Pôle | Issues J3 |
 |---|---|---|---|
-| Ethan Scelles (Lord) | Lord8814 | DATA | #126, #130, #141, #159 |
-| Simon Jamain | simon-jamain | DATA | #13, #127, #132, #139 |
-| Manoah Gille | Manoah007 | DATA | #45, #131, #134, #171 |
-| Arvin Gobalasamy | AG7dev | DEV | #125, #133, #137, #158 |
-| Minh-Tam Nguyen | Nguyen9Minh-Tam | DEV | #129, #136, #140, #172 |
+| Ethan Scelles (Lord) | Lord8814 | DATA | #126, #130, #141, #159 (relit #203) |
+| Simon Jamain | simon-jamain | DATA | #13, #127, #132, #139, #203, #205 |
+| Manoah Gille | Manoah007 | DATA | #45, #131, #134, #171, #202 |
+| Arvin Gobalasamy | AG7dev | DEV | #125, #133, #137, #158, #201 |
+| Minh-Tam Nguyen | Nguyen9Minh-Tam | DEV | #129, #136, #140, #172, #204 |
 | Nina Gimenez | Ninagupec | DEV | #128, #135, #87, #138 |
 
 Les issues de J4 seront attribuées au lancement du jalon, sur le même principe : trois ou quatre issues chacun, dont au moins une qui produit une pièce de l'archive.
@@ -120,8 +126,12 @@ Les issues de J4 seront attribuées au lancement du jalon, sur le même principe
 
 | Issue | Pôle | Assigné |
 |---|---|---|
+| #201 CI de Jimmy-Data (à faire en premier) | DATA | Arvin |
+| #202 Précalcul : semis toute l'année et campagne = année du semis | DATA | Manoah |
+| #203 Moteur : cycles hors série sortis des comptes | DATA | Simon |
+| #204 Jour avec t_min > t_max : toutes les variables manquantes | DATA | Minh-Tam |
 | #125 Charger la base du MVP depuis Jimmy-Data | DEV + DATA | Arvin |
-| #126 Précalculer le blé dans le 77 pour Open-Meteo : semis toute l'année | DATA | Ethan |
+| #126 Précalculer le blé dans le 77 pour Open-Meteo : semis toute l'année (après #202, #203, #204) | DATA | Ethan |
 | #127 Requête qui joint les dimensions et les séries de l'API | DATA | Simon |
 | #128 Client back-end : récupérer les séries Open-Meteo | DEV | Nina |
 | #129 Pages réelles en ligne à la place de la maquette | DEV | Minh-Tam |
@@ -154,6 +164,7 @@ Les issues de J4 seront attribuées au lancement du jalon, sur le même principe
 | #139 Plan de continuité de l'équipe | Transverse | Simon |
 | #140 Fiche de revue de sprint J3 | Transverse | Minh-Tam |
 | #141 Archive J3 et tag | Transverse | Ethan |
+| #205 Remettre la doc d'accord avec le code | DATA | Simon |
 
 ### J4 (à attribuer au lancement)
 
@@ -161,7 +172,7 @@ Les indicateurs suivent la décision « socle d'indicateurs » (`docs/conception
 
 J3 = le MVP (blé, 77). J4 = la France entière et le plus de cultures possible. J5 = la clôture (mise en production, rapport, soutenance). Une issue par culture, traitées dans l'ordre des milestones ; si le temps manque, on s'arrête sans laisser une culture à moitié faite.
 
-- J4.1 (semaine du 8 février) : socle d'indicateurs (#190 décision, #191 table phase → stade, #192 référentiel, #193 fenêtre annuelle, #194 migration 06, #195 T° optimale, #196 pluie), #142 précalcul France, #173 précalcul stocké et servi par Jimmy-Data (à partir du J4, les faits ne sont plus chargés dans la base AlwaysData, donc plus de limite de 1 Go), #174 performances, #143 degrés-jours, #144 stress thermique, #145 bilan hydrique, #146 erreurs de l'API, #147 sécurité, #81 et #82 cache, #14 maïs, #33 déplacée en J4.2, #162 qualité du code ; cultures : #14 maïs, #163 tournesol, #164 orge.
+- J4.1 (semaine du 8 février) : socle d'indicateurs (#190 décision, #191 table phase → stade, #192 référentiel, #193 fenêtre annuelle, #194 migration 06, #195 T° optimale, #196 pluie, #206 verdict lu sur la fenêtre de semis, #207 contrôles du vote et du chargement), #142 précalcul France, #173 précalcul stocké et servi par Jimmy-Data (à partir du J4, les faits ne sont plus chargés dans la base AlwaysData, donc plus de limite de 1 Go), #174 performances, #143 degrés-jours, #144 stress thermique, #145 bilan hydrique, #146 erreurs de l'API, #147 sécurité, #81 et #82 cache, #14 maïs, #33 déplacée en J4.2, #162 qualité du code ; cultures : #14 maïs, #163 tournesol, #164 orge.
 - J4.2 (semaine du 1er mars) : #33 calibration du verdict naïf, #197 verdict naïf, #198 deux verdicts côte à côte, #148 carte, #149 courbes, #150 contrôle qualité, #151 accessibilité, #85, #58, #60, #61 incertitude et comparaison des modèles ; ajouts de l'équipe : #63 scénarios, #64 sources ; cultures : #165 colza, #166 betterave, #167 pomme de terre.
 - J4.3 (semaine du 8 mars) : #199 cas exemples de soutenance, #152 décalage des zones, #153 RGPD, #154 verdict justifié, #155 revue de sprint, #156 archive, #160 isolation par utilisateur, #57, #76, #77 ; ajouts de l'équipe : #67 projection et limites, #69 cultures de substitution, #70 leviers humains, #71 sensibilisation ; cultures : #168 soja, #169 vigne, #170 olivier.
 

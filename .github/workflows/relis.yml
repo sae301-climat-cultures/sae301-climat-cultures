@@ -4,6 +4,7 @@
 #   puis demande la relecture sur les PR ouvertes qui la ferment.
 # - Sur une PR : le commentaire « /relis » ajoute son auteur aux relecteurs.
 # - À l'ouverture d'une PR qui ferme une issue, le relecteur noté dans l'issue est demandé.
+# - Une PR de jimmy-data qui ferme une issue d'ici a son propre workflow dans jimmy-data.
 #
 # La personne assignée à l'issue, ou l'auteur de la PR, ne peut pas se désigner.
 # Ce workflow tourne depuis la branche par défaut (dev).
@@ -60,13 +61,13 @@ jobs:
               });
             }
 
-            /** Liste les PR ouvertes qui ferment une issue (numéro et auteur). */
+            /** Liste les PR ouvertes qui ferment une issue (numéro, auteur et dépôt). */
             async function prQuiFerment(numeroIssue) {
               const requete = `query($owner: String!, $repo: String!, $numero: Int!) {
                 repository(owner: $owner, name: $repo) {
                   issue(number: $numero) {
                     closedByPullRequestsReferences(first: 10, includeClosedPrs: false) {
-                      nodes { number author { login } }
+                      nodes { number author { login } repository { name } }
                     }
                   }
                 }
@@ -120,10 +121,19 @@ jobs:
                 issue_number: issue.number, body: texte,
               });
               const prs = await prQuiFerment(issue.number);
+              const ailleurs = [];
               for (const pr of prs) {
-                await demanderRelecture(pr.number, pr.author.login, login);
+                if (pr.repository.name === context.repo.repo) {
+                  await demanderRelecture(pr.number, pr.author.login, login);
+                } else {
+                  ailleurs.push(`${pr.repository.name}#${pr.number}`);
+                }
               }
-              await repondre(issue.number, `@${login} relira la PR de cette issue.`);
+              let message = `@${login} relira la PR de cette issue.`;
+              if (ailleurs.length > 0) {
+                message = message + ` La PR ${ailleurs.join(", ")} est dans un autre dépôt : commente aussi \`/relis\` sur la PR elle-même.`;
+              }
+              await repondre(issue.number, message);
             }
 
             /** /relis sur une PR : ajoute l'auteur du commentaire aux relecteurs. */
