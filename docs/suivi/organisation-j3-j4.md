@@ -157,11 +157,13 @@ Les issues de J4 seront attribuées au lancement du jalon, sur le même principe
 
 ### J4 (à attribuer au lancement)
 
+Les indicateurs suivent la décision « socle d'indicateurs » (`docs/conception/socle-indicateurs.md`, PR #200) : les 6 indicateurs du prof sont les parents, nos indicateurs par stade s'y rattachent, et deux verdicts sont montrés côte à côte. Ses risques et limites y sont écrits.
+
 J3 = le MVP (blé, 77). J4 = la France entière et le plus de cultures possible. J5 = le monde avec toutes les cultures possibles, en plus de la clôture : une issue par culture, traitées dans l'ordre des milestones ; si le temps manque, on s'arrête sans laisser une culture à moitié faite.
 
-- J4.1 (semaine du 8 février) : #142 précalcul France, #173 base France sous 1 Go, #174 performances, #143 degrés-jours, #144 stress thermique, #145 bilan hydrique, #146 erreurs de l'API, #147 sécurité, #81 et #82 cache, #14 maïs, #33 calibration France, #162 qualité du code ; cultures : #14 maïs, #163 tournesol, #164 orge.
-- J4.2 (semaine du 1er mars) : #148 carte, #149 courbes, #150 contrôle qualité, #151 accessibilité, #85, #58, #60, #61 incertitude et comparaison des modèles ; ajouts de l'équipe : #63 scénarios, #64 sources ; cultures : #165 colza, #166 betterave, #167 pomme de terre.
-- J4.3 (semaine du 8 mars) : #152 décalage des zones, #153 RGPD, #154 verdict justifié, #155 revue de sprint, #156 archive, #160 isolation par utilisateur, #57, #76, #77 ; ajout de l'équipe : #67 projection et limites ; cultures : #168 soja, #169 vigne, #170 olivier.
+- J4.1 (semaine du 8 février) : socle d'indicateurs (#190 décision, #191 table phase → stade, #192 référentiel, #193 fenêtre annuelle, #194 migration 06, #195 T° optimale, #196 pluie), #142 précalcul France, #173 base France sous 1 Go, #174 performances, #143 degrés-jours, #144 stress thermique, #145 bilan hydrique, #146 erreurs de l'API, #147 sécurité, #81 et #82 cache, #14 maïs, #33 déplacée en J4.2, #162 qualité du code ; cultures : #14 maïs, #163 tournesol, #164 orge.
+- J4.2 (semaine du 1er mars) : #33 calibration du verdict naïf, #197 verdict naïf, #198 deux verdicts côte à côte, #148 carte, #149 courbes, #150 contrôle qualité, #151 accessibilité, #85, #58, #60, #61 incertitude et comparaison des modèles ; ajouts de l'équipe : #63 scénarios, #64 sources ; cultures : #165 colza, #166 betterave, #167 pomme de terre.
+- J4.3 (semaine du 8 mars) : #199 cas exemples de soutenance, #152 décalage des zones, #153 RGPD, #154 verdict justifié, #155 revue de sprint, #156 archive, #160 isolation par utilisateur, #57, #76, #77 ; ajout de l'équipe : #67 projection et limites ; cultures : #168 soja, #169 vigne, #170 olivier.
 
 ### J5 (à détailler en mars)
 
