@@ -1,4 +1,4 @@
-# Organisation des jalons J3 et J4
+# Organisation des jalons J3, J4 et J5
 
 > Mise à jour du 21/12/2026, avant la reprise du lundi 4 janvier 2027.
 
@@ -40,18 +40,27 @@ Ce document dit comment on travaille pendant J3 et J4 : les sprints, les issues,
 
 ## 2. Calendrier
 
-Calé sur le calendrier d'alternance 2026-2027 (B2 INFO AGED). Un sprint se termine toujours sur une semaine à l'IUT, pour faire la revue ensemble. Les semaines en entreprise comptent dans le sprint pour le travail en autonomie.
+Calé sur le calendrier d'alternance 2026-2027 (B2 INFO AGED). Un sprint = une semaine à l'IUT : un sprint n'avance que sur une semaine de cours. Chaque jalon utilise trois semaines de cours.
 
-| Sprint | Semaines | Échéance | Objectif | Fin de sprint |
+| Jalon | Semaines de cours | Fin |
+|---|---|---|
+| J3 (MVP) | 4 janv., 18 janv., 25 janv. | 29 janvier |
+| J4 (sprint 2) | 8 fév., 1er mars, 8 mars | 12 mars |
+| J5 (clôture et soutenance) | 22 mars, 30 mars, 19 avr. | 23 avril |
+
+| Sprint | Semaine IUT | Échéance | Objectif | Fin de sprint |
 |---|---|---|---|---|
-| J3.1 Brancher | 04/01 (IUT), 11/01 (entreprise) | 15/01 | Base du MVP chargée, client qui ramène de vraies séries, pages réelles en ligne | De vraies données arrivent dans le site |
-| J3.2 Premier indicateur | 18/01 (IUT) | 22/01 | Jours de gel calculés, écrits en base, affichés, vérifiés à la main | Un chiffre juste qu'on sait expliquer |
-| J3.3 Intégration et rendu | 25/01 (IUT) | 29/01 | Bout en bout en ligne, plan de continuité, revue de sprint, archive | On choisit une commune, on voit l'indicateur, en ligne |
-| J4.1 Enrichir et passer à la France | 01/02 (entreprise), 08/02 (IUT) | 12/02 | France entière, plusieurs indicateurs, erreurs API, cache, sécurité | Le site ne plante pas quand l'API répond mal |
-| J4.2 Restituer | 15/02 et 22/02 (entreprise), 01/03 (IUT) | 05/03 | Carte, courbes, fourchette entre modèles, accessibilité, contrôle qualité | Les graphiques se lisent sans explication |
-| J4.3 Waouh et RGPD | 08/03 (IUT) | 12/03 | Décalage des zones, RGPD, finitions, revue de sprint, archive | L'appli tient une démo sans filet |
+| J3.1 Brancher | 4 au 8 janv. | 08/01 | Base du MVP chargée, client qui ramène de vraies séries, pages réelles en ligne | De vraies données arrivent dans le site |
+| J3.2 Premier indicateur | 18 au 22 janv. | 22/01 | Jours de gel calculés, écrits en base, affichés, vérifiés à la main | Un chiffre juste qu'on sait expliquer |
+| J3.3 Intégration et rendu | 25 au 29 janv. | 29/01 | Bout en bout en ligne, plan de continuité, revue de sprint, archive | On choisit une commune, on voit l'indicateur, en ligne |
+| J4.1 Enrichir et passer à la France | 8 au 12 fév. | 12/02 | France entière, plusieurs indicateurs, erreurs API, cache, sécurité | Le site ne plante pas quand l'API répond mal |
+| J4.2 Restituer | 1er au 5 mars | 05/03 | Carte, courbes, fourchette entre modèles, accessibilité, contrôle qualité | Les graphiques se lisent sans explication |
+| J4.3 Waouh et RGPD | 8 au 12 mars | 12/03 | Décalage des zones, RGPD, finitions, revue de sprint, archive | L'appli tient une démo sans filet |
+| J5.1 Mise en production | 22 au 26 mars | 26/03 | Déploiement final testé depuis une autre machine, code documenté, jeux d'essais | Une URL publique qui marche |
+| J5.2 Rapport, guide, journal | 30 mars au 2 avr. | 02/04 | Rapport final, guide d'utilisation, journal IA et empreinte CO2e | Rapport relu par un autre que son auteur, démo répétée |
+| J5.3 Soutenance | 19 au 23 avr. | 23/04 | Présentation, démo en direct, questions | Rendu J5 |
 
-Les échéances des milestones suivent ce tableau. Si l'IUT fixe d'autres dates de rendu, on décale les milestones.
+Les échéances des milestones suivent ce tableau.
 
 Règles tirées de la feuille de route :
 
@@ -107,7 +116,7 @@ Les issues de J4 seront attribuées au lancement du jalon, sur le même principe
 
 ## 5. Backlog
 
-### J3.1 Brancher (échéance 15/01)
+### J3.1 Brancher (semaine du 4 janvier, échéance 08/01)
 
 | Issue | Pôle | Assigné |
 |---|---|---|
@@ -120,7 +129,7 @@ Les issues de J4 seront attribuées au lancement du jalon, sur le même principe
 | #13 Référentiel blé relu par une deuxième personne | DATA | Simon |
 | #45 Règle de vernalisation du blé | DATA | Manoah |
 
-### J3.2 Premier indicateur (échéance 22/01)
+### J3.2 Premier indicateur (semaine du 18 janvier, échéance 22/01)
 
 | Issue | Pôle | Assigné |
 |---|---|---|
@@ -132,7 +141,7 @@ Les issues de J4 seront attribuées au lancement du jalon, sur le même principe
 | #136 Afficher l'indicateur dans la fiche commune | DEV | Minh-Tam |
 | #87 Détail d'une commune : fenêtre de semis et stade bloquant | DEV | Nina |
 
-### J3.3 Intégration et rendu (échéance 29/01)
+### J3.3 Intégration et rendu (semaine du 25 janvier, échéance 29/01)
 
 | Issue | Pôle | Assigné |
 |---|---|---|
@@ -145,9 +154,15 @@ Les issues de J4 seront attribuées au lancement du jalon, sur le même principe
 
 ### J4 (à attribuer au lancement)
 
-- J4.1 (échéance 12/02) : #142 France entière, #143 degrés-jours, #144 stress thermique, #145 bilan hydrique, #146 erreurs de l'API, #147 sécurité, #81 et #82 cache, #14 maïs, #33 calibration France.
-- J4.2 (échéance 05/03) : #148 carte, #149 courbes, #150 contrôle qualité, #151 accessibilité, #85, #58, #60, #61 incertitude et comparaison des modèles.
-- J4.3 (échéance 12/03) : #152 décalage des zones, #153 RGPD, #154 verdict justifié, #155 revue de sprint, #156 archive, #57, #76, #77.
+- J4.1 (semaine du 8 février) : #142 France entière, #143 degrés-jours, #144 stress thermique, #145 bilan hydrique, #146 erreurs de l'API, #147 sécurité, #81 et #82 cache, #14 maïs, #33 calibration France.
+- J4.2 (semaine du 1er mars) : #148 carte, #149 courbes, #150 contrôle qualité, #151 accessibilité, #85, #58, #60, #61 incertitude et comparaison des modèles.
+- J4.3 (semaine du 8 mars) : #152 décalage des zones, #153 RGPD, #154 verdict justifié, #155 revue de sprint, #156 archive, #57, #76, #77.
+
+### J5 (à détailler en mars)
+
+- J5.1 (semaine du 22 mars) : mise en production finale, code documenté, jeux d'essais.
+- J5.2 (semaine du 30 mars) : rapport final (avec #7, positionnement concurrentiel), guide d'utilisation, journal IA et empreinte CO2e.
+- J5.3 (semaine du 19 avril) : soutenance, tag du jalon 5.
 
 ## 6. Plan de continuité de l'équipe (squelette, rempli dans #139)
 
@@ -187,5 +202,5 @@ Chaque archive contient au minimum ce que l'énoncé demande, plus ce qu'on juge
 
 ## 9. Questions ouvertes
 
-1. Dates de rendu officielles de J3 et J4 : à confirmer avec l'IUT (on a pris la fin des semaines du 25/01 et du 08/03).
+1. Fin des jalons fixée : J3 le 29 janvier, J4 le 12 mars, J5 le 23 avril.
 2. Tag `J3` comme pour J1 et J2, ou `jalon-3` comme dans la feuille de route (on peut poser les deux).
