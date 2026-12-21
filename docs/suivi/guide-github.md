@@ -60,7 +60,7 @@ Règles de l'équipe : un DATA relit au moins une PR DEV par sprint et inverseme
 
 ## 4. Créer sa branche
 
-Le plus simple : dans l'issue, colonne de droite, *Development* > *Create a branch*. Vérifier que la branche part de `dev`, puis la récupérer :
+Le plus simple : dans l'issue, colonne de droite, *Development* > *Create a branch*. GitHub propose un nom tiré du titre de l'issue, avec ses accents : **le remplacer** par un nom au format ci-dessous (par exemple `feat/131-jours-de-gel`). Vérifier que la branche part de `dev`, puis la récupérer :
 
 ```bash
 git fetch origin
@@ -103,13 +103,18 @@ git push -u origin feat/131-jours-de-gel     # la première fois, ensuite : git 
 
 1. Après le premier `git push`, GitHub propose *Compare & pull request*.
 2. **Base : `dev`** (c'est la valeur par défaut). Jamais `main` directement.
-3. Le modèle de PR se remplit tout seul. Mettre en première ligne :
+3. Le modèle de PR s'affiche. Si la branche a été créée depuis l'issue (*Create a branch*), le bot complète tout seul, quelques secondes après l'ouverture :
+   - `Closes #131` en première ligne ;
+   - la milestone, les labels et la personne assignée, recopiés depuis l'issue ;
+   - la ligne « Relecteur » de la section Relecture, si un relecteur est noté dans l'issue.
+
+   Si la branche a été créée à la main, la PR n'est pas reliée à l'issue : écrire soi-même en première ligne
    ```
    Closes #131
    ```
-   C'est ce qui fermera l'issue à la fusion et fera avancer la milestone.
-4. Remplir « Ce qui change » et cocher « Comment c'est vérifié ».
-5. Mettre la même milestone que l'issue.
+   Le bot complète alors le reste dès que la description est enregistrée. `Closes #N` est ce qui fermera l'issue à la fusion et fera avancer la milestone.
+4. Remplir « Ce qui change » et cocher « Comment c'est vérifié ». Les consignes entre `<!--` et `-->` ne s'affichent pas : écrire en dessous. Une PR ouverte sans issue liée ou sans « Ce qui change » reçoit un commentaire du bot.
+5. Recharger la page et vérifier que milestone, labels et relecteur sont bien là. Sinon, regarder l'onglet *Actions*, workflow « Relecteur ».
 
 Si le travail n'est pas fini mais qu'on veut un avis : ouvrir la PR en *Draft* (*Create draft pull request*), puis *Ready for review* quand c'est prêt.
 
@@ -193,6 +198,8 @@ Bouton *New issue*, modèle « Défaut » : ce qui se passe, ce qui devrait se p
 | « Review required » | Il manque une approbation : demander à quelqu'un de commenter `/relis` sur la PR |
 | « New changes require approval from someone other than the last pusher » | Un commit a été poussé après l'approbation : le relecteur doit approuver à nouveau |
 | « Some checks were not successful » | Ouvrir *Details* sur le contrôle rouge, corriger, repousser |
+| « The head ref may contain hidden characters » | La branche a des accents (nom proposé par GitHub) : recréer la branche avec un nom sans accent |
+| Milestone, labels ou relecteur absents de la PR | La PR n'est pas reliée à l'issue : ajouter `Closes #N` en première ligne et enregistrer |
 | L'issue ne s'est pas fermée après la fusion | La PR ne visait pas `dev`, ou `Closes #N` manquait : fermer l'issue à la main en citant la PR |
 | `/relis` ne répond pas | Vérifier que le commentaire commence par `/relis`, puis regarder l'onglet *Actions* |
 | « tu es assigné·e à cette issue » | Normal : la relecture revient à quelqu'un d'autre |
