@@ -82,7 +82,7 @@ Pôle (`DATA`, `DEV`), nature (`story`, `tâche`), périmètre (`MVP`, `après M
 
 ### Une issue
 
-Une issue = un livrable qu'une personne finit en un ou deux jours. Si c'est plus gros, on découpe. Le journal IA est individuel : chacun tient le sien, sans issue. Elle suit le modèle « Tâche ou story » : contexte, critères d'acceptation, liens, relecteur.
+Une issue = un livrable qu'une personne finit en un ou deux jours. Si c'est plus gros, on découpe. Chaque issue suit le même plan : Objectif, Attendu de l'énoncé, Critères d'acceptation, Dépend de, Hors périmètre, Liens, Relecture. Le journal IA est individuel : chacun tient le sien, sans issue. Elle suit le modèle « Tâche ou story » : contexte, critères d'acceptation, liens, relecteur.
 
 ### Le cycle d'une issue
 
@@ -107,9 +107,9 @@ Règles de relecture : pas de relecture de son propre travail ; un DATA relit au
 |---|---|---|---|
 | Ethan Scelles (Lord) | Lord8814 | DATA | #126, #130, #141, #159 |
 | Simon Jamain | simon-jamain | DATA | #13, #127, #132, #139 |
-| Manoah Gille | Manoah007 | DATA | #45, #131, #134 |
+| Manoah Gille | Manoah007 | DATA | #45, #131, #134, #171 |
 | Arvin Gobalasamy | AG7dev | DEV | #125, #133, #137, #158 |
-| Minh-Tam Nguyen | Nguyen9Minh-Tam | DEV | #129, #136, #140 |
+| Minh-Tam Nguyen | Nguyen9Minh-Tam | DEV | #129, #136, #140, #172 |
 | Nina Gimenez | Ninagupec | DEV | #128, #135, #87, #138 |
 
 Les issues de J4 seront attribuées au lancement du jalon, sur le même principe : trois ou quatre issues chacun, dont au moins une qui produit une pièce de l'archive.
@@ -121,10 +121,10 @@ Les issues de J4 seront attribuées au lancement du jalon, sur le même principe
 | Issue | Pôle | Assigné |
 |---|---|---|
 | #125 Charger la base du MVP depuis Jimmy-Data | DEV + DATA | Arvin |
-| #126 Précalculer le blé dans le 77 : semis toute l'année, trois sources | DATA | Ethan |
+| #126 Précalculer le blé dans le 77 pour Open-Meteo : semis toute l'année | DATA | Ethan |
 | #127 Requête qui joint les dimensions et les séries de l'API | DATA | Simon |
 | #128 Client back-end : récupérer les séries Open-Meteo | DEV | Nina |
-| #129 Pages réelles en ligne et navigation de base | DEV | Minh-Tam |
+| #129 Pages réelles en ligne à la place de la maquette | DEV | Minh-Tam |
 | #130 Organisation du dépôt | Transverse | Ethan |
 | #159 Rôles de l'équipe attribués et tracés | Transverse | Ethan |
 
@@ -141,6 +141,8 @@ Les issues de J4 seront attribuées au lancement du jalon, sur le même principe
 | #87 Détail d'une commune : fenêtre de semis et stade bloquant | DEV | Nina |
 | #13 Référentiel blé relu par une deuxième personne | DATA | Simon |
 | #45 Règle de vernalisation du blé | DATA | Manoah |
+| #171 Précalculer le blé dans le 77 pour DRIAS (RCP 4.5 et 8.5) | DATA | Manoah |
+| #172 Navigation de base : accueil, département, commune, culture | DEV | Minh-Tam |
 
 ### J3.3 Intégration et rendu (semaine du 25 janvier, échéance 29/01)
 
@@ -155,9 +157,9 @@ Les issues de J4 seront attribuées au lancement du jalon, sur le même principe
 
 ### J4 (à attribuer au lancement)
 
-J3 = le MVP (blé, 77). J4 = la France entière et le plus de cultures possible : une issue par culture, traitées dans l'ordre des milestones ; si le temps manque, on s'arrête sans laisser une culture à moitié faite.
+J3 = le MVP (blé, 77). J4 = la France entière et le plus de cultures possible. J5 = le monde avec toutes les cultures possibles, en plus de la clôture : une issue par culture, traitées dans l'ordre des milestones ; si le temps manque, on s'arrête sans laisser une culture à moitié faite.
 
-- J4.1 (semaine du 8 février) : #142 France entière, #143 degrés-jours, #144 stress thermique, #145 bilan hydrique, #146 erreurs de l'API, #147 sécurité, #81 et #82 cache, #14 maïs, #33 calibration France, #162 qualité du code ; cultures : #14 maïs, #163 tournesol, #164 orge.
+- J4.1 (semaine du 8 février) : #142 précalcul France, #173 base France sous 1 Go, #174 performances, #143 degrés-jours, #144 stress thermique, #145 bilan hydrique, #146 erreurs de l'API, #147 sécurité, #81 et #82 cache, #14 maïs, #33 calibration France, #162 qualité du code ; cultures : #14 maïs, #163 tournesol, #164 orge.
 - J4.2 (semaine du 1er mars) : #148 carte, #149 courbes, #150 contrôle qualité, #151 accessibilité, #85, #58, #60, #61 incertitude et comparaison des modèles ; ajouts de l'équipe : #63 scénarios, #64 sources ; cultures : #165 colza, #166 betterave, #167 pomme de terre.
 - J4.3 (semaine du 8 mars) : #152 décalage des zones, #153 RGPD, #154 verdict justifié, #155 revue de sprint, #156 archive, #160 isolation par utilisateur, #57, #76, #77 ; ajout de l'équipe : #67 projection et limites ; cultures : #168 soja, #169 vigne, #170 olivier.
 
@@ -166,6 +168,10 @@ J3 = le MVP (blé, 77). J4 = la France entière et le plus de cultures possible 
 - J5.1 (semaine du 22 mars) : mise en production finale, code documenté, jeux d'essais.
 - J5.2 (semaine du 30 mars) : rapport final (avec #7, positionnement concurrentiel), guide d'utilisation (avec #65, page démarche), journal IA et empreinte CO2e.
 - J5.3 (semaine du 19 avril) : soutenance, tag du jalon 5.
+
+Issues : J5.1 #175 production, #176 code documenté, #177 essais applicatifs, #178 doc des données, #179 essais des données ; J5.2 #183 rapport (avec #7), #184 guide (avec #65), #185 synthèse RGPD, #186 visualisations, #187 démo ; J5.3 #188 soutenance, #189 archive.
+
+Ajout de l'équipe en J5.1, troisième palier : le monde avec toutes les cultures possibles (#180 séries du monde, #181 cultures, #182 carte du monde). Il ne passe en production que si la recette de #175 est verte.
 
 ## 6. Plan de continuité de l'équipe (squelette, rempli dans #139)
 

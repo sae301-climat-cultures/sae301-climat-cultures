@@ -6,16 +6,28 @@ labels: []
 assignees: []
 ---
 
-<!-- Contexte en deux lignes : pourquoi on le fait, pour quel attendu du jalon. -->
+## Objectif
+
+<!-- Ce qu'on veut obtenir et pourquoi, en deux ou trois lignes. -->
+
+## Attendu de l'énoncé
+
+<!-- Le livrable du jalon auquel l'issue répond, ou « Ajout de l'équipe ». -->
 
 ## Critères d'acceptation
 
 - [ ] 
 - [ ] 
 
-## Liens
+## Dépend de
 
-<!-- Doc de conception, issues ou PR liées. -->
+<!-- Issues à finir avant, ou « Rien ». -->
+
+## Hors périmètre
+
+<!-- Ce que l'issue ne fait pas, et où c'est traité. -->
+
+## Liens
 
 ## Relecture
 
