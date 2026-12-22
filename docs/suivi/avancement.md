@@ -17,6 +17,7 @@ Ce qui est fait, où le trouver, et ce qui reste pour le MVP.
 | Site en ligne sur AlwaysData (base de démonstration Île-de-France et Gers, 171 Mo) | https://sae301-climat.alwaysdata.net | `deployer.yml` à chaque fusion dans `main` ; recette de décembre 2026 |
 | Maquette à jour, en ligne, et sa justification | `app/static/maquette-magensia.html`, `docs/conception/maquette/` | Reprise pour coller au MVP : communes du 77, blé seul, page Département, choix de la période, de la source et du scénario |
 | Conception RGPD | `docs/conception/rgpd.md` | Tests R-1 à R-11 |
+| Site : pages calculées affichées sur AlwaysData (`FLORA_MAQUETTE=0`) ; maquette du rendu J2 toujours consultable à `/static/maquette-magensia.html` | `app/`, `app/static/` | Pages en ligne vérifiées manuellement ; tests ciblés : 39 passés (`tests/test_maquette.py`, `tests/test_pages.py`) |
 
 Contrôles sur la base France (Open-Meteo, 7 modèles) : blé à Melun `VIABLE` 7 modèles sur 7 sur 1991-2020, 2011-2020 et 2021-2050 ; fiche commune en 0,2 à 0,3 s, carte de département en 0,5 s.
 
